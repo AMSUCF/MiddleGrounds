@@ -5,16 +5,16 @@ import type {Species} from './records'
 const ivory=0xfff8e6, black=0x151822
 // Back, breast, flight feathers, coverts, edging, tail, feet.
 const colors:Record<string,number[]>={
-  carwre:[0x94481e,0xf2bd76,0x753517,0x9d5328,0xd28a46,0x9d5323,0xab704e],
-  norcar:[0xc51e19,0xf13d24,0x81191c,0xc12620,0xee4528,0xa8271d,0x88453b],
+  carwre:[0x8f491e,0xe8b373,0x6d3823,0x97512b,0xc9824c,0x9d5323,0xab704e],
+  norcar:[0xcd2619,0xf03820,0x6a2422,0xb3281b,0xf04a25,0xa8271d,0x88453b],
   fiscro:[0x1b222b,0x191d24,0x10111c,0x212839,0x343e4c,0x171a26,0x272831],
   rebwoo:[0x222126,0xe7d8bc,0x24242b,0x2b2928,0xf2f0da,0x1c1e24,0x707170],
-  blujay:[0x4776ac,0xf1f0e5,0x224f8b,0x447dc4,0x77ade2,0x437ac4,0x44414b],
+  blujay:[0x577daa,0xf3f1eb,0x265aaa,0x3373ba,0x8bbce5,0x437ac4,0x44414b],
   tuftit:[0x798797,0xf9f6e8,0x576474,0x8490a1,0xa2afba,0x687786,0x484853],
-  reshaw:[0x6e4932,0xd6874a,0x332926,0x5d4536,0xbf7950,0x302826,0xe9aa31]
+  reshaw:[0x694733,0xc5723e,0x2c251f,0x5d4536,0xbf7950,0x302826,0xe9aa31]
 }
 
-function feet(body:Sculpt,leg:number,hawk:boolean,wood:boolean){
+function feet(body:Sculpt,leg:number,hawk:boolean,wood:boolean,crow:boolean){
   for(const s of [-1,1]){
     const z=s*(hawk?.245:.19)
     if(wood){
@@ -28,14 +28,20 @@ function feet(body:Sculpt,leg:number,hawk:boolean,wood:boolean){
       }
       continue
     }
-    const r=hawk?.088:.045
+    const r=hawk?.087:crow?.06:.041
     body.oval([.005,.63,z],[hawk?.27:.19,hawk?.38:.22,hawk?.218:.14],hawk?0x985333:leg,.3)
-    body.taper([-.075,.53,z],[.066,.074,z*1.22],r,r*.8,leg)
+    body.taper([-.075,.53,z],[.066,.074,z*1.22],r,r*.81,leg)
+    if(hawk||crow)for(let j=0;j<5;j++){
+      const f=(j+1)/6
+      body.oval([-.075+.141*f,.53-.456*f,z*(1+.22*f)],[r*1.03,.018,r*.982],hawk?0xe19a28:0x32333a,.29,7)
+    }
     body.oval([.06,.066,z*1.22],[r*1.3,r,r],leg,0,8)
     for(const i of [-2,-1,0,1]){
       const x=i===-2?-.2:i===0?.386:.303,k=z*1.22+(i===-2?0:i*.124)
       body.taper([.066,.07,z*1.22],[x,.042,k],r*.76,r*.56,leg)
-      body.taper([x,.042,k],[x+(i===-2?-.066:.079),-.068,k],r*.62,0,black)
+      const nail=(i===-2?-1:1)*(hawk?.132:.08)
+      body.taper([x,.042,k],[x+nail*.81,.015,k],r*.64,r*.42,black)
+      body.taper([x+nail*.79,.017,k],[x+nail,-.075,k],r*.445,0,black)
     }
   }
 }
@@ -45,161 +51,217 @@ export function birdModel(bird:Species,fine=false){
   const wren=code==='carwre',card=code==='norcar',crow=code==='fiscro',wood=code==='rebwoo'
   const jay=code==='blujay',tit=code==='tuftit',hawk=code==='reshaw'
   const [back,chest,primaries,wing,edge,rump,leg]=colors[code]
-  const body=sculpt(fine),head=sculpt(fine),tail=sculpt(fine)
-  const angle=wood?.88:hawk?.49:card?.18:jay?.12:crow?.07:0
+  const body=sculpt(fine),head=sculpt(fine),bill=sculpt(fine),tail=sculpt(fine)
+  const angle=wood?.88:hawk?.536:card?.245:jay?.136:crow?.145:tit?.119:.039
   const pivot=hawk?1.35:wood?1.43:1.21
   const rot=(x:number,y:number):[number,number,number]=>[
     x*Math.cos(angle)-(y-1.21)*Math.sin(angle),pivot+x*Math.sin(angle)+(y-1.21)*Math.cos(angle),0]
   const mount=new T.Group()
   const torso=sculpt(fine)
-  const size=hawk?1.11:wood?.915:crow?.96:1
+  const size=hawk?1.11:wood?.915:crow?.975:jay?.93:card?.961:tit?1.05:1.034
   torso.loft([
-    [-1.61,1.11,.005,.003],[-1.39,1.13,.195,.21],[-1.04,1.11,.41,.4],
+    [-1.62,1.11,.005,.003],[-1.39,1.13,.188,.21],[-1.04,1.11,.41,.4],
     [-.67,1.14,.585,.54],[-.18,1.18,.722,.662],[.23,1.225,.768,.689],
-    [.6,1.32,.666,.587],[.86,1.41,.46,.426],[.99,1.45,.04,.03]
-  ],(t,u,v)=>{
-    if(jay&&Math.abs(t-(.673-.09*u))<.042)return black
-    if(wood&&t>.27&&t<.46&&u<-.78)return 0xe8a280
-    if(tit&&u<-.21&&u>-.86&&t>.36&&t<.596-.044*u&&Math.abs(v)>.52)return 0xedac72
-    if(t>.78&&u>.36&&!wood)return back
-    if(u>.28 && t<.7){
+    [.6,1.32,crow?.743:.678,crow?.625:.587],[.86,1.41,crow?.53:.46,.426],[1.03,1.45,.012,.012]
+  ],(t,u,v,x,y)=>{
+    const speckle=.01*Math.cos(57*t+v*18)
+    if(jay&&Math.abs(t-(.686-.13*u+speckle))<.038)return black
+    if(wood&&t>.31&&t<.462+speckle&&u<-.78)return u<-.92?0xeb8971:0xe2b3a1
+    if(tit&&u<-.24&&u>-.83&&t>.32&&t<.606-.049*u+speckle&&Math.abs(v)>.53){
+      return t>.57||u<-.723?0xe9c298:0xe8a065
+    }
+    if(wood&&t>.614)return chest
+    if(u>.28&&t<.695){
       if(wood&&Math.sin(78*t+u*3)>.1)return ivory
       return back
     }
-    if(hawk && t<.87){
-      const band=Math.sin(t*88+u*4+Math.sin(v*12)*.64)
-      return band>(.35+1.06*(t-.45))?0xffe5b9:t<.58?0xc87a45:chest
+    if(hawk){
+      // Bar the breast across the bird’s standing posture.
+      const height=x*Math.sin(angle)+(y-1.21)*size*Math.cos(angle)
+      const band=Math.sin(31*height+.21*Math.cos(v*17))
+      if(height>.8)return 0xa66945
+      return band>.126+.684*height?0xf5e2c5:height<-.23?0xdd9a67:chest
     }
-    if(wren&&t>.69-.094*u)return 0xffedce
+    if(t>.78&&u>.36&&!wood)return back
+    if(wren&&t>.716-.094*u+speckle)return 0xffedce
+    if(wren&&t<.49&&u<-.44)return 0xdb9c5d
+    if(card&&t>.849+.071*(-u)+speckle)return 0x1b1719
     return chest
-  },64,hawk?14:11)
+  },96,hawk?26:13)
+  // The neck fills the space behind the jaw. Corvid throat feathers
+  // flare below the chin, while the jay’s white cheek ends in a collar.
+  if(crow||jay||hawk||card||wood){
+    torso.oval([.585,wood?1.711:1.638,0],[.487,wood?.449:.524,crow?.542:.492],
+      (t,u)=>crow?0x1b2028:jay?t<.339?black:ivory:hawk?0xa76b46:t>.686&&u<.007?black:chest,-.4,26)
+  }
+  if(crow)for(let j=-5;j<=5;j++){
+    const a=j*.19
+    const x=Math.cos(a),z=Math.sin(a)
+    torso.feather([.596+.437*x,1.715,z*.46],[.339+.654*x,1.245+.067*Math.sin(j*4),z*.581],
+      .057,.109,j%2?0x1c222b:0x171c23,0,-.024)
+  }
   // Folded wings. The lowest primaries reach the tail, with two tiers of
   // shorter coverts lying over them. Patterns run across individual vanes.
   for(const s of [-1,1]){
-    const tip=wren?1.43:hawk?2.14:jay||crow||wood?1.94:1.76
-    torso.oval([-.423,1.31,s*.444],[.945,.426,.32],wing,.2,17)
+    const tip=wren?1.39:hawk?2.252:crow?2.42:jay?2.1:wood?1.96:1.84
+    torso.oval([-.421,1.324,s*.431],[.983,.411,.313],wing,.182,20)
     if(!wood&&!hawk&&!wren){
       torso.feather([.04,1.48,s*.48],[-tip+.079,.961,s*.219],.213,.137,primaries,s*.196,.045)
     }
-    for(let i=0;i<7;i++){
-      const y=.873+i*.104
+    for(let i=0;i<8;i++){
+      const y=.876+i*.093
       const z=.51+.08*Math.sin(i*.58)
-      torso.feather([.18,y+.26,s*z],[-tip+i*.148,.899+i*.038,s*(.202+i*.023)],
-        .14,.104,(t,u)=>{
+      torso.feather([.18,y+.26,s*z],[-tip+i*(crow?.166:.122),.982+i*.029,s*(.189+i*.022)],
+        .119,.088,(t,u)=>{
           if(jay&&t>.91)return ivory
-          if(wood||hawk)return t>.29&&Math.sin(t*45+i*1.38)>.24&&Math.abs(u)<.9?ivory:primaries
+          if(wood||hawk)return t>.26&&Math.sin(t*(hawk?39:45)+i*(hawk?2.127:1.45))>.18&&Math.abs(u)<.86?ivory:primaries
           if(wren&&Math.sin(t*60+i*1.31)>.25)return 0x431e14
-          if(jay&&t>.35&&Math.sin(t*43+i*1.33)>.04)return black
-          return u<-.45?edge:primaries
+          if(jay&&t>.35&&Math.sin(t*39+i*1.31)>.1)return black
+          return u<-.61?edge:primaries
         },s*(.238-i*.014),-.027)
     }
-    for(let row=0;row<2;row++)for(let i=0;i<6;i++){
-      const r=(i-2.5)/3,h=1.315+r*.363,z=.676-r*r*.138
-      const x=(row?.51:.06)-.12*r*r
-      torso.feather([x,h+.124,s*(z-.144)],[x-1.01-.041*i,h-.186+i*.008,s*(z+.004)],
-        .14,.086,(t,u)=>{
-          if(wood)return Math.sin((t-r*.065)*29)>.04?ivory:wing
-          if(hawk&&row&&i>1)return t>.74?0xba5324:0xa43c1b
-          if(hawk)return t>.69&&Math.abs(u)<.91?ivory:wing
-          if(jay&&!row)return t>.77?ivory:t>.62?black:wing
-          if(wren&&!row&&t>.77)return t>.92?ivory:0x532814
-          return t>.86||u<-.69?edge:wing
-        },s*.153,.043)
+    // Each layer overlaps the next. Staggered lesser coverts round off
+    // the shoulder, with separate edges and shafts on the longer feathers.
+    for(let row=0;row<3;row++){
+      const n=[8,7,6][row]
+      for(let i=0;i<n;i++){
+        const r=(i+.5)*2/n-1,h=1.34+r*(.372-.024*row)
+        const z=.681-r*r*.163,x=[-.017,.312,.49][row]-.123*r*r
+        const length=[1.275,.909,.549][row]*(1-.202*r*r-.117*r)*(crow?1.151:wren?.88:1)
+        torso.feather([x,h+.104,s*(z-.108)],[x-length,h-.15-.032*r+.019*row,s*(z+.022*row)],
+          .108+.008*row,.048,(t,u)=>{
+            const tip=t+.067*Math.abs(u)
+            if(wood)return Math.sin((t-r*.087)*[32,24,14][row])>.024?ivory:wing
+            if(hawk&&row>0&&i>1)return tip>.812?0xcc6431:i%2?0x9b4021:0xaf5027
+            if(hawk)return Math.sin(t*19.2+i*2.25)>.498&&Math.abs(u)<.77?ivory:0x392d29
+            if(jay&&row===0)return tip>.832?ivory:Math.cos(24*t+r*3)>.32?black:0x2c6abe
+            if(jay&&row===1)return tip>.825?ivory:tip>.722?0x14243b:wing
+            if(wren&&row<2&&tip>.732)return tip>.91?0xf3d4a1:0x582b19
+            if(card&&row===0)return u<-.42||t>.91?0xd83921:0x902321
+            if(crow&&Math.abs(u)<.16)return 0x2d3848
+            return tip>.922||u<-.81?edge:wing
+          },s*(.172-.011*row),.035)
+      }
     }
   }
-  feet(body,leg,hawk,wood)
-  const tailLength=wren?1.48:card?2.6:jay?2.49:hawk?2.25:wood?2.49:tit?1.94:1.97
+  feet(body,leg,hawk,wood,crow)
+  const tailLength=wren?1.64:card?2.67:jay?2.54:hawk?2.35:wood?2.49:tit?2.03:1.94
   for(let i=-3;i<=3;i++){
     const d=Math.abs(i)
-    tail.feather([.31,0,i*.067],[-tailLength+d*(wood?.13:.054),-.037*d,i*(wood?.069:hawk?.152:.117)],
+    tail.feather([.31,0,i*.067],[-tailLength+d*(wood?.13:crow?.009:.054),-.037*d,i*(wood?.069:hawk?.152:crow?.14:.117)],
       .077,.126,(t,u)=>{
-        if((jay||hawk)&&d>0&&t>.89)return ivory
-        if(hawk&&Math.cos(28*t+d*.62)>.67)return ivory
+        if((jay&&d>0||hawk)&&t>.903)return ivory
+        if(hawk&&Math.cos(26*t+d*.26)>.685)return ivory
         if(jay&&t>.31&&Math.sin(38*t+d*.71)>.21)return black
         if(wren&&Math.cos(t*51+d)>.29)return 0x54291a
         if(wood&&d===3&&Math.sin(t*36)>.18)return ivory
         return u<-.63?primaries:rump
       },0,.063)
   }
-  const hr=hawk?.6:wood?.526:crow?.55:tit?.644:.605
-  const hx=hr*1.075,hz=hr*.94
+  const hr=hawk?.543:wood?.533:crow?.519:tit?.649:wren?.589:jay?.574:.581
+  const hx=hr*(crow?1.186:wood?1.14:wren?1.17:1.087),hz=hr*.941
   head.oval([0,0,0],[hx,hr,hz],(t,u,v)=>{
     const x=Math.sin((t-.5)*Math.PI),y=Math.cos((t-.5)*Math.PI)*u
-    if(card)return x>.184+.32*y*y&&y<.476-.34*x&&y>-.995+x*.16?0x21191a:0xe7301d
+    if(card){
+      const cheek=.241+.407*y*y+.34*y-.036*Math.sin(9*y)
+      return x>cheek-.482*Math.max(0,-y)&&y<.439-.201*x?0x1b1719:y>.439?0xe92918:0xdb2417
+    }
     if(wren){
-      const brow=y-.142*x
-      if(brow>.235&&brow<.41&&x>-.87)return ivory
-      if(brow>-.039&&brow<=.235&&x>-.74)return 0x492315
-      if(y<-.43&&x>-.27)return 0xffebc8
-      return y<-.12?0xb26836:back
+      const brow=y-.105*x+.108*x*x
+      if(brow>.215&&brow<.395&&x>-.916)return ivory
+      if(brow>-.001&&brow<=.215&&x>-.777)return 0x492315
+      if(y<-.328&&x>-.296)return 0xffebc8
+      if(y<-.08&&x<.266)return Math.sin(y*31+x*3)>.749?0xe6bb85:0xb26634
+      return y<-.12?0xad6130:back
     }
     if(crow)return y>.36?0x222a36:0x181c25
-    if(wood)return y>.412+.317*x||x<-.57?0xe42318:y>.15?0xc8b298:0xe6d5bc
+    if(wood)return y>.417+.34*x||x<-.58?0xec2718:y>.15?0xe0b6a0:0xeadbc3
     if(jay){
-      if(x<-.616+.13*y||Math.abs(y-.067+.125*x)<.086||Math.abs(x-.51+y*.46)<.089&&y>-.34&&y<.55)return black
-      return y>.5-.05*x?0x4377b6:ivory
+      const line=Math.abs(y-.07+.112*x+.055*x*x)
+      if(x<-.671+.21*y||line<.051+.051*Math.max(0,x)||Math.abs(x-.493+y*.47)<.073&&y>-.315&&y<.55)return black
+      return y>.434-.053*x?0x507cb4:ivory
     }
     if(tit){
-      if(x>.83&&y>-.057&&y<.541)return black
-      return x<-.54||y>.297+.15*x?back:0xf1f0e8
+      if(x>.851-.074*y&&y>-.065&&y<.516)return black
+      return x<-.527+.223*y||y>.306+.14*x?back:0xf1f0e8
     }
     if(y<-.37&&x>.23)return 0xf4ddbb
     if(y<.21&&x>.18&&y>-.082)return 0x4c3529
-    return Math.sin(x*21+v*5+y*2)>.71&&y<.57?0xa07554:0x79543e
+    return Math.sin(x*39+v*16+y*12)>.638&&y<.614?0xa67852:y<-.18?0xa87858:0x91694c
   },0,114)
   if(card||jay||tit){
-    const tall=card?1.09:tit?.917:.87,lean=jay?1.04:tit?.61:.57
+    const tall=card?1.123:tit?.91:.845,lean=jay?.903:tit?.583:.46
     const crown=card?0xf12e1a:jay?0x3974bc:0x8795a5
-    head.loft([[-lean,tall,.002,.004],[-lean*.67,tall*.765,.148,.146],
-      [-lean*.41,.503,.239,.312],[.112,.447,.19,.396],[.362,.378,.129,.29],
+    head.loft([[-lean,tall,.002,.004],[-lean*.721,tall*.713,.196,.163],
+      [-lean*.407,.541,.264,.339],[.112,.447,.19,.396],[.362,.378,.129,.29],
       [.5,.345,.006,.005]],(t,u)=>u<-.22?back:crown,28)
-    for(const s of [-1,1])head.feather([.23,.387,s*.198],[-lean*.885,tall-.183,s*.092],.109,.127,back,0,-.052)
+    for(const s of [-1,1])for(let j=0;j<4;j++){
+      const f=j/4
+      head.feather([.264-.048*j,.407,s*(.199+f*.109)],
+        [-lean*(1.068-.14*f),tall-.076-.394*f,s*(.014+.296*f)],
+        .081,.071,j%2?back:crown,s*.087,-.032)
+    }
   }
   for(const s of [-1,1]){
-    const x=hr*(hawk?.541:.384),y=hr*(hawk?.079:.1),z=hz*(hawk?.85:.928)
-    const eye=tit?.112:hawk?.098:crow?.077:.086
-    head.oval([x,y,s*z],[eye*1.25,eye*1.26,eye*.73],wood?0xb57746:hawk?0x332017:wren?0xe0ae7a:0x262020)
+    const x=hx*(hawk?.531:.382),y=hr*(hawk?.079:.1),z=hz*(hawk?.85:.928)
+    const eye=tit?.109:hawk?.094:crow?.071:wood?.076:.082
+    head.oval([x,y,s*z],[eye*1.25,eye*1.26,eye*.73],wood?0xa17752:hawk?0x723c1b:wren?0xf0d3a2:tit?0xbfc4bb:0x262020)
     head.oval([x+.012,y,s*(z+.023)],[eye,eye,eye*.78],0x100e0d)
     head.oval([x+.037,y+.032,s*(z+eye*.96)],[.023,.023,.017],0xfffcf5,0,7)
-    if(hawk)head.feather([x-.21,y+.166,s*(z+.029)],[x+.207,y+.085,s*(z-.05)],.061,.065,0xc19a67)
+    if(hawk)head.feather([x-.218,y+.137,s*(z+.029)],[x+.237,y+.071,s*(z-.042)],.058,.07,0xc79f70)
   }
+  // Both mandibles meet along one curved cutting edge. The lower bill
+  // turns around the hinge behind the nostrils when a station clip plays.
+  const hinge=hx*.754
   if(hawk){
-    head.loft([[.374,-.06,.135,.128],[.544,-.055,.168,.173],[.74,-.073,.106,.101],
-      [.826,-.15,.092,.059],[.84,-.285,.021,.011]],t=>t<.382?0xe3ac35:0x29252a,24)
-    head.oval([.547,-.177,0],[.199,.076,.123],0x39312b)
+    head.loft([[.35,-.133,.06,.102],[.52,-.13,.232,.178],[.668,-.13,.216,.154],
+      [.79,-.147,.149,.095],[.849,-.24,.159,.049],[.832,-.33,.023,.005]],
+      (t,u)=>u<0?0x301f13:t<.354?0xe7b538:t<.62?0x414043:0x201f25,32,6,1)
+    bill.loft([[hinge,-.13,.068,.111],[.54,-.132,.122,.139],[.714,-.135,.082,.083],
+      [.794,-.151,.012,.009]],(t,u)=>u>0?0x251714:0x44352e,28,5,-1)
+    for(const s of [-1,1])head.oval([.576,-.027,s*.149],[.039,.022,.015],0x583919,-.2,8)
   }else{
-    const long=wood?.824:crow?.719:wren?.677:tit?.295:card?.37:.49
-    const wide=card?.224:crow?.136:wood?.102:wren?.057:.088
-    const base=hx*.793,tip=hx+long
-    const slope=wren?-.137:crow?-.095:card?.01:-.019
-    head.loft([[base,-.072,wide*.85,wide*.86],[hx-.036,-.069,wide,wide],
-      [hx+long*.42,-.058+slope*.18,wide*.635,wide*.6],
-      [tip-.073,-.065+slope*.67,wide*.226,wide*.199],[tip,-.076+slope,.006,.004]],
-      (t,u)=>Math.abs(u+.23)<.139?0x271918:card?u<-.28?0xcf4114:0xff6726:
-        u<-.28?wren?0xc99a6e:0x25242a:wren?0x493729:0x34353a,32)
-    if(fine)for(const s of [-1,1])head.oval([hx+.044,-.026,wide*.874*s],[.032,.016,.014],card?0x983924:0x13121a,0,7)
+    const long=wood?.807:crow?.785:wren?.663:tit?.34:card?.403:.547
+    const wide=card?.232:crow?.152:wood?.107:wren?.059:tit?.103:.089
+    const tip=hx+long,drop=wren?-.148:crow?-.086:wood?.016:card?.019:-.017
+    const ridge=card?0xff6020:wood?0x262629:crow?0x1b1e27:wren?0x50362a:0x24252b
+    const under=card?0xd74013:wren?0xcba779:wood?0x474445:0x24232a
+    head.loft([[hinge,-.086,wide*.85,wide*.68],[hx-.054,-.094,wide*1.17,wide],
+      [hx+long*.39,-.09+drop*.16,wide*(crow?.98:.78),wide*.68],
+      [tip-.08,-.092+drop*.72,wide*(crow?.48:.31),wide*.225],
+      [tip,-.096+drop,.005,.005]],(t,u)=>u<.065?0x211718:u>.94&&crow?0x353944:ridge,32,6,1)
+    bill.loft([[hinge,-.087,wide*.64,wide*.72],[hx-.045,-.094,wide*.88,wide],
+      [hx+long*.39,-.09+drop*.16,wide*.59,wide*.685],
+      [tip-.079,-.092+drop*.72,wide*.214,wide*.21],
+      [tip-(crow?.04:.009),-.096+drop,.005,.004]],(t,u)=>u>-.09?0x381a13:under,32,6,-1)
+    for(const s of [-1,1])head.oval([hx+.037,-.086+wide*.39,wide*.876*s],[.032,.016,.014],card?0x983924:0x13121a,0,7)
   }
 
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:crow?.59:.84})
   const breast=torso.mesh(material),face=head.mesh(material),train=tail.mesh(material)
+  const jaw=bill.mesh(material)
+  jaw.geometry.translate(-hinge,.09,0)
+  jaw.position.set(hinge,-.09,0)
+  face.add(jaw)
   breast.geometry.translate(0,-1.21,0)
   breast.scale.set(1,size,size);breast.rotation.z=angle;breast.position.y=pivot
-  face.position.set(...rot(wood?.84:hawk?.85:.67,wood?2.16:hawk?1.85:1.966))
+  face.position.set(...rot(wood?.84:hawk?.889:crow?.782:wren?.72:.702,wood?2.16:hawk?1.829:crow?1.878:wren?1.885:1.936))
   train.position.set(...rot(-1.07,1.174))
-  const tilt=wren?-.882:wood?2.371:hawk?.664:card?.269:tit?.017:.12
+  const tilt=wren?-.965:wood?2.371:hawk?.657:card?.31:tit?.014:crow?.18:.108
   train.rotation.z=tilt
   mount.add(breast,face,train,body.mesh(material))
   if(wood)mount.position.set(-1.124,-.76,0)
   const root=new T.Group()
   root.add(mount)
   const bounds=new T.Box3().setFromObject(root)
-  const length=Math.hypot(bounds.max.x-bounds.min.x,wood?bounds.max.y-bounds.min.y:0)+(wren?.51:0)
-  function animate(t:number){
+  const length=Math.hypot(bounds.max.x-bounds.min.x,wood?bounds.max.y-bounds.min.y:0)+(wren?.66:0)
+  function animate(t:number,call=0){
     const time=t*(hawk?.73:wren||tit?1.45:1)
     face.rotation.y=.37*Math.tanh(3*Math.sin(time*1.2+Math.cos(time*.71)))
-    face.rotation.z=(wood?-.04:.02)+.066*Math.sin(time*2.32)+.068*Math.sin(time*.84)
+    jaw.rotation.z=-call*(hawk?.34:wood?.16:card?.29:.26)
+    face.rotation.z=(wood?-.038:.02)+.058*Math.sin(time*2.32)+.054*Math.sin(time*.84)+call*(wood?.025:.095)
     train.rotation.z=tilt+(wood?.005:wren?.1:.034)*Math.sin(time*2.48)
-    breast.scale.y=size*(1+.009*Math.sin(time*3.3))
+    breast.scale.y=size*(1+.009*Math.sin(time*3.3)+call*(crow?.046:.018))
   }
   return {root,bounds,length,animate}
 }

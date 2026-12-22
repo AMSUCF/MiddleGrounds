@@ -60,7 +60,7 @@ kbd{padding:4px 6px;border-radius:5px;line-height:1;font:600 .74rem 'DM Sans Var
 
 .bird-tools,.bird-watch{position:absolute;left:var(--space);display:flex;gap:9px;z-index:1}
 .bird-tools{top:calc(var(--space) + 58px);align-items:flex-start;flex-wrap:wrap;max-width:calc(100vw - 225px)}
-.bird-tools .tour-btn + button{background:var(--sun);text-align:left;line-height:1.2}
+.bird-tools .tour-btn + button:not(.sound-switch){background:var(--sun);text-align:left;line-height:1.2}
 .bird-watch{bottom:var(--space);align-items:center;justify-content:space-between;background:var(--paper);border-radius:18px;padding:14px 18px;gap:26px;box-shadow:0 2px 20px #091f2133}
 .bird-watch strong{display:flex;align-items:center;gap:4px;font:520 1.5rem/1.3 var(--title);letter-spacing:-.03em}
 .bird-watch a:hover strong{text-decoration:underline}
@@ -77,19 +77,38 @@ kbd{padding:4px 6px;border-radius:5px;line-height:1;font:600 .74rem 'DM Sans Var
 .tour-birds>button span+span{margin-left:auto;font-size:.88rem;font-weight:520}
 .tour-birds>button small{font-size:.8rem;font-weight:460;margin-top:2px}
 .tour-birds>div{justify-content:space-between;padding-top:14px;border-top:1px solid var(--edge)}
+.tour .sound-switch{font-size:.86rem;gap:7px}
+.sound-switch[aria-pressed=true] svg{color:#316b3c}
+.sound-error{position:absolute;top:calc(var(--space) + 124px);left:var(--space);max-width:min(52vw,290px);padding:9px 14px;border-radius:12px;background:var(--paper);font-size:.85rem;box-shadow:0 2px 20px #091f2133}
+.call-actions{display:flex;align-items:center;gap:8px}
+.bird-watch .hear{color:var(--green);border:1px solid var(--edge);background:transparent}
+.bird-watch .hear:hover{background:var(--sun)}
+@media(max-width:800px){
+ .bird-watch{flex-direction:column;align-items:flex-start;gap:10px}
+}
 @media(max-width:590px){
  .bird-tools{max-width:calc(100vw - 139px);top:calc(var(--space) + 54px);gap:7px}
  .bird-tools .tour-btn{font-size:.82rem;height:41px;gap:6px;padding:0 12px}
  .bird-watch{align-items:flex-start;flex-direction:column;gap:10px;max-width:calc(100% - 32px)}
  .bird-watch strong{font-size:1.29rem}
  .bird-watch small{font-size:.78rem}
- .bird-watch .tour-btn{height:40px;font-size:.86rem}
+ .bird-watch .tour-btn{height:40px;font-size:.84rem;padding:0 12px;gap:6px}
+ .bird-tools .sound-switch{font-size:.78rem;padding:0 10px}
+ .sound-error{top:calc(var(--space) + 164px)}
  .tour-birds{padding:21px}
  .tour-birds>button{font-size:.88rem;gap:7px}
+}
+@media(max-width:360px){
+ .bird-watch{padding-inline:11px}
+ .bird-watch .tour-btn{padding:0 9px;font-size:.8rem}
+ .bird-tools .sound-switch{font-size:0;gap:0}
 }
 @media(max-height:510px){
  .bird-watch{padding:8px 13px;flex-direction:row;align-items:center;gap:10px}
  .bird-watch small{display:none}
  .bird-watch strong{font-size:1rem}
+ .bird-watch .hear{font-size:0;gap:0}
+ .bird-watch .tour-btn svg{flex-shrink:0}
+ .bird-watch{max-width:calc(100% - var(--space)*2)}
  .bird-watch .tour-btn{font-size:.79rem;height:36px;padding:0 10px}
 }

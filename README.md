@@ -22,6 +22,12 @@ The saved [history](app/birds/station.json) covers June 15, 2025 through Decembe
 
 [Bird models](app/birds/model.ts) share the same plumage and postures in both views. Their reference links lead to the Cornell Lab's All About Birds identification guides. The small movements, individual plumages and [perches](app/birds/records.ts) illustrate each species. The station cannot locate a bird in the garden or identify its sex. Tour sizes use representative lengths and the plan's estimated scale. Portraits are enlarged individually.
 
+### Hearing the garden
+
+The seven [station recordings](public/calls) are short excerpts from BirdWeather station 14976. The [recording notes](app/birds/recordings.json) give the detection ID, local detection time, original soundscape URL and start and end offsets in seconds. Each excerpt was auditioned, filtered to reduce rumble and steady background noise, faded at the edges and levelled before encoding as mono MP3. Timing and pitch are preserved. Other wildlife can still be heard in the background. A detection is an automated species match. The individual heard in the recording may differ from the one illustrated.
+
+The tour loads clips as Figment approaches the perches. Calls become audible within about 13 feet in plan view. The stereo balance follows the view, and close-ups center the sound. Use the speaker to turn calls on or off. If the browser requires interaction, walk or select **Enable sound**. **Listen** plays the current bird on demand. The guide also offers a standalone player. The models use the clip’s amplitude sampled every 25 milliseconds to approximate bill movements. Reduced motion leaves the birds still.
+
 ## Run locally
 
 Use Node 24 with npm. On Windows, use `npm.cmd` if PowerShell blocks the npm script.

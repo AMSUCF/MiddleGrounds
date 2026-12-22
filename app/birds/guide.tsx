@@ -1,10 +1,28 @@
-import {useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Radio} from 'lucide-react'
 import {areaName} from '../model'
 import {birds,count,months,range,stationURL,type Species} from './records'
 import {recent} from './recent'
+import {recording} from './calls'
 import {Viewer} from './viewer'
 import './guide.css'
+
+function Recording({bird,player}:{bird:Species,player:React.RefObject<HTMLAudioElement|null>}){
+  const {date,src}=recording(bird)
+  const [error,fail]=useState(false)
+  useEffect(()=>{
+    const clip=player.current!
+    const pause=()=>{if(document.hidden)clip.pause()}
+    document.addEventListener('visibilitychange',pause)
+    return ()=>{clip.pause();document.removeEventListener('visibilitychange',pause)}
+  },[player])
+  return <div className="station-recording">
+    <div><AudioLines/><strong>Station recording</strong><small>{date}</small></div>
+    <audio ref={player} aria-label={bird.name+' at Middle Grounds'} controls preload="none"
+      src={src} onError={()=>fail(true)}/>
+    {error&&<small role="status">This recording couldn’t play. <a href={src}>Open the audio file</a></small>}
+  </div>
+}
 
 function Chart({bird}:{bird:Species}){
   const peak=Math.max(...bird.monthly)
@@ -31,6 +49,7 @@ function Chart({bird}:{bird:Species}){
 
 export default function Birds({selected}:{selected:string}){
   const bird=birds.find(b=>b.code===selected)??birds[0]
+  const player=useRef<HTMLAudioElement>(null)
   const [day,setDay]=useState<Awaited<ReturnType<typeof recent>>>()
   const [period,choose]=useState<'history'|'loading'|'day'|'error'>('history')
   const current=period==='day'?day:undefined
@@ -60,7 +79,8 @@ export default function Birds({selected}:{selected:string}){
           <a className="circle" href={ranking[(index+birds.length-1)%birds.length].guide} aria-label="Previous bird"><ChevronLeft/></a>
           <a className="circle" href={ranking[(index+1)%birds.length].guide} aria-label="Next bird"><ChevronRight/></a>
         </div>
-        <Viewer bird={bird}/>
+        <Viewer bird={bird} player={player}/>
+        <Recording key={bird.code} bird={bird} player={player}/>
         <p>{bird.fieldMark} <a className="field-guide" href={bird.reference} target="_blank" rel="noreferrer">Cornell Lab <ArrowUpRight/></a></p>
         <div className="bird-jump">
           <a className="btn" href={bird.tour}><PawPrint/>Find with Figment</a>

@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 type Point=[number,number,number]
-type Paint=number|((t:number,u:number,v:number)=>number)
+type Paint=number|((t:number,u:number,v:number,x:number,y:number)=>number)
 type Ring=[number,number,number,number] // center x and y, vertical radius, half width
 
 // A single indexed surface batch for each moving part. Paint in surface coordinates
@@ -17,7 +17,12 @@ export function sculpt(fine:boolean){
         const a=j*2*Math.PI/sides,u=Math.cos(a),v=Math.sin(a)
         const [x,y,z]=shape(t,u,v)
         points.push(x,y,z)
-        pigment.setHex(typeof paint==='number'?paint:paint(t,u,v))
+        pigment.setHex(typeof paint==='number'?paint:paint(t,u,v,x,y))
+        // Break up solid patches along the grain of the contour feathers.
+        if(length>32&&sides>24){
+          const grain=Math.sin(172*z+56*y+15*x)*.044+Math.sin(114*y-6*x+42*z)*.048
+          pigment.multiplyScalar(1+grain)
+        }
         colors.push(pigment.r,pigment.g,pigment.b)
         if(i===length)continue
         const k=base+i*sides+j,l=base+i*sides+(j+1)%sides
@@ -34,7 +39,7 @@ export function sculpt(fine:boolean){
   }
   // Cross sections run from tail to bill. Catmull-Rom interpolation rounds
   // the breast and tapers the transition into the neck.
-  function loft(profile:Ring[],paint:Paint,sides=36,steps=5){
+  function loft(profile:Ring[],paint:Paint,sides=36,steps=5,half:0|-1|1=0){
     const last=profile.length-1
     surface(last*(fine?steps:Math.max(2,Math.round(steps*.55))),fine?sides:sides/2,(t,u,v)=>{
       const i=Math.min(last-1,Math.floor(t*last)),p=t*last-i
@@ -42,17 +47,18 @@ export function sculpt(fine:boolean){
         const a=profile[Math.max(0,i-1)][j],c=profile[i+1][j],d=profile[Math.min(last,i+2)][j]
         return b+.5*p*(c-a+p*(2*a-5*b+4*c-d+p*(3*(b-c)+d-a)))
       })
-      return [ring[0],ring[1]+u*ring[2],v*ring[3]]
+      const h=half?half*Math.max(0,half*u):u
+      return [ring[0],ring[1]+h*ring[2],v*ring[3]]
     },paint)
   }
   // Rachis extends from a to b. Bow the vane along the back of the wing.
   function feather(a:Point,b:Point,width:number,depth:number,paint:Paint,bow=0,curve=0){
     const angle=Math.atan2(b[1]-a[1],b[0]-a[0])
     const c=Math.cos(angle),s=Math.sin(angle)
-    surface(typeof paint==='number'?(fine?12:7):(fine?40:21),fine?12:8,(t,u,v)=>{
-      const r=Math.pow(Math.sin(t*Math.PI),.52)*(1.22-.54*t),arc=4*t*(1-t)
+    surface(typeof paint==='number'?(fine?12:7):(fine?44:27),fine?16:12,(t,u,v)=>{
+      const r=Math.pow(Math.sin(t*Math.PI),.38)*(1.1-.24*t),arc=4*t*(1-t)
       return [a[0]+(b[0]-a[0])*t-s*u*width*r,a[1]+(b[1]-a[1])*t+c*u*width*r+arc*curve,
-        a[2]+(b[2]-a[2])*t+v*depth*r+arc*bow]
+        a[2]+(b[2]-a[2])*t+v*depth*r*(1-.22*Math.abs(u))+arc*bow]
     },paint)
   }
   function taper(a:Point,b:Point,r:number,end:number,paint:number){

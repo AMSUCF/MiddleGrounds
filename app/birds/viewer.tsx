@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {RotateCcw,MoveHorizontal} from 'lucide-react'
 import * as T from 'three'
 import {birdModel} from './model'
+import {callLevel} from './calls'
 import {sculpt} from './shape'
 import type {Species} from './records'
 
@@ -46,7 +47,7 @@ function dispose(group:T.Object3D){
   materials.forEach(material=>material.dispose())
 }
 
-function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext){
+function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.RefObject<HTMLAudioElement|null>){
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
   renderer.shadowMap.enabled=true
   const scene=new T.Scene()
@@ -61,6 +62,7 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext){
   const camera=new T.OrthographicCamera(-4,4,3,-3,.1,40)
   const center=new T.Vector3()
   const media=matchMedia('(prefers-reduced-motion: reduce)')
+  let displayed:Species
   let bird:ReturnType<typeof birdModel>,yaw=0,pitch=0,azimuth=0,elevation=0
   let branch:T.Mesh,raf=0,visible=true,width=6,height=4
   function reset(){
@@ -81,6 +83,7 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext){
       scene.remove(bird.root,branch)
       dispose(bird.root);dispose(branch)
     }
+    displayed=species
     bird=birdModel(species,true)
     branch=support(species.code==='rebwoo')
     bird.bounds.getCenter(center)
@@ -97,7 +100,8 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext){
     yaw+=(azimuth-yaw)*k;pitch+=(elevation-pitch)*k
     camera.position.setFromSphericalCoords(15,Math.PI/2-pitch,yaw).add(center)
     camera.lookAt(center)
-    if(!media.matches)bird.animate(now*.001)
+    const clip=player.current
+    if(!media.matches)bird.animate(now*.001,clip&&!clip.paused?callLevel(displayed,clip.currentTime):0)
     renderer.render(scene,camera)
   }
   const events=new AbortController(),options={signal:events.signal}
@@ -135,7 +139,7 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext){
   }}
 }
 
-export function Viewer({bird}:{bird:Species}){
+export function Viewer({bird,player}:{bird:Species,player:React.RefObject<HTMLAudioElement|null>}){
   const ref=useRef<HTMLCanvasElement>(null),display=useRef<ReturnType<typeof viewer>|null>(null)
   const [failed,fail]=useState(false)
   useEffect(()=>{
@@ -144,10 +148,10 @@ export function Viewer({bird}:{bird:Species}){
     if(!gl){queueMicrotask(()=>fail(true));return}
     const lost=()=>fail(true)
     canvas.addEventListener('webglcontextlost',lost)
-    const view=viewer(canvas,gl)
+    const view=viewer(canvas,gl,player)
     display.current=view
     return ()=>{canvas.removeEventListener('webglcontextlost',lost);view.stop();display.current=null}
-  },[])
+  },[player])
   useEffect(()=>{display.current?.show(bird)},[bird])
   return <div className="bird-stage" style={{backgroundColor:bird.wash}}>
     <canvas ref={ref} tabIndex={failed?-1:0} aria-label={bird.name+' in 3D. Drag or use arrow keys to rotate. Home resets the view.'}/>

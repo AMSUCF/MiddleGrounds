@@ -23,11 +23,11 @@ export function gardenBirds(scene:T.Scene){
     }
     return {root,bird,animate,closeup}
   })
-  return (camera:T.PerspectiveCamera,t:number,x:number,z:number,focus?:Species)=>{
+  return (camera:T.PerspectiveCamera,t:number,x:number,z:number,focus?:Species,call?:{bird:Species,level:number})=>{
     for(const {bird,root,animate,closeup} of flock){
       root.visible=Math.hypot(x-root.position.x,z-root.position.z)<110
       if(!root.visible)continue
-      if(!motion.matches)animate(t+bird.rank*2)
+      if(!motion.matches)animate(t+bird.rank*2,call?.bird===bird?call.level:0)
       if(focus===bird)closeup(camera)
     }
   }

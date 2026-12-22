@@ -6,6 +6,8 @@
 <pre>Checking garden paths…</pre>
 <script type="module">
 import {allowed, spawn, areaAt, elevation, dockY, waterY} from '../app/tour/grounds.ts'
+import {callLevel,recording} from '../app/birds/calls.ts'
+import {hearingRadius,listenAt} from '../app/tour/sound.ts'
 import {birds} from '../app/birds/records.ts'
 import {items, tourOrder, zone, front, loop} from '../app/model.ts'
 
@@ -41,7 +43,21 @@ for(let z=273;z>211;z--){
   if(fall<0||fall>.6)messages.push('Unexpected step height at '+z)
 }
 for(const area of tourOrder)check(area)
-for(const bird of birds)check(zone(bird.area),undefined,bird)
+const decoder=new OfflineAudioContext(1,44100,44100)
+for(const bird of birds){
+  check(zone(bird.area),undefined,bird)
+  const [x,,z]=bird.at
+  const left=listenAt(x+45,z,0),right=listenAt(x-45,z,0),near=listenAt(...bird.start,0)
+  if(near?.bird!==bird||left?.bird!==bird||right?.bird!==bird||left.pan>=0||right.pan<=0||
+    left.volume>=near.volume||listenAt(x+hearingRadius,z,0)?.bird===bird||
+    listenAt(x,z,0,bird)?.volume!==1)messages.push('Check the listening distance for '+bird.name)
+  try{
+    const {src,levels}=recording(bird)
+    const decoded=await decoder.decodeAudioData(await (await fetch('../'+src)).arrayBuffer())
+    if(Math.abs(decoded.duration-levels.length/40)>.12||callLevel(bird,levels.indexOf('9')/40)<.5)
+      messages.push('Check the playback timing for '+bird.name)
+  }catch{messages.push('Cannot decode '+bird.name)}
+}
 for(const item of items)check(zone(item.zone),item)
 for(const [name,walk] of [['Front',front],['Loop',loop]]){
   for(let i=1;i<walk.route.length;i++){
@@ -56,6 +72,6 @@ for(const [name,walk] of [['Front',front],['Loop',loop]]){
     }
   }
 }
-document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' birds, '+items.length+' stops, '+(front.route.length+loop.route.length-2)+' trail segments.',
+document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' bird recordings, '+items.length+' stops, '+(front.route.length+loop.route.length-2)+' trail segments.',
   messages.length?messages.join('\n'):'All locations connected and both walks clear.'].join('\n')
 </script></html>

@@ -61,6 +61,18 @@ for(const [i,b] of birds.entries()){
   assert.ok(b.monthly.every((n,j)=>Number.isSafeInteger(n)&&n>=0&&(!emptyMonths.includes(months[j])||n===0)),b.code)
   assert.equal(b.monthly.reduce((sum,n)=>sum+n,0),b.count,b.code)
 }
-console.log({station:id,birds:birds.length,months:months.length})
+const clips=JSON.parse(fs.readFileSync('app/birds/recordings.json'))
+assert.deepEqual(Object.keys(clips).sort(),birds.map(b=>b.code).sort())
+assert.equal(new Set(Object.values(clips).map(c=>c.source)).size,birds.length)
+for(const [code,clip] of Object.entries(clips)){
+  assert.match(clip.source,/^https:\/\/media\.birdweather\.com\/soundscapes\/14976\/14976-\d{8}-\d{6}\.flac$/)
+  assert.ok(Number.isFinite(Date.parse(clip.detectedAt))&&/^\d+$/.test(clip.detection),code)
+  assert.ok(clip.start>=0&&clip.start<clip.end&&clip.end<=9,code)
+  assert.match(clip.levels,/^\d*9\d*$/)
+  assert.ok(Math.abs(clip.levels.length-(clip.end-clip.start)*40)<1,code)
+  const mp3=fs.readFileSync('public/calls/'+code+'.mp3')
+  assert.ok(mp3.length>12000&&mp3.toString('ascii',0,3)==='ID3',code)
+}
+console.log({station:id,birds:birds.length,months:months.length,calls:Object.keys(clips).length})
 console.log({areas:walk.areas.length, fieldRecords:walk.plants.length, landmarks:walk.features.length})
 console.log({zones:zones.length,plantRecords:plants.length,vines:plants.filter(p=>p.optional).length,mapped:new Set(groups.map(g=>g.code)).size,groups:groups.length,objects:objects.length,features:places.length})

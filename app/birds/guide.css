@@ -74,3 +74,13 @@
   .station-list a{gap:8px;font-size:.87rem;padding-right:9px}
   .station-list strong{font-size:.84rem}
 }
+
+
+.station-recording{display:flex;align-items:center;gap:14px;margin:-3px 0 18px;padding:10px 14px;background:#edf0e5;border-radius:15px;flex-wrap:wrap}
+.station-recording>div{display:grid;align-items:center;grid-template-columns:auto 1fr;gap:0 11px;font-size:.92rem}
+.station-recording strong{font-weight:620}
+.station-recording svg{grid-row:span 2;width:25px;height:25px}
+.station-recording small{font-size:.8rem}
+.station-recording audio{height:38px;flex:1 1 230px;min-width:0;max-width:100%}
+.station-recording a{text-decoration:underline}
+@media(max-width:800px){.station-recording{gap:8px;padding:12px}}

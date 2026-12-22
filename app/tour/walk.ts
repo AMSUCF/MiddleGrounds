@@ -6,6 +6,7 @@ import {terrain} from './terrain'
 import {structures} from './structures'
 import {vegetation} from './vegetation'
 import {birds,type Species} from '../birds/records'
+import {hearingRadius,type TourAudio} from './sound'
 import {gardenBirds} from './birds'
 import {figment} from './dog'
 
@@ -24,7 +25,7 @@ function contactShadow(){
   m.rotation.x=-Math.PI/2;m.position.y=.16
   return m
 }
-export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
+export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,audio:TourAudio,
   update:(a:Zone,near:Item|undefined,bird?:Species,watching?:Species)=>void, inspect:()=>void,failed:()=>void){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
   if(!gl){failed();return}
@@ -72,6 +73,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   window.addEventListener('keydown',e=>{
     if(input.paused||e.metaKey||e.altKey||e.ctrlKey||e.target instanceof HTMLSelectElement)return
     if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)){
+      if(!e.repeat)audio.enable()
       keys.add(e.code);e.preventDefault()
     }
     if(e.code==='KeyE'&&!e.repeat)inspect()
@@ -112,6 +114,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     // A jump changes Figment's position and opening angle. Keep the
     // geometry, textures and renderer alive across all seven sections.
     if(visit!==input.visit){
+      audio.stop()
       visit=input.visit;watching=visit.bird;input.leaveBird=false
       startPoint=arrive(visit)
       x=startPoint.x;z=startPoint.z;yaw=direction=startPoint.yaw;lift=startPoint.lift
@@ -158,7 +161,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     camera.lookAt(x+sin*ahead,y+4.6+lift,z-cos*ahead)
     ground.update(z)
     parts.walking.value=!watching
-    showBirds(camera,elapsed,x,z,watching)
+    showBirds(camera,elapsed,x,z,watching,audio.update(x,z,yaw,watching))
     renderer.render(scene,camera)
     if(travel||!info){
       if(Math.hypot(x-startPoint.x,z-startPoint.z)>7)moved=true
@@ -166,7 +169,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       const here=moved?areaAt(x,z):area
       const best=!moved&&featured?featured:nearest(x,z)
       const near=(!moved&&featured)||Math.hypot(best.x-x,best.y-z)<56?best:undefined
-      const bird=birds.find(b=>Math.hypot(b.at[0]-x,b.at[2]-z)<39)
+      const bird=birds.find(b=>Math.hypot(b.at[0]-x,b.at[2]-z)<hearingRadius-6)
       const key=here.id+'/'+near?.id+'/'+bird?.code
       if(info!==key){info=key;update(here,near,bird,watching)}
       radar.style.transform='translate('+(z-1400)*.56+'px,'+(100-x)*.56+'px)'
