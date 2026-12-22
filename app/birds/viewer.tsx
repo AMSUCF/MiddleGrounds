@@ -1,10 +1,10 @@
 import {useEffect,useRef,useState} from 'react'
 import {RotateCcw,MoveHorizontal} from 'lucide-react'
 import * as T from 'three'
-import {birdModel} from './model'
+import {modelFor} from '../wildlife/models'
 import {callLevel} from './calls'
 import {sculpt} from './shape'
-import type {Species} from './records'
+import {isInsect,type Animal} from '../wildlife/records'
 
 function support(wood:boolean){
   const branch=sculpt(true)
@@ -62,34 +62,36 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
   const camera=new T.OrthographicCamera(-4,4,3,-3,.1,40)
   const center=new T.Vector3()
   const media=matchMedia('(prefers-reduced-motion: reduce)')
-  let displayed:Species
-  let bird:ReturnType<typeof birdModel>,yaw=0,pitch=0,azimuth=0,elevation=0
-  let branch:T.Mesh,raf=0,visible=true,width=6,height=4
+  let displayed:Animal
+  let bird:ReturnType<typeof modelFor>,yaw=0,pitch=0,azimuth=0,elevation=0
+  let branch:T.Object3D,raf=0,visible=true,width=6,height=4
   function reset(){
-    azimuth=.32;elevation=.1
+    azimuth=displayed.code==='banded'?-.27:displayed.code==='bumble'?-.21:displayed.code==='sandhill'?-.33:displayed.code==='heron'?2.85:.26
+    elevation=isInsect(displayed)&&displayed.code!=='banded'?displayed.code==='pair'?.852:1.1:.098
     yaw=azimuth;pitch=elevation
   }
   function resize(){
     const w=canvas.clientWidth||1,h=canvas.clientHeight||1
-    const span=Math.max(height*1.46,width*1.38*h/w)
+    const close=isInsect(displayed)
+    const span=Math.max(height*(close?1.24:1.35),width*(close?1.18:1.32)*h/w)
     camera.left=-span*w/(2*h);camera.right=-camera.left
     camera.bottom=-span/2;camera.top=-camera.bottom
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(2,window.devicePixelRatio))
     renderer.setSize(w,h,false)
   }
-  function show(species:Species){
+  function show(species:Animal){
     if(bird){
       scene.remove(bird.root,branch)
       dispose(bird.root);dispose(branch)
     }
     displayed=species
-    bird=birdModel(species,true)
-    branch=support(species.code==='rebwoo')
+    bird=modelFor(species,true)
+    branch=isInsect(species)||species.code==='sandhill'||species.code==='heron'?new T.Group():support(species.code==='rebwoo')
     bird.bounds.getCenter(center)
     const size=bird.bounds.getSize(new T.Vector3())
-    width=Math.max(size.x,size.y*.98)
-    height=Math.max(size.y,width*.5)
+    width=Math.max(size.x,size.y*.98,size.z)
+    height=Math.max(size.y,width*(isInsect(species)&&species.code!=='banded'?.84:.5))
     scene.add(bird.root,branch)
     reset();resize()
   }
@@ -101,12 +103,12 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
     camera.position.setFromSphericalCoords(15,Math.PI/2-pitch,yaw).add(center)
     camera.lookAt(center)
     const clip=player.current
-    if(!media.matches)bird.animate(now*.001,clip&&!clip.paused?callLevel(displayed,clip.currentTime):0)
+    if(!media.matches)bird.animate(now*.001,clip&&!clip.paused&&'count' in displayed?callLevel(displayed,clip.currentTime):0)
     renderer.render(scene,camera)
   }
   const events=new AbortController(),options={signal:events.signal}
   const move=(x:number,y:number)=>{
-    azimuth-=x;elevation=Math.max(-.68,Math.min(.99,elevation+y))
+    azimuth-=x;elevation=Math.max(-.68,Math.min(1.5,elevation+y))
   }
   let x=0,y=0
   canvas.addEventListener('pointerdown',e=>{
@@ -139,7 +141,7 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
   }}
 }
 
-export function Viewer({bird,player}:{bird:Species,player:React.RefObject<HTMLAudioElement|null>}){
+export function Viewer({bird,player}:{bird:Animal,player:React.RefObject<HTMLAudioElement|null>}){
   const ref=useRef<HTMLCanvasElement>(null),display=useRef<ReturnType<typeof viewer>|null>(null)
   const [failed,fail]=useState(false)
   useEffect(()=>{
@@ -155,9 +157,9 @@ export function Viewer({bird,player}:{bird:Species,player:React.RefObject<HTMLAu
   useEffect(()=>{display.current?.show(bird)},[bird])
   return <div className="bird-stage" style={{backgroundColor:bird.wash}}>
     <canvas ref={ref} tabIndex={failed?-1:0} aria-label={bird.name+' in 3D. Drag or use arrow keys to rotate. Home resets the view.'}/>
-    {failed?<p>WebGL 2 is needed to view the model. <a href={bird.reference}>See photos at Cornell Lab ↗</a></p>:<>
+    {failed?<p>WebGL 2 is needed to view the model. {'reference' in bird&&<a href={bird.reference}>See photos at Cornell Lab ↗</a>}</p>:<>
       <span><MoveHorizontal/>Drag to rotate</span>
-      <button className="circle" aria-label="Reset bird view" title="Reset bird view" onClick={()=>display.current?.reset()}><RotateCcw/></button>
+      <button className="circle" aria-label="Reset model view" title="Reset model view" onClick={()=>display.current?.reset()}><RotateCcw/></button>
     </>}
   </div>
 }

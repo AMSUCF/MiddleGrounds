@@ -1,18 +1,27 @@
 # Middle Grounds
 
-Middle Grounds is a public, read-only tour of a Florida native landscape. Visitors can compare the garden with its 2019 Hortus Oasis plan, browse photographs from the two December 2026 walks and explore in 3D as Figment, the tan Chihuahua seen in the recordings.
+Middle Grounds is a public, read-only tour of a Florida native landscape. Visitors can compare the garden with its 2019 Hortus Oasis plan, browse garden photographs and two December 2026 walks and explore in 3D as Figment, the tan Chihuahua seen in the recordings.
 
 ## Visit
 
 - **Garden map** opens the seven areas. Select an area or zoom in for plant and structure pins. Use Layers to show either group or trace the two walks. The 2019 plan has its own planting schedule.
-- **Plant guide** contains 64 plant observations, including repeat sightings and plants awaiting identification. Garden features has 56 records. Each record includes a frame, a time in its original recording and links to the corresponding location.
-- **Birds** lets visitors rotate seven 3D portraits, inspect monthly detections and compare the same species over the last 24 hours. Choose **Find with Figment** to see a bird in the garden. In the tour, **Birds** opens all seven stops. Use **Walk with Figment** to leave a close-up.
+- **Plant guide** contains 69 plant observations and 59 garden features. Records from the filmed walks have timestamps. Still photographs are marked separately. Several records let you switch between the close-up and the wider view from the walk.
+- **Birds** has 13 interactive 3D models. Station birds covers seven owner-confirmed species, while Yard photos pairs eight portraits with garden photographs. The cardinal and titmouse appear in both. The Sandhill Crane gallery includes the front lawn, sidewalk and copper beds. Three cranes walk and forage on the Meadow side of the garden.
+- **Pollinators** pairs three flower visits with nine source photos represented by one crop per visit. Four bee models reflect the different coats, proportions and wings in the photographs. Some identifications remain open. Choose **Find with Figment** to enter a close-up and **Walk with Figment** to return to the path.
 - **3D tour** uses WebGL 2. Walk and turn with the arrow keys, WASD or the paw control. Hold Shift or toggle Run. Drag to orbit Figment, scroll to zoom, and use E or the nearby card to inspect a record. The area menu jumps to any garden. The miniature map opens the full plan.
 - **Watch the walk** plays a 52-second silent edit from the two original recordings.
 
 The land and building outlines follow the photographed plan. The footage supplies current features, path order and planting groups. Tree sizes, positions, elevations, routes and Figment’s proportions are approximate. The model simplifies leaves and architecture. The stills provide the source detail.
 
 See the [infrastructure register](cartography/infrastructure.md) for photographs and time references by area, and the [mapping notes](cartography/README.md) for provenance and editing instructions.
+
+## Working with photographs
+
+[The local crop script](cartography/closeups.mjs) lists the source for each published photograph. Use `node cartography/closeups.mjs` with the three original folders, the October crane photograph and the supplied crane attachment in `work/photo-review/cranes-beds.jpg`. The original camera files stay local. Sharp applies orientation and crops pixels before encoding the WebPs without camera metadata. The [Pages check](scripts/check-pages.mjs) rejects non-image WebP chunks, including EXIF and XMP, and trailing data. Builds on GitHub use the committed derivatives.
+
+[December close-ups](app/closeups.ts) follow the photographed sequence from the pier to the red side door. The [photo guide](app/wildlife/records.ts) distinguishes photographed individuals from station records. Placements, model dimensions and movement are illustrative. The earlier hanging feeders share the position of the December pole in Woodland. Photos without a clear connection to this yard are excluded.
+
+Identification references include the [University of Florida bumble bee guide](https://ask.ifas.ufl.edu/publication/IN207) and Cornell Lab accounts for the [Sandhill Crane](https://www.allaboutbirds.org/guide/Sandhill_Crane/id), [Little Blue Heron](https://www.allaboutbirds.org/guide/Little_Blue_Heron/id), [Mourning Dove](https://www.allaboutbirds.org/guide/mourning_dove/id/), [Common Grackle](https://www.allaboutbirds.org/guide/Common_Grackle/id), [Downy Woodpecker](https://www.allaboutbirds.org/guide/Downy_woodpecker/id) and [Brown-headed Cowbird](https://www.allaboutbirds.org/guide/brown-headed_cowbird/id). The last three are comparison species. All published yard images come from the supplied photographs.
 
 ## Birds and station records
 
@@ -48,7 +57,7 @@ npm run build
 npm start -- --base /MiddleGrounds/
 ```
 
-The last command previews the production files under the project path. Shareable links such as `#map/H/dish`, `#plants/coontie`, `#birds/carwre` and `#tour/L/bird-fiscro` use hash navigation. Three.js loads when the tour or bird guide opens. The public build is the contents of `dist/`.
+The last command previews the production files under the project path. Shareable links such as `#map/H/dish`, `#plants/coontie`, `#birds/sandhill`, `#tour/M/bird-sandhill`, `#pollinators/pair` and `#tour/L/bird-fiscro` use hash navigation. Three.js loads when the tour or either wildlife guide opens. The public build is the contents of `dist/`.
 
 ## GitHub Pages
 

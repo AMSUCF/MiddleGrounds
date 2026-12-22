@@ -22,6 +22,14 @@ export function lakeside({box,bar,beam,part,leaf,rand}:Parts){
     }
     box(wood,x+w/2,7,z,w,1.9,1)
   }
+  // Fan-shaped first landing and a low approach from the dock side.
+  for(let j=0;j<7;j++){
+    const width=16+Math.min(9,j*1.89)
+    box(pale,676-width/2,.788,289.67+j*1.81,width,.59,1.76)
+  }
+  for(let j=0;j<7;j++)box(pale,677.42+2.78*j,.209,296,2.71,.41,13.6)
+  box(wood,668,.36,289,16,.721,.46)
+  for(const x of [635,648,674,701,731])box(post,x,3.51,322,1.68,7.21,1.67)
   for(let j=0;j<7;j++){
     const z=303+j*2.9,y=(j+1)*1.16
     box(pale,663,y-.32,z,25,.62,2.84)
@@ -68,9 +76,8 @@ export function lakeside({box,bar,beam,part,leaf,rand}:Parts){
     }
   }
   box(post,655,2,89,1.55,17.6,1.55)
-  for(let i=0;i<4;i++)part('pot',[0xa4ac37,0x4272b8,0x119ead,0x2a8bab][i],708,dockY+1+i*2,231,3.7+i*.57,2.18,3.7+i*.57)
-  part('disc',0x473d2c,708,dockY+8.08,231,4.85,.14,4.85)
-  for(let j=0;j<13;j++)leaf(0x649944,708,dockY+8.1,231,1.1,2+rand()*4,j*2.4,1.36)
+  // Dried leaf litter on the planks at the open end of the rail.
+  for(let j=0;j<13;j++)leaf(0x95764d,707+rand()*10,dockY+.093,242+rand()*13,.38,1.02,j*2.4,1.43)
 
   // Slip, suspended lift, guide cables and triangular end bracing.
   for(const x of [763,807]){

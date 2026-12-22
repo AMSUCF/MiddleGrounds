@@ -8,7 +8,25 @@ for(const code of Object.keys(calls)){
   const file='calls/'+code+'.mp3'
   assert.ok(listing.includes(file)&&readFileSync(root+file).equals(readFileSync('public/'+file)),file)
 }
+// Accept only the still-image pixel chunks. EXIF, XMP, GPS-bearing metadata
+// and bytes appended after the RIFF container must never reach Pages.
+function checkPhoto(file){
+  const b=readFileSync(root+file)
+  assert.equal(b.toString('ascii',0,4),'RIFF',file)
+  assert.equal(b.toString('ascii',8,12),'WEBP',file)
+  assert.equal(b.readUInt32LE(4)+8,b.length,file)
+  let i=12,pixels=0
+  for(;i<b.length;){
+    const tag=b.toString('ascii',i,i+4),size=b.readUInt32LE(i+4)
+    assert.ok(['VP8 ','VP8L','VP8X','ALPH'].includes(tag),'Unexpected metadata in '+file)
+    if(tag==='VP8 '||tag==='VP8L')pixels++
+    i+=8+size+(size%2)
+  }
+  assert.equal(i,b.length,file)
+  assert.equal(pixels,1,file)
+}
 for(const file of listing){
+  if(file.endsWith('.webp'))checkPhoto(file)
   if(file.startsWith('calls/')){
     assert.ok(Object.keys(calls).some(code=>file==='calls/'+code+'.mp3'),'Unexpected audio '+file)
     continue

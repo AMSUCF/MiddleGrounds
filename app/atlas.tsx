@@ -23,7 +23,7 @@ function safeCode(code:string){
 function PinList({list}:{list:Item[]}){
   return list.map(item=><a className="pin-row" key={item.id} href={mapPath(item.zone,item.id)}>
     <img src={imageFor(item)} loading="lazy" alt=""/>
-    <span>{item.name}<small>{isPlant(item)?statusName[item.status]:item.walk} · {stamp(item.time)}</small></span>
+    <span>{item.name}<small>{isPlant(item)?statusName[item.status]:item.walk}{item.time!==undefined&&' · '+stamp(item.time)}</small></span>
     <ChevronRight/>
   </a>)
 }
@@ -59,7 +59,7 @@ function Sidebar({section,pin}:{section:string,pin:string}){
   const legend=plants.filter(p=>matches(q,p.name,p.latin,p.code))
   return <div className="side-content">
     <h2>{archive?'2019 plan':'Garden map'}</h2>
-    <p>{archive?'The original drawing and planting schedule. Locations and quantities are design estimates.':'Choose an area to see the plants and garden features recorded on the two walks.'}</p>
+    <p>{archive?'The original drawing and planting schedule. Locations and quantities are design estimates.':'Choose an area to see the plants and garden features seen in the walks and close-ups.'}</p>
     <label className="search"><Search/><input aria-label="Search map" type="search" value={q} onChange={e=>search(e.target.value)} placeholder={archive?'Plant name or code':'Area, plant or feature'}/></label>
     {archive?legend.map(p=><a key={p.code} className="pin-row" href={planPath(p.code)}><b>{p.code}</b>{p.name}<ChevronRight/></a>):
       <>

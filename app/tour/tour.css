@@ -112,3 +112,16 @@ kbd{padding:4px 6px;border-radius:5px;line-height:1;font:600 .74rem 'DM Sans Var
  .bird-watch{max-width:calc(100% - var(--space)*2)}
  .bird-watch .tour-btn{font-size:.79rem;height:36px;padding:0 10px}
 }
+
+.tour-birds>button img{object-fit:cover;border-radius:50%}
+.tour-birds>button>svg:last-child{margin-left:auto}
+.bird-tools .tour-btn + button.insects{background:var(--paper)}
+.bird-tools .tour-btn + button.insects:hover{background:var(--sun)}
+@media(max-width:650px){
+  .bird-tools .sound-switch{font-size:0;gap:0;padding:0;width:39px;justify-content:center}
+  .bird-tools .tour-btn{padding:0 9px;gap:4px}
+  .bird-tools .tour-btn svg{width:17px;height:17px}
+}
+@media(max-width:415px){
+  .bird-tools .insects svg,.bird-tools .tour-btn:first-child svg{display:none}
+}

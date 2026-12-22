@@ -80,7 +80,7 @@ export function structures(parts:Parts){
     for(let j=1;j<n*6;j++)bar(rail,[x+j*(a-x)/(n*6),0,z+j*(b-z)/(n*6)],[x+j*(a-x)/(n*6),44,z+j*(b-z)/(n*6)],.083)
     for(let j=1;j<44;j+=1.2)bar(0x5f6765,[x,j,z],[a,j,b],.052)
   }
-  for(const x of [634,642,694,708,730])pot(x,8,334,3.5,0x5b6b66)
+  for(const x of [634,642,694,708,730])pot(x,8.34,334,x===730?5.4:3.5,x===730?0x267394:0x5b6b66)
   // The privacy fence follows the slanted edge on the plan.
   for(let z=296;z<=810;z+=5)box(0xe5dbc9,478-z*.223,14,z,.9,28,5,-.22)
   for(let z=296;z<=810;z+=35)box(white,478-z*.223,14,z,1.7,29,1.7)
@@ -118,6 +118,7 @@ export function structures(parts:Parts){
   part('pole',blue,438,6,558,.47,12,.47)
   for(const a of [0,pi/2])box(blue,438,.37,558,7.6,.33,.36,a)
   part('disc',blue,438,12,558,5,1.8,5)
+  part('disc',0xbcddeb,438,13,558,5.07,.43,5.07)
   part('disc',0xc2dfe3,438,13,558,4.6,.3,4.6)
   part('disc',rail,438,13.4,558,1.8,.4,1.8)
   ball(0xf5be27,438,13.96,558,.6)
@@ -128,8 +129,7 @@ export function structures(parts:Parts){
   for(let n=0;n<10;n++)box(rail,452,1+n*1.26,602,.5,.65,18)
   ball(rail,457,.4,376,4,3,4)
   for(let n=0;n<6;n++)box(steel,457,1.3,376,.4,.4,7,n*.55)
-  box(rail,798,16,495,.75,32,.75)
-  part('pole',steel,798,17,495,2,13,2);box(0xaa3e2c,798,31,495,8,1,6)
+  box(0xaa3e2c,798,31,495,8,1,6)
   part('pole',0x3f779a,855,4,278,3.6,10,3.6,0,pi/2)
   bar(white,[849,0,278],[849,12,278],.81)
   bar(white,[849,12,278],[855,12,278],.81)
@@ -141,7 +141,9 @@ export function structures(parts:Parts){
       bar(c,p(j*pi/10),p((j+1)*pi/10),.32)
     }
   }
-  coil(438,558,blue,3.7);coil(846,376,rail,6.5);coil(873,248,rail,5,5)
+  coil(438,558,blue,4.22,1,.22)
+  box(0x8b6447,434,.58,563,4.95,1.17,4,.28)
+  coil(846,376,rail,6.5);coil(873,248,rail,5,5)
   coil(805,539,steel,6,4);coil(670,918,post,8);coil(343,1020,rail,8,2)
   coil(354,887,0x87812c,5,3)
   box(white,349,4,888,.83,8,.83)

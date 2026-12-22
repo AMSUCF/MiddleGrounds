@@ -84,6 +84,6 @@ export function sculpt(fine:boolean){
     part.castShadow=true
     return part
   }
-  return {mesh,oval,loft,feather,taper}
+  return {mesh,oval,loft,feather,taper,surface}
 }
 export type Sculpt=ReturnType<typeof sculpt>

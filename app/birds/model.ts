@@ -1,16 +1,21 @@
 import * as T from 'three'
 import {sculpt,type Sculpt} from './shape'
-import type {Species} from './records'
 
 const ivory=0xfff8e6, black=0x151822
 // Back, breast, flight feathers, coverts, edging, tail, feet.
 const colors:Record<string,number[]>={
+  // Yard photographs, with the gray visitor and pied bird intentionally
+  // described by their visible markings while their IDs remain open.
+  dove:[0xa7907c,0xe9bd94,0x554c4b,0x907c70,0xcab098,0x72665c,0xce7065],
+  grackle:[0x302832,0x2c2529,0x221e23,0x292329,0x413947,0x211e2a,0x20212a],
+  gray:[0x787269,0xa09a8f,0x514e49,0x615f59,0x8b8276,0x575454,0x44474b],
+  pied:[0x1c1a20,0xede6ce,0x17181e,0x201e25,0xeae5d6,0x201e24,0x767572],
   carwre:[0x8f491e,0xe8b373,0x6d3823,0x97512b,0xc9824c,0x9d5323,0xab704e],
-  norcar:[0xcd2619,0xf03820,0x6a2422,0xb3281b,0xf04a25,0xa8271d,0x88453b],
+  norcar:[0xbc3427,0xd32b1b,0x682525,0x99362a,0xd75132,0x932a21,0x88453b],
   fiscro:[0x1b222b,0x191d24,0x10111c,0x212839,0x343e4c,0x171a26,0x272831],
   rebwoo:[0x222126,0xe7d8bc,0x24242b,0x2b2928,0xf2f0da,0x1c1e24,0x707170],
   blujay:[0x577daa,0xf3f1eb,0x265aaa,0x3373ba,0x8bbce5,0x437ac4,0x44414b],
-  tuftit:[0x798797,0xf9f6e8,0x576474,0x8490a1,0xa2afba,0x687786,0x484853],
+  tuftit:[0x717986,0xf1eddf,0x36353d,0x717780,0x8d9197,0x687786,0x484853],
   reshaw:[0x694733,0xc5723e,0x2c251f,0x5d4536,0xbf7950,0x302826,0xe9aa31]
 }
 
@@ -46,29 +51,32 @@ function feet(body:Sculpt,leg:number,hawk:boolean,wood:boolean,crow:boolean){
   }
 }
 
-export function birdModel(bird:Species,fine=false){
+export function birdModel(bird:{code:string},fine=false){
   const {code}=bird
   const wren=code==='carwre',card=code==='norcar',crow=code==='fiscro',wood=code==='rebwoo'
+  const dove=code==='dove',grackle=code==='grackle',gray=code==='gray',pied=code==='pied'
   const jay=code==='blujay',tit=code==='tuftit',hawk=code==='reshaw'
   const [back,chest,primaries,wing,edge,rump,leg]=colors[code]
   const body=sculpt(fine),head=sculpt(fine),bill=sculpt(fine),tail=sculpt(fine)
-  const angle=wood?.88:hawk?.536:card?.245:jay?.136:crow?.145:tit?.119:.039
+  const angle=dove?.112:pied?.41:gray?.36:grackle?.255:wood?.88:hawk?.536:card?.245:jay?.136:crow?.145:tit?.119:.039
   const pivot=hawk?1.35:wood?1.43:1.21
   const rot=(x:number,y:number):[number,number,number]=>[
     x*Math.cos(angle)-(y-1.21)*Math.sin(angle),pivot+x*Math.sin(angle)+(y-1.21)*Math.cos(angle),0]
   const mount=new T.Group()
   const torso=sculpt(fine)
-  const size=hawk?1.11:wood?.915:crow?.975:jay?.93:card?.961:tit?1.05:1.034
+  const size=dove?.978:grackle?.886:gray?.957:pied?.948:hawk?1.11:wood?.915:crow?.975:jay?.93:card?.961:tit?1.05:1.034
   torso.loft([
     [-1.62,1.11,.005,.003],[-1.39,1.13,.188,.21],[-1.04,1.11,.41,.4],
     [-.67,1.14,.585,.54],[-.18,1.18,.722,.662],[.23,1.225,.768,.689],
     [.6,1.32,crow?.743:.678,crow?.625:.587],[.86,1.41,crow?.53:.46,.426],[1.03,1.45,.012,.012]
   ],(t,u,v,x,y)=>{
     const speckle=.01*Math.cos(57*t+v*18)
+    if(pied&&u>.74&&t<.73)return ivory
+    if(dove&&u<-.35&&t<.52)return 0xf5d1a7
     if(jay&&Math.abs(t-(.686-.13*u+speckle))<.038)return black
     if(wood&&t>.31&&t<.462+speckle&&u<-.78)return u<-.92?0xeb8971:0xe2b3a1
-    if(tit&&u<-.24&&u>-.83&&t>.32&&t<.606-.049*u+speckle&&Math.abs(v)>.53){
-      return t>.57||u<-.723?0xe9c298:0xe8a065
+    if(tit&&u<-.24&&u>-.65&&t>.32&&t<.569-.049*u+speckle&&Math.abs(v)>.53){
+      return t>.52||u<-.55?0xeac293:0xe2a16f
     }
     if(wood&&t>.614)return chest
     if(u>.28&&t<.695){
@@ -90,6 +98,10 @@ export function birdModel(bird:Species,fine=false){
   },96,hawk?26:13)
   // The neck fills the space behind the jaw. Corvid throat feathers
   // flare below the chin, while the jay’s white cheek ends in a collar.
+  if(dove||grackle||gray){
+    torso.oval([.573,1.682,0],[.437,.51,.476],(t,u)=>grackle?0x242233:gray?0x938b7e:
+      t<.42&&u>0?0xb19682:0xd3a17d,-.22,28)
+  }
   if(crow||jay||hawk||card||wood){
     torso.oval([.585,wood?1.711:1.638,0],[.487,wood?.449:.524,crow?.542:.492],
       (t,u)=>crow?0x1b2028:jay?t<.339?black:ivory:hawk?0xa76b46:t>.686&&u<.007?black:chest,-.4,26)
@@ -103,7 +115,7 @@ export function birdModel(bird:Species,fine=false){
   // Folded wings. The lowest primaries reach the tail, with two tiers of
   // shorter coverts lying over them. Patterns run across individual vanes.
   for(const s of [-1,1]){
-    const tip=wren?1.39:hawk?2.252:crow?2.42:jay?2.1:wood?1.96:1.84
+    const tip=dove?2.17:pied?2.01:grackle?2.24:wren?1.39:hawk?2.252:crow?2.42:jay?2.1:wood?1.96:1.84
     torso.oval([-.421,1.324,s*.431],[.983,.411,.313],wing,.182,20)
     if(!wood&&!hawk&&!wren){
       torso.feather([.04,1.48,s*.48],[-tip+.079,.961,s*.219],.213,.137,primaries,s*.196,.045)
@@ -113,6 +125,7 @@ export function birdModel(bird:Species,fine=false){
       const z=.51+.08*Math.sin(i*.58)
       torso.feather([.18,y+.26,s*z],[-tip+i*(crow?.166:.122),.982+i*.029,s*(.189+i*.022)],
         .119,.088,(t,u)=>{
+          if(pied&&t>.33&&Math.sin(t*33+i*.26)>.32&&Math.abs(u)<.76)return ivory
           if(jay&&t>.91)return ivory
           if(wood||hawk)return t>.26&&Math.sin(t*(hawk?39:45)+i*(hawk?2.127:1.45))>.18&&Math.abs(u)<.86?ivory:primaries
           if(wren&&Math.sin(t*60+i*1.31)>.25)return 0x431e14
@@ -131,25 +144,35 @@ export function birdModel(bird:Species,fine=false){
         torso.feather([x,h+.104,s*(z-.108)],[x-length,h-.15-.032*r+.019*row,s*(z+.022*row)],
           .108+.008*row,.048,(t,u)=>{
             const tip=t+.067*Math.abs(u)
+            if(pied)return row===0&&t>.56&&Math.sin(21*t)>.24&&Math.abs(u)<.7?ivory:wing
+            if(dove)return tip>.942?0xc5af95:row?0x9f8a79:wing
+            if(grackle)return u>.71?0x302f3d:wing
             if(wood)return Math.sin((t-r*.087)*[32,24,14][row])>.024?ivory:wing
             if(hawk&&row>0&&i>1)return tip>.812?0xcc6431:i%2?0x9b4021:0xaf5027
             if(hawk)return Math.sin(t*19.2+i*2.25)>.498&&Math.abs(u)<.77?ivory:0x392d29
             if(jay&&row===0)return tip>.832?ivory:Math.cos(24*t+r*3)>.32?black:0x2c6abe
             if(jay&&row===1)return tip>.825?ivory:tip>.722?0x14243b:wing
             if(wren&&row<2&&tip>.732)return tip>.91?0xf3d4a1:0x582b19
-            if(card&&row===0)return u<-.42||t>.91?0xd83921:0x902321
+            if(card&&row===0)return u<-.42||t>.91?0xc4331f:0x82241f
             if(crow&&Math.abs(u)<.16)return 0x2d3848
             return tip>.922||u<-.81?edge:wing
           },s*(.172-.011*row),.035)
       }
     }
+    // The side-on dove on the hook shows a few distinct ink-black spots
+    // across the secondaries, with a much smaller spot behind the eye.
+    if(dove)for(const [x,y,z,r] of [[-.99,1.19,.78,.053],[-.78,1.29,.85,.082],[-.58,1.15,.84,.074],[-.45,1.37,.871,.069],[-.31,1.53,.827,.047]]){
+      torso.oval([x,y,s*z],[r*1.36,r,.058],0x221f20,-.28)
+    }
   }
   feet(body,leg,hawk,wood,crow)
-  const tailLength=wren?1.64:card?2.67:jay?2.54:hawk?2.35:wood?2.49:tit?2.03:1.94
+  const tailLength=dove?2.54:gray?1.81:pied?1.69:grackle?2.64:wren?1.64:card?2.67:jay?2.54:hawk?2.35:wood?2.49:tit?2.03:1.94
   for(let i=-3;i<=3;i++){
     const d=Math.abs(i)
-    tail.feather([.31,0,i*.067],[-tailLength+d*(wood?.13:crow?.009:.054),-.037*d,i*(wood?.069:hawk?.152:crow?.14:.117)],
+    tail.feather([.31,0,i*.067],[-tailLength+d*(dove?.257:grackle?.134:wood?.13:crow?.009:.054),-.037*d,i*(wood?.069:hawk?.152:crow?.14:.117)],
       .077,.126,(t,u)=>{
+        if(dove&&d>=2&&t>.696)return t>.842?ivory:black
+        if(pied&&d===3)return t>.52&&Math.sin(t*39)>.45?black:ivory
         if((jay&&d>0||hawk)&&t>.903)return ivory
         if(hawk&&Math.cos(26*t+d*.26)>.685)return ivory
         if(jay&&t>.31&&Math.sin(38*t+d*.71)>.21)return black
@@ -158,10 +181,19 @@ export function birdModel(bird:Species,fine=false){
         return u<-.63?primaries:rump
       },0,.063)
   }
-  const hr=hawk?.543:wood?.533:crow?.519:tit?.649:wren?.589:jay?.574:.581
-  const hx=hr*(crow?1.186:wood?1.14:wren?1.17:1.087),hz=hr*.941
+  const hr=dove?.411:gray?.483:grackle?.474:pied?.528:hawk?.543:wood?.533:crow?.519:tit?.649:wren?.589:jay?.574:.581
+  const hx=hr*(grackle?1.223:pied?1.15:crow?1.186:wood?1.14:wren?1.17:1.087),hz=hr*.941
   head.oval([0,0,0],[hx,hr,hz],(t,u,v)=>{
     const x=Math.sin((t-.5)*Math.PI),y=Math.cos((t-.5)*Math.PI)*u
+    if(dove)return y>.44?0xa19187:y<-.4?0xe3bd99:0xc5a289
+    if(gray)return y<-.28?0xbdb6a9:y>.58?0xa69c8e:0x978f83
+    if(grackle)return y>.43?0x2a303e:y<-.41?0x2c2536:0x211e29
+    if(pied){
+      const brow=y+.12*x
+      if(brow>.47||Math.abs(brow-.094)<.132&&x<.774)return black
+      if(Math.abs(y+.387-.065*x)<.104&&x<.796)return black
+      return ivory
+    }
     if(card){
       const cheek=.241+.407*y*y+.34*y-.036*Math.sin(9*y)
       return x>cheek-.482*Math.max(0,-y)&&y<.439-.201*x?0x1b1719:y>.439?0xe92918:0xdb2417
@@ -190,23 +222,25 @@ export function birdModel(bird:Species,fine=false){
     return Math.sin(x*39+v*16+y*12)>.638&&y<.614?0xa67852:y<-.18?0xa87858:0x91694c
   },0,114)
   if(card||jay||tit){
-    const tall=card?1.123:tit?.91:.845,lean=jay?.903:tit?.583:.46
-    const crown=card?0xf12e1a:jay?0x3974bc:0x8795a5
-    head.loft([[-lean,tall,.002,.004],[-lean*.721,tall*.713,.196,.163],
-      [-lean*.407,.541,.264,.339],[.112,.447,.19,.396],[.362,.378,.129,.29],
+    const tall=card?.622:tit?.765:.845,lean=jay?.903:tit?.57:.805
+    const crown=card?0xda3521:jay?0x3974bc:0x757d8c
+    head.loft([[-lean,tall,.002,.004],[-lean*.721,tall*(card?.749:.713),card?.126:.196,.163],
+      [-lean*.407,card?.402:.541,card?.188:.264,.339],[.112,.447,.19,.396],[.362,.378,.129,.29],
       [.5,.345,.006,.005]],(t,u)=>u<-.22?back:crown,28)
     for(const s of [-1,1])for(let j=0;j<4;j++){
       const f=j/4
       head.feather([.264-.048*j,.407,s*(.199+f*.109)],
-        [-lean*(1.068-.14*f),tall-.076-.394*f,s*(.014+.296*f)],
+        [-lean*(1.034-.14*f),tall-.067-(card?.245:.394)*f,s*(.014+.296*f)],
         .081,.071,j%2?back:crown,s*.087,-.032)
     }
   }
   for(const s of [-1,1]){
     const x=hx*(hawk?.531:.382),y=hr*(hawk?.079:.1),z=hz*(hawk?.85:.928)
-    const eye=tit?.109:hawk?.094:crow?.071:wood?.076:.082
-    head.oval([x,y,s*z],[eye*1.25,eye*1.26,eye*.73],wood?0xa17752:hawk?0x723c1b:wren?0xf0d3a2:tit?0xbfc4bb:0x262020)
-    head.oval([x+.012,y,s*(z+.023)],[eye,eye,eye*.78],0x100e0d)
+    if(dove)head.oval([-.114,-.071,s*(hz*.96)],[.049,.038,.02],0x392f2c,.29)
+    const eye=dove?.069:grackle?.073:tit?.109:hawk?.094:crow?.071:wood?.076:.082
+    head.oval([x,y,s*z],[eye*1.25,eye*1.26,eye*.73],dove?0x9fbec8:grackle?0xdad9a8:wood?0xa17752:hawk?0x723c1b:wren?0xf0d3a2:tit?0xbfc4bb:0x262020)
+    const pupil=grackle?eye*.64:eye
+    head.oval([x+.012,y,s*(z+.023)],[pupil,pupil,eye*.78],0x100e0d)
     head.oval([x+.037,y+.032,s*(z+eye*.96)],[.023,.023,.017],0xfffcf5,0,7)
     if(hawk)head.feather([x-.218,y+.137,s*(z+.029)],[x+.237,y+.071,s*(z-.042)],.058,.07,0xc79f70)
   }
@@ -221,9 +255,9 @@ export function birdModel(bird:Species,fine=false){
       [.794,-.151,.012,.009]],(t,u)=>u>0?0x251714:0x44352e,28,5,-1)
     for(const s of [-1,1])head.oval([.576,-.027,s*.149],[.039,.022,.015],0x583919,-.2,8)
   }else{
-    const long=wood?.807:crow?.785:wren?.663:tit?.34:card?.403:.547
-    const wide=card?.232:crow?.152:wood?.107:wren?.059:tit?.103:.089
-    const tip=hx+long,drop=wren?-.148:crow?-.086:wood?.016:card?.019:-.017
+    const long=dove?.407:gray?.389:pied?.481:grackle?.702:wood?.807:crow?.785:wren?.663:tit?.34:card?.403:.547
+    const wide=dove?.061:gray?.164:grackle?.119:pied?.095:card?.232:crow?.152:wood?.107:wren?.059:tit?.103:.089
+    const tip=hx+long,drop=dove?-.089:grackle?-.104:wren?-.148:crow?-.086:wood?.016:card?.019:-.017
     const ridge=card?0xff6020:wood?0x262629:crow?0x1b1e27:wren?0x50362a:0x24252b
     const under=card?0xd74013:wren?0xcba779:wood?0x474445:0x24232a
     head.loft([[hinge,-.086,wide*.85,wide*.68],[hx-.054,-.094,wide*1.17,wide],
@@ -245,9 +279,9 @@ export function birdModel(bird:Species,fine=false){
   face.add(jaw)
   breast.geometry.translate(0,-1.21,0)
   breast.scale.set(1,size,size);breast.rotation.z=angle;breast.position.y=pivot
-  face.position.set(...rot(wood?.84:hawk?.889:crow?.782:wren?.72:.702,wood?2.16:hawk?1.829:crow?1.878:wren?1.885:1.936))
+  face.position.set(...rot(dove?.794:wood?.84:hawk?.889:crow?.782:wren?.72:.702,dove?2.067:gray?1.98:wood?2.16:hawk?1.829:crow?1.878:wren?1.885:1.936))
   train.position.set(...rot(-1.07,1.174))
-  const tilt=wren?-.965:wood?2.371:hawk?.657:card?.31:tit?.014:crow?.18:.108
+  const tilt=dove?.178:gray?.473:pied?.6:grackle?.286:wren?-.965:wood?2.371:hawk?.657:card?.31:tit?.014:crow?.18:.108
   train.rotation.z=tilt
   mount.add(breast,face,train,body.mesh(material))
   if(wood)mount.position.set(-1.124,-.76,0)

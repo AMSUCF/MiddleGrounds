@@ -1,16 +1,19 @@
 import * as T from 'three'
+import {details} from '../closeups'
 import {findItem,type Item,type Zone} from '../model'
 import {allowed,areaAt,nearest,spawn,elevation} from './grounds'
 import {gardenParts} from './batch'
 import {terrain} from './terrain'
 import {structures} from './structures'
 import {vegetation} from './vegetation'
-import {birds,type Species} from '../birds/records'
-import {hearingRadius,type TourAudio} from './sound'
+import {ornaments} from './ornaments'
+import {photographedDetails} from './closeups'
+import {isInsect,type Animal} from '../wildlife/records'
+import {type TourAudio} from './sound'
 import {gardenBirds} from './birds'
 import {figment} from './dog'
 
-export type Input={turn:number,go:number,run:boolean,paused:boolean,leaveBird?:boolean,visit:{area:Zone,target?:Item,bird?:Species}}
+export type Input={turn:number,go:number,run:boolean,paused:boolean,leaveBird?:boolean,visit:{area:Zone,target?:Item,bird?:Animal}}
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
 
 function contactShadow(){
@@ -26,7 +29,7 @@ function contactShadow(){
   return m
 }
 export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,audio:TourAudio,
-  update:(a:Zone,near:Item|undefined,bird?:Species,watching?:Species)=>void, inspect:()=>void,failed:()=>void){
+  update:(a:Zone,near:Item|undefined,bird?:Animal,watching?:Animal)=>void, inspect:()=>void,failed:()=>void){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
   if(!gl){failed();return}
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
@@ -52,13 +55,21 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   root.add(shadow);scene.add(root)
   const parts=gardenParts(scene,root.position)
   const ground=terrain(scene,parts)
-  structures(parts);vegetation(parts);parts.finish()
-  const showBirds=gardenBirds(scene)
+  structures(parts)
+  vegetation(parts)
+  photographedDetails(parts)
+  parts.finish()
+  ornaments(scene)
+  const animals=gardenBirds(scene)
   const focus:Record<string,string>={J:'heron',M:'pepper',T:'towers',H:'needles',L:'threshold',W:'posts',F:'store'}
   const arrive=({area,target,bird}:Input['visit'])=>({
     ...spawn(area,target,bird),area,featured:bird?undefined:target??findItem(focus[area.id])
   })
   let visit=input.visit,startPoint=arrive(visit)
+  // Shift to the side for small photo stops. Keep Figment in frame without
+  // hiding a low sculpture behind his ears. Ease out when the visitor moves.
+  const detail=(item?:Item)=>item&&(details[item.id]||item.time===undefined)&&item.id!=='tray-hooks'?1:0
+  let shoulder=detail(visit.target)
   let watching=visit.bird
   let {x,z,yaw,lift}=startPoint
   let distance=lift?32:26,pitch=lift>5?.24:.41,elapsed=0,direction=yaw
@@ -116,6 +127,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     if(visit!==input.visit){
       audio.stop()
       visit=input.visit;watching=visit.bird;input.leaveBird=false
+      shoulder=detail(visit.target)
       startPoint=arrive(visit)
       x=startPoint.x;z=startPoint.z;yaw=direction=startPoint.yaw;lift=startPoint.lift
       distance=lift?32:26;pitch=lift>5?.24:.41
@@ -154,14 +166,29 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     const travel=Math.hypot(x-oldX,z-oldZ)
     animate(elapsed,dt?Math.sign(speed)*travel/dt:0,dt)
     const mobile=camera.aspect<.88
-    const range=mobile?distance*1.23:distance
-    const behind=range*Math.cos(pitch), ahead=mobile?4:9
-    camera.position.set(x-sin*behind,y+4+range*Math.sin(pitch),z+cos*behind)
+    if(go||turn||input.leaveBird||moved)shoulder*=Math.exp(-dt*5)
+    const range=(mobile?distance*1.23:distance)*(1-.48*shoulder)
+    const offset=(mobile?8:12)*shoulder
+    const behind=range*Math.cos(pitch),ahead=mobile?4+11*shoulder:9+6*shoulder
+    camera.position.set(x-sin*behind+cos*offset,y+4+range*Math.sin(pitch)+2*shoulder,z+cos*behind+sin*offset)
     if(travel||turn)lift*=Math.exp(-dt*3.5)
-    camera.lookAt(x+sin*ahead,y+4.6+lift,z-cos*ahead)
+    camera.lookAt(x+sin*ahead,y+4.6+lift*(1+.61*shoulder),z-cos*ahead)
     ground.update(z)
     parts.walking.value=!watching
-    showBirds(camera,elapsed,x,z,watching,audio.update(x,z,yaw,watching))
+    const macro=watching&&isInsect(watching)
+    const clip=macro?.012:.5
+    if(camera.near!==clip){camera.near=clip;camera.updateProjectionMatrix()}
+    const song=watching&&!('count' in watching)?undefined:audio.update(x,z,yaw,watching)
+    animals.show(camera,elapsed,dt,x,z,watching,song)
+    if(macro&&watching){
+      const [a,b,c]=watching.at
+      const eye=camera.position
+      parts.clearRadius.value=1.1*Math.hypot(a-eye.x,b-eye.y,c-eye.z)
+    }else parts.clearRadius.value=0
+    if(watching?.code==='sandhill'){
+      const c=animals.craneFocus
+      parts.subject.value.set(c.x,c.y,c.z,11)
+    }else parts.subject.value.set(x+sin*ahead,y+4.6+lift*(1+.61*shoulder),z-cos*ahead,shoulder*6)
     renderer.render(scene,camera)
     if(travel||!info){
       if(Math.hypot(x-startPoint.x,z-startPoint.z)>7)moved=true
@@ -169,7 +196,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       const here=moved?areaAt(x,z):area
       const best=!moved&&featured?featured:nearest(x,z)
       const near=(!moved&&featured)||Math.hypot(best.x-x,best.y-z)<56?best:undefined
-      const bird=birds.find(b=>Math.hypot(b.at[0]-x,b.at[2]-z)<hearingRadius-6)
+      const bird=animals.nearest(x,z)
       const key=here.id+'/'+near?.id+'/'+bird?.code
       if(info!==key){info=key;update(here,near,bird,watching)}
       radar.style.transform='translate('+(z-1400)*.56+'px,'+(100-x)*.56+'px)'

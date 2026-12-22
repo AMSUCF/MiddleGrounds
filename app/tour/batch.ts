@@ -6,7 +6,7 @@ export type XYZ = [number,number,number]
 // through foreground foliage keeps the animal visible when turning in place.
 export function gardenParts(scene:T.Scene,player:T.Vector3){
   const shapes={
-    box:new T.BoxGeometry(),round:new T.IcosahedronGeometry(1,0),
+    box:new T.BoxGeometry(),petal:new T.SphereGeometry(1,7,4),round:new T.IcosahedronGeometry(1,0),
     pole:new T.CylinderGeometry(1,1,1,8),twig:new T.CylinderGeometry(.58,1,1,5,1,true),
     pot:new T.CylinderGeometry(1,.72,1,12),grass:blade(true),fan:fan(),banana:bananaLeaf(),pad:lilyPad(),
     cone:new T.ConeGeometry(1,1,9),leaf:blade(),disc:new T.CylinderGeometry(1,1,1,16)
@@ -19,15 +19,28 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
   const batches=new Map<string,{type:Shape,matrices:T.Matrix4[],colors:T.Color[]}>()
   const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
   const walking={value:true}
+  // Only the instanced garden is clipped for macro views. Individual
+  // animals and their flowers render with their own, uncut materials.
+  const clearRadius={value:0}
+  const subject={value:new T.Vector4()}
   mat.onBeforeCompile=shader=>{
     shader.uniforms.walking=walking
+    shader.uniforms.clearRadius=clearRadius
+    shader.uniforms.subject=subject
     shader.uniforms.dog={value:player}
     shader.vertexShader='varying vec3 gardenPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\ngardenPoint=(modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz;')
-    shader.fragmentShader='uniform bool walking; uniform vec3 dog; varying vec3 gardenPoint;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+    shader.fragmentShader='uniform vec4 subject; uniform float clearRadius; uniform bool walking; uniform vec3 dog; varying vec3 gardenPoint;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
       #include <clipping_planes_fragment>
       vec3 sight=dog+vec3(0.,4.,0.)-cameraPosition;
       vec3 p=gardenPoint-cameraPosition;
+      if(clearRadius>0. && dot(p,p)<clearRadius*clearRadius)discard;
+      if(subject.w>0. && gardenPoint.y>dog.y+.7){
+        vec3 view=subject.xyz-cameraPosition;
+        float f=dot(view,p)/dot(view,view);
+        float stopAt=walking ? 0.77 : 0.92;
+        if(f>0. && f<stopAt && length(p-view*f)<subject.w)discard;
+      }
       float t=dot(p,sight)/dot(sight,sight);
       if(walking && t<1.17 && t>0.0 && gardenPoint.y>dog.y+.65){
         float fade=smoothstep(4.5,10.,length(p-t*sight));
@@ -78,7 +91,7 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
       const m=new T.InstancedMesh(shapes[b.type],mat,b.matrices.length)
       b.matrices.forEach((mx,i)=>{m.setMatrixAt(i,mx);m.setColorAt(i,b.colors[i])})
       m.computeBoundingSphere()
-      const limit=b.type==='grass'?133:b.type==='leaf'?195:380
+      const limit=b.type==='petal'?105:b.type==='grass'?133:b.type==='leaf'?195:380
       cells.push({mesh:m,limit})
       m.castShadow=b.type!=='pad'
       m.receiveShadow=true
@@ -86,6 +99,6 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
     }
     batches.clear()
   }
-  return {part,box,ball,bar,beam,leaf,rand,finish,showNearby,walking}
+  return {part,box,ball,bar,beam,leaf,rand,finish,showNearby,walking,subject,clearRadius}
 }
 export type Parts=ReturnType<typeof gardenParts>

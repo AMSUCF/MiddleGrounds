@@ -20,7 +20,7 @@
 .bird-stage p{position:absolute;inset:36% 12% auto;text-align:center}
 .bird-stage p a{text-decoration:underline}
 .portrait>p{color:var(--ink);max-width:66ch}
-.field-guide{display:inline-flex;font-size:.88rem;font-weight:650;white-space:nowrap;margin-left:3px;border-bottom:1px solid var(--edge)}
+.field-guide{display:inline-flex;gap:5px;font-size:.88rem;font-weight:650;white-space:nowrap;margin-left:3px;border-bottom:1px solid var(--edge)}
 .field-guide svg{width:16px;height:16px}
 .bird-jump{gap:18px;margin-top:22px}
 .bird-list{flex:1;min-width:338px}
@@ -84,3 +84,60 @@
 .station-recording audio{height:38px;flex:1 1 230px;min-width:0;max-width:100%}
 .station-recording a{text-decoration:underline}
 @media(max-width:800px){.station-recording{gap:8px;padding:12px}}
+
+.photo-tabs{display:flex;padding:4px;border-radius:30px;background:#eeeee3;gap:3px}
+.photo-tabs a{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;font-size:.91rem;font-weight:620;border-radius:30px;white-space:nowrap}
+.photo-tabs a:hover{background:#fffdf7}
+.photo-tabs [aria-current],.photo-tabs [aria-current]:hover{background:var(--green);color:var(--paper)}
+.photo-tabs svg,.photo-link svg{width:18px;height:18px}
+.photo-link{margin-bottom:14px}
+.photo-layout{display:grid;grid-template-columns:1.35fr 1fr;gap:0 clamp(25px,4vw,66px);align-items:stretch}
+.photo-layout .portrait,.reference-photo{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.photo-layout .bird-stage,.original{height:clamp(330px,31vw,505px);margin:18px 0 0}
+.reference-photo>div:first-child{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:3px 12px}
+.reference-photo h2{margin:0}
+.reference-photo{position:relative}
+.original{position:relative;border-radius:18px;overflow:hidden;background:#ececdf;cursor:zoom-in}
+.original img{width:100%;height:100%;object-fit:cover}
+.original.crane img{object-position:center 18%}
+.original.crane{background:#ebeade}
+.original.crane+.frame-picker{background:#1e352cb8;border-radius:12px;padding:3px}
+.original span{position:absolute;bottom:14px;right:14px;background:#fffdf1e8;padding:11px;border-radius:50%;display:grid}
+.original svg{width:18px;height:18px}
+.frame-picker{position:absolute;bottom:12px;left:14px;display:flex;gap:5px}
+.frame-picker img{width:51px;height:44px;object-fit:cover;border:2px solid transparent;border-radius:10px}
+.frame-picker button[aria-pressed=true] img{border-color:white;box-shadow:0 2px 8px #0005}
+.reference-large{max-height:87dvh;width:100%;object-fit:contain;background:#141813}
+.sighting{grid-column:1/-1;margin-top:24px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.sighting p{max-width:62ch;color:var(--ink)}
+.sighting .bird-jump{margin:0;flex-shrink:0}
+.sightings{margin-top:36px;border-top:1px solid var(--edge);padding-top:27px}
+.sightings h2{font-size:clamp(26px,2.4vw,38px);margin-bottom:9px}
+.sightings>div{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:21px}
+.sightings>div.visits{grid-template-columns:repeat(3,1fr)}
+.sightings a{display:flex;align-items:center;padding:7px;gap:13px;border-radius:14px;line-height:1.2;font-weight:620;font-size:.98rem}
+.sightings a:hover{background:#ebeee3}
+.sightings img{width:clamp(60px,5.8vw,96px);aspect-ratio:1;object-fit:cover;border-radius:10px}
+.sightings small{margin-top:5px;font-size:.8rem}
+.sightings [aria-current],.sightings [aria-current]:hover{background:var(--green);color:white}
+.sightings [aria-current] small{color:#e0e8de}
+@media(max-width:1100px){
+  .sightings>div{grid-template-columns:repeat(2,1fr)}
+  .sighting{align-items:flex-start;flex-direction:column;gap:12px}
+  .photo-tabs a{font-size:.84rem;padding:10px 12px}
+}
+@media(max-width:800px){
+  .photo-layout{display:flex;flex-direction:column;gap:20px}
+  .photo-layout .bird-stage{height:clamp(261px,72vw,395px)}
+  .photo-tabs{align-self:flex-start}
+  .reference-photo{width:100%}
+  .original{height:clamp(222px,68vw,420px);margin-top:10px}
+  .reference-photo h2{font-size:22px}
+  .sighting{margin:0}
+  .sightings>div.visits{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .sightings>div{grid-template-columns:1fr;gap:4px}
+  .sighting .bird-jump{flex-wrap:wrap;gap:12px}
+  .photo-tabs a{padding:10px 11px}
+}

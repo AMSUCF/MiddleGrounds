@@ -8,8 +8,10 @@
 import {allowed, spawn, areaAt, elevation, dockY, waterY} from '../app/tour/grounds.ts'
 import {callLevel,recording} from '../app/birds/calls.ts'
 import {hearingRadius,listenAt} from '../app/tour/sound.ts'
+import {photoBirds,pollinators,photographed} from '../app/wildlife/records.ts'
+import {craneTrails,cranePoint} from '../app/tour/birds.ts'
 import {birds} from '../app/birds/records.ts'
-import {items, tourOrder, zone, front, loop} from '../app/model.ts'
+import {items, tourOrder, zone, front, loop, imageFor} from '../app/model.ts'
 
 const messages=[]
 const step=3, width=319, height=426
@@ -43,6 +45,21 @@ for(let z=273;z>211;z--){
   if(fall<0||fall>.6)messages.push('Unexpected step height at '+z)
 }
 for(const area of tourOrder)check(area)
+for(const bird of [...photoBirds,...pollinators])check(zone(bird.area),undefined,bird)
+const images=[...photographed,...pollinators].map(animal=>'./field/yard-'+animal.code+'.webp')
+images.push('./field/yard-crane-pair.webp','./field/yard-cranes-beds.webp',...items.map(imageFor))
+for(const path of new Set(images)){
+  const image=new Image()
+  image.src='.'+path
+  try{await image.decode()}catch{messages.push('Could not load '+path)}
+}
+for(let i=0;i<craneTrails.length;i++)for(let j=0;j<256;j++){
+  const {x,z}=cranePoint(i,j*Math.PI/128)
+  if(!allowed(x,z)){
+    messages.push('Blocked crane route '+i+' near '+Math.round(x)+', '+Math.round(z))
+    break
+  }
+}
 const decoder=new OfflineAudioContext(1,44100,44100)
 for(const bird of birds){
   check(zone(bird.area),undefined,bird)
@@ -72,6 +89,6 @@ for(const [name,walk] of [['Front',front],['Loop',loop]]){
     }
   }
 }
-document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' bird recordings, '+items.length+' stops, '+(front.route.length+loop.route.length-2)+' trail segments.',
+document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' bird recordings, '+photoBirds.length+' additional birds, '+craneTrails.length+' crane paths, '+pollinators.length+' flower visits, '+items.length+' stops, '+(front.route.length+loop.route.length-2)+' trail segments.',
   messages.length?messages.join('\n'):'All locations connected and both walks clear.'].join('\n')
 </script></html>

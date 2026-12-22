@@ -50,3 +50,9 @@ yarn-error.log*
 # Local garden walkthroughs contain private audio and street details.
 /*.mp4
 /*.MOV
+
+# Build only cropped, metadata-free derivatives with cartography/closeups.mjs.
+/garden-photos-*/
+/yard-birds/
+/yard-pollinators/
+/*.jpg

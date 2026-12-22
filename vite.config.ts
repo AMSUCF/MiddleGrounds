@@ -5,5 +5,5 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react()],
-  server: {fs: {deny: ['.env', '.env.*', '**/.git/**', '**/PXL_*.mp4', '**/work/**']}}
+  server: {fs: {deny: ['.env', '.env.*', '**/.git/**', '**/PXL_*.mp4', '**/PXL_*.jpg', '**/work/**', '**/garden-photos-*/**', '**/yard-birds/**', '**/yard-pollinators/**']}}
 })

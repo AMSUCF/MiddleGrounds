@@ -1,14 +1,18 @@
+import {details} from './closeups'
 import {useState} from 'react'
 import {ArrowRight, ArrowUpRight, ChevronRight, ExternalLink, Leaf, MapPin, PawPrint, Search} from 'lucide-react'
-import {areaName, areas, features, findItem, findPlant, imageFor, isPlant, mapPath, matches, planAreas, planPath, plants, records, stamp, statusName, tourPath, type Item} from './model'
+import {areaName, areas, photo, features, findItem, findPlant, imageFor, isPlant, mapPath, matches, planAreas, planPath, plants, records, stamp, statusName, tourPath, type Item} from './model'
 import {Modal} from './modal'
 
 export function Detail({item,context,close}:{item:Item,context:'plants'|'map'|'tour',close?:()=>void}){
+  const [alternate,show]=useState('')
+  const wide=alternate===item.id
   const record = isPlant(item)?item:null
   const planned = record?.plan ? findPlant(record.plan) : null
   const link = record?.source ?? planned?.profile
   return <article className="detail">
-    <img src={imageFor(item)} alt={item.name}/>
+    <img src={wide?photo(item.photo??item.id):imageFor(item)} alt={item.name}/>
+    {details[item.id]&&<button className="switch-photo" onClick={()=>show(wide?'':item.id)}>{wide?'See close-up':'See walk photo'}</button>}
     <div>
       <span className="eyebrow"><MapPin/>{areaName(item.zone)}</span>
       <h2>{item.name}</h2>
@@ -18,7 +22,7 @@ export function Detail({item,context,close}:{item:Item,context:'plants'|'map'|'t
         {record?.native&&<span><Leaf/>{record.status==='Likely'?'Native candidate':'Florida native'}</span>}
       </div>
       <p>{item.note}</p>
-      <small>{item.walk} · {stamp(item.time)} · Dec 22, 2026</small>
+      <small>{item.time===undefined?item.walk:details[item.id]&&!wide?'Close-up':item.walk+' · '+stamp(item.time)}{item.id!=='tray-hooks'&&' · Dec 22, 2026'}</small>
       {link&&<a className="inline-link" href={link} target="_blank" rel="noreferrer">Species reference <ExternalLink/></a>}
       {planned&&<a className="inline-link" href={planPath(planned.code)} onClick={close}>2019 plan · {planned.code} <ArrowRight/></a>}
       <div className="actions">
@@ -50,8 +54,8 @@ export function Guide({selected}:{selected:string}) {
       <button key={key} aria-pressed={tab===key} onClick={()=>{setTab(String(key));search('');setArea('');setFilter('')}}>{label} <span>{total}</span></button>
     )}</div>
     <p>{archive?'The original landscape schedule includes optional vines. Quantities are design estimates.':
-      botanical?'Plants photographed on two walks. Each time refers to the original recording. Likely matches and open identifications are marked.':
-      'Paths, structures, visible lines, lights and ornaments. Each time refers to the original recording.'}</p>
+      botanical?'Plants from the two walks and December close-ups. Likely matches and open identifications are marked.':
+      'Paths, structures, visible lines, lights and ornaments from the walks and yard photographs.'}</p>
     <div className="filters">
       <label><Search/><input value={q} onChange={e=>search(e.target.value)} type="search" aria-label="Search records" placeholder={archive?'Name or plan code':botanical?'Search plants or botanical names':'Search garden features'}/></label>
       <select value={area} onChange={e=>setArea(e.target.value)} aria-label="Garden area"><option value="">All areas</option>

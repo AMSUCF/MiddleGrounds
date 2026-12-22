@@ -3,7 +3,7 @@ import {tourPath} from '../model'
 
 // These are interpretive perches on existing geometry, never microphone locations.
 // Positions are [x, height, z] in drawing units. The last pair is Figment's start.
-type Perch = {
+export type Perch = {
   area:string, place:string, at:[number,number,number], facing:number, start:[number,number],
   length:number, ink:string, wash:string, fieldMark:string
 }

@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Radio} from 'lucide-react'
-import {areaName} from '../model'
+import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Radio,Camera,Maximize2,Flower2} from 'lucide-react'
+import {areaName,photo} from '../model'
+import {photographed,pollinators,photoGuide,taken,type Animal} from '../wildlife/records'
+import {Modal} from '../modal'
 import {birds,count,months,range,stationURL,type Species} from './records'
 import {recent} from './recent'
 import {recording} from './calls'
@@ -47,7 +49,82 @@ function Chart({bird}:{bird:Species}){
   </section>
 }
 
-export default function Birds({selected}:{selected:string}){
+function BirdTabs({photos=false}:{photos?:boolean}){
+  return <nav aria-label="Bird guides" className="photo-tabs">
+    <a aria-current={!photos?'page':undefined} href="#birds"><AudioLines/>Station birds</a>
+    <a aria-current={photos?'page':undefined} href={photoGuide(photographed[0])}><Camera/>Yard photos</a>
+  </nav>
+}
+
+function PhotoGuide({animal,list,insects}:{animal:Animal,list:Animal[],insects:boolean}){
+  const player=useRef<HTMLAudioElement>(null)
+  const [enlarge,zoom]=useState(false)
+  const [chosen,select]=useState('')
+  const index=list.indexOf(animal)
+  const frames=animal.code==='sandhill'?
+    [['cranes-beds','Beside the copper beds','Two cranes by a corrugated bed edged in white flowers'],
+     ['sandhill',taken(animal),'Three cranes foraging between the grass and sidewalk'],
+     ['crane-pair','May 9, 2026','A pair of cranes standing on the front lawn']]:
+    [[animal.code,taken(animal),animal.name+' in the garden']]
+  const frame=Math.max(0,frames.findIndex(([id])=>id===chosen))
+  const [image,caption,alt]=frames[frame]
+  const previous=list[(index+list.length-1)%list.length],next=list[(index+1)%list.length]
+  const section=insects?'pollinator':'bird'
+  return <article className="wrap bird-guide">
+    <header>
+      <div><span className="eyebrow">{insects?<Flower2/>:<Camera/>}Garden photographs</span>
+        <h1>{insects?'Garden pollinators':'Birds of Middle Grounds'}</h1></div>
+      {insects?<a className="inline-link" href="#birds"><AudioLines/>Bird guide <ArrowUpRight/></a>:<BirdTabs photos/>}
+    </header>
+    <div className="bird-layout photo-layout">
+      <section className="portrait">
+        <div className="portrait-title">
+          <div aria-live="polite"><h2>{animal.name}</h2><i>{animal.scientific}</i></div>
+          <a className="circle" href={photoGuide(previous)} aria-label={'Previous '+section}><ChevronLeft/></a>
+          <a className="circle" href={photoGuide(next)} aria-label={'Next '+section}><ChevronRight/></a>
+        </div>
+        <Viewer bird={animal} player={player}/>
+      </section>
+      <section className="bird-list reference-photo">
+        <div><h2>In the garden</h2><small>{caption}</small></div>
+        <button className={animal.code==='sandhill'?'original crane':'original'} aria-label={'Enlarge photo of '+animal.name} onClick={()=>zoom(true)}>
+          <img src={photo('yard-'+image)} alt={alt}/><span><Maximize2/></span>
+        </button>
+        {frames.length>1&&<div className="frame-picker">{frames.map(([id,,description],i)=>
+          <button key={id} aria-pressed={i===frame} aria-label={description} onClick={()=>select(id)}>
+            <img src={photo('yard-'+id)} alt=""/>
+          </button>)}</div>}
+      </section>
+      <div className="sighting">
+        <p>{animal.fieldMark} {'count' in animal&&<a className="field-guide" href={animal.guide}>Hear the station recording <AudioLines/></a>}</p>
+        <div className="bird-jump">
+          <a className="btn" href={animal.tour}><PawPrint/>Find with Figment</a>
+          <small>{areaName(animal.area)} · {animal.place}<br/>{animal.code==='sandhill'?'Occasional visitors · Illustrative route':'Illustrative location in the tour'}</small>
+        </div>
+      </div>
+    </div>
+    <section className="sightings">
+      <h2>{insects?'Flower visits':'Photographed in the yard'}</h2>
+      <p>{insects?'Nine close-ups capture three visits. Each model shows the bees and the flowers they visited together.':'These portraits follow the garden photos. The station guide covers the seven species confirmed by the owner.'}</p>
+      <div className={insects?'visits':''}>{list.map(a=>
+        <a href={photoGuide(a)} key={a.code} aria-current={a===animal?'page':undefined} onClick={()=>window.scrollTo(0,0)}>
+          <img src={photo('yard-'+a.code)} alt=""/><span>{a.name}<small>{taken(a)}</small></span>
+        </a>)}</div>
+    </section>
+    {enlarge&&<Modal label={alt} close={()=>zoom(false)} film>
+      <img className="reference-large" src={photo('yard-'+image)} alt={alt}/>
+    </Modal>}
+  </article>
+}
+
+export default function Birds({selected,insects}:{selected:string,insects:boolean}){
+  const list=insects?pollinators:photographed
+  const animal=insects?(list.find(a=>a.code===selected)??list[0]):list.find(a=>photoGuide(a)==='#birds/'+selected)
+  if(animal)return <PhotoGuide animal={animal} insects={insects} list={list}/>
+  return <Station selected={selected}/>
+}
+
+function Station({selected}:{selected:string}){
   const bird=birds.find(b=>b.code===selected)??birds[0]
   const player=useRef<HTMLAudioElement>(null)
   const [day,setDay]=useState<Awaited<ReturnType<typeof recent>>>()
@@ -69,8 +146,7 @@ export default function Birds({selected}:{selected:string}){
     <header>
       <div><span className="eyebrow"><AudioLines/>BirdWeather · Station 14976</span>
         <h1>Birds of Middle Grounds</h1></div>
-      <div><a href={stationURL} className="inline-link" target="_blank" rel="noreferrer">Open BirdWeather <ArrowUpRight/></a>
-        <small>{range}</small></div>
+      <BirdTabs/>
     </header>
     <div className="bird-layout">
       <section className="portrait">
@@ -80,6 +156,7 @@ export default function Birds({selected}:{selected:string}){
           <a className="circle" href={ranking[(index+1)%birds.length].guide} aria-label="Next bird"><ChevronRight/></a>
         </div>
         <Viewer bird={bird} player={player}/>
+        {photographed.includes(bird)&&<a href={photoGuide(bird)} className="inline-link photo-link"><Camera/>Compare with our yard photo <ArrowUpRight/></a>}
         <Recording key={bird.code} bird={bird} player={player}/>
         <p>{bird.fieldMark} <a className="field-guide" href={bird.reference} target="_blank" rel="noreferrer">Cornell Lab <ArrowUpRight/></a></p>
         <div className="bird-jump">
@@ -107,6 +184,7 @@ export default function Birds({selected}:{selected:string}){
           </a>)}
         </div>
         <Chart key={bird.code} bird={bird}/>
+        <a href={stationURL} className="inline-link" target="_blank" rel="noreferrer">Open BirdWeather <ArrowUpRight/></a>
       </section>
     </div>
   </article>

@@ -1,5 +1,5 @@
 import {lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore} from 'react'
-import {ArrowLeft, ArrowRight, ArrowUpRight, Bird, ChevronLeft, ChevronRight, CirclePlay, Map as MapIcon, MapPin, Menu, PawPrint, Play, Sprout, X} from 'lucide-react'
+import {ArrowLeft, ArrowRight, ArrowUpRight, Bird, ChevronLeft, ChevronRight, CirclePlay, Flower2, Map as MapIcon, MapPin, Menu, PawPrint, Play, Sprout, X} from 'lucide-react'
 import {areaName, covers, mapPath, photo, tourOrder, tourPath, zone} from './model'
 import {Modal} from './modal'
 import {Guide} from './guide'
@@ -7,7 +7,7 @@ import {Atlas} from './atlas'
 
 const Tour = lazy(()=>import('./tour/tour'))
 const Birds = lazy(()=>import('./birds/guide'))
-const sections = [['home','Home'],['map','Garden map'],['plants','Plant guide'],['birds','Birds'],['about','About']]
+const sections = [['home','Home'],['map','Garden map'],['plants','Plant guide'],['birds','Birds'],['pollinators','Pollinators'],['about','About']]
 const subscribe = (listener:()=>void) => {
   window.addEventListener('hashchange',listener)
   return () => window.removeEventListener('hashchange',listener)
@@ -77,12 +77,13 @@ function Home({film}:{film:()=>void}){
       <a className="small-map inline-link" href="#map"><MapIcon/>View full map</a>
       <section className="spotlight">
         <div><span className="eyebrow">Plant guide</span><h2>What’s growing here?</h2>
-          <p>Find a plant by its leaves, flowers or fruit. Each record pairs a frame from a garden walk with its location on the map.</p>
+          <p>Find a plant by its leaves, flowers or fruit. Each record pairs a garden photograph with its location on the map.</p>
           <a className="inline-link" href="#plants">Browse the guide <ArrowRight/></a>
         </div>
         {['coontie','princess','banana'].map(key=><a key={key} href={'#plants/'+key}><img src={photo(key)} alt={key==='princess'?'Purple princess flower':key} loading="lazy"/></a>)}
       </section>
-      <a className="home-birds" href="#birds"><Bird/><div><h2>Birds of Middle Grounds</h2><p>Meet seven birds heard most often by the garden’s BirdWeather station. Turn each 3D model to see its markings.</p></div><ArrowRight/></a>
+      <a className="home-birds" href="#birds"><Bird/><div><h2>Birds of Middle Grounds</h2><p>Hear calls from the garden’s BirdWeather station and meet the birds in our yard photographs.</p></div><ArrowRight/></a>
+      <a className="home-birds" href="#pollinators"><Flower2/><div><h2>Garden pollinators</h2><p>See the bees up close, from a single visitor on white ray flowers to a pair sharing an orange bloom.</p></div><ArrowRight/></a>
     </section>
   </>
 }
@@ -90,7 +91,7 @@ function About({film}:{film:()=>void}){
   return <article className="wrap about">
     <div><span className="eyebrow">About the garden</span><h1>Middle Grounds</h1>
       <p>Middle Grounds is a lakeside garden in Florida. Native plants grow alongside ornamentals, kitchen herbs and fruit trees. Figment, the tan Chihuahua in the green harness, knows these paths well.</p>
-      <p>Two walks on December 22, 2026 take us from the street to the dock and back. The photographs and silent film come directly from those walks.</p>
+      <p>Two walks on December 22, 2026 take us from the street to the dock and back. The walks, flower close-ups and photographs of the garden on the same day inform this tour. The <a href="#birds">bird</a> and <a href="#pollinators">pollinator</a> guides also draw on photographs from earlier years.</p>
       <button className="inline-link" onClick={film}><CirclePlay/>Watch the walk · 52 seconds</button>
       <h2>Reading the garden</h2>
       <p>The <a href="#map">garden map</a> and <a href="#tour">3D tour</a> use the 2019 Hortus Oasis drawing for scale and the garden sketch for the seven areas. Videos inform the paths, structures, planting groups and wildlife features. Locations, heights and distances are approximate.</p>
@@ -114,7 +115,7 @@ export default function Garden(){
   return <><Header page={page} key={page}/><main>
     {page==='map'?<Atlas section={section} pin={pin}/>:
       page==='plants'?<Guide selected={section}/>:
-      page==='birds'?<Suspense fallback={<div className="loader">Opening the bird guide…</div>}><Birds selected={section}/></Suspense>:
+      page==='birds'||page==='pollinators'?<Suspense fallback={<div className="loader">Opening the wildlife guide…</div>}><Birds selected={section} insects={page==='pollinators'}/></Suspense>:
       page==='about'?<About film={()=>setFilm(true)}/>:<Home film={()=>setFilm(true)}/>}
     {film&&<Modal label="Garden walk highlights" film close={()=>setFilm(false)}>
       <video src="./walk.mp4" controls autoPlay muted playsInline aria-label="Silent highlights of both garden walks"/>
