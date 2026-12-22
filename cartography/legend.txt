@@ -1,0 +1,76 @@
+AFA|1|Sweet acacia|Acacia farnesiana|3–4′ ht, 7g
+APA|1|Red buckeye|Aesculus pavia|6–8′ × 3–4′, 15g
+ASO|4|Bush allamanda|Allamanda schottii|full, 3g, 36″ oc
+AMA|3|Coral aloe / soap aloe|Aloe maculata (saponaria)|full, 3g, 36″ oc
+BGR|3|Yesterday, today & tomorrow|Brunfelsia grandiflora|full, 18–24″ ht, 3g, 5′ oc
+BFY|6|Yellow bulbine|Bulbine frutescens|full, 1g, 24″ oc
+CAM|5|Beautyberry|Callicarpa americana|full, 3g, 5′ oc
+CVR|1|Red cluster weeping bottlebrush|Callistemon viminalis ‘Red Cluster’|8–10′ ht, 30g
+CHS|56|Shishi-Gashira camellia|Camellia hiemalis ‘Shishi-Gashira’|full, 12–18″ ht, 3g, 30″ oc
+CJ/CS|2|Camellia|Camellia japonica / Camellia sasanqua|full, 3–4′ ht, 7g
+CAF|6|Golden canna|Canna flaccida|full, 1g, 30″ oc
+CAA|1|Golden jasmine|Cestrum aurantiacum|full, 30–36″ oa, 7g, 5′ oc
+CEG|1|Pink jessamine|Cestrum elegans|full, 3g, 5′ oc
+CN|1|Night jessamine|Cestrum nocturnum|24–30″ oa, 3g, 5′ oc
+CAE|?|String lily|Crinum americanum|full, 3g, 36″ oc
+DV|?|White African iris|Dietes vegeta (iridioides)|full, 1g, 24″ oc
+EJ|1|Loquat|Eriobotrya japonica|8–10′ × 5–6′, 2–2½″ c, mt, spec, 30g
+ETS|1|Red pencil euphorbia|Euphorbia tirucalli ‘Sticks on Fire’|full, 3g, in L1
+EHB|38|Blue My Mind blue daze|Evolvulus hybrid ‘USEVO1201’|full, 1g, 18″ oc
+FJA|16|Giant leopard plant|Farfugium japonicum var. giganteum|18″ oa, 3g, 36″ oc
+FJ|1|Fatsia|Fatsia japonica|18–24″ oa, 3g, 4′ oc
+FS|2|Florida privet|Forestiera segregata|24–30″ oa, 3g, 5′ oc
+HPA|1|Firebush|Hamelia patens|full, 30–36″ oa, 7g
+HERB||Herbs for full sun|Assorted herbs|full, 4–6″ pot
+HCC|4|Red marshmallow|Hibiscus coccineus|full, 3g, 4′ oc
+IV|1|Yaupon holly|Ilex vomitoria|8–10′ × 4–5′, 2″ c, mt, 3 tr, spec, female
+IVP|3|Weeping yaupon holly|Ilex vomitoria ‘Pendula’|4–6′ × 2′, 15g, single tr, spec, female
+IVS|26|Stoke’s dwarf yaupon holly|Ilex vomitoria ‘Stoke’s Dwarf’ (Schillings)|15–18″ oa, 3g, 30″ oc
+IPA|11|Yellow anise|Illicium parviflorum|36–48″ oa, 7g, 4′ oc
+IH|9|Angelpod blue flag iris|Iris hexagona|full, 18″ ht, 1g, 24″ oc
+IHG|7|Virginia sweetspire|Itea virginica ‘Henry’s Garnet’|24–30″ oa, 3g, 4′ oc
+JINT|1|Peregrina|Jatropha integerrima|full, 4–5′ ht, 7g
+JSP|2|Orange justicia|Justicia spicigera|full, 3g, 5′ oc
+LEG|?|Emerald Goddess liriope|Liriope ‘Emerald Goddess’|full, 1g, 3–4 bpp, 18″ oc
+MAX|64|Wire vine|Muehlenbeckia axillaris|full, 1g, 30″ oc, plant 2″ above grade
+MCA|140|Muhly grass|Muhlenbergia capillaris|full, 1g, 24″ oc, w/ F
+MDU|13|Bamboo muhly|Muhlenbergia dumosa|full, 1g, 30″ oc
+MYFR|9|Simpson’s stopper|Myrcianthes fragrans|full, 3g, 4′ oc
+ND|2|Heavenly bamboo|Nandina domestica|full, 36–42″ oa, 7g, 5′ oc
+OJ|304|Mondo grass|Ophiopogon japonicus|full, 4″ pot, 10″ oc
+PNO|44|Frogfruit|Phyla nodiflora|4″ pot, 24″ oc, w/ F
+PAU|3|Plumbago|Plumbago auriculata|full, 18–24″ oa, 3g, 4′ oc
+PM|3|Yew podocarpus|Podocarpus macrophyllus|3½–4½′ × 1–2′, 1″ c, 7g, 30″ oc
+RAU|3|Florida flame azalea|Rhododendron austrinum|15–18″ oa, 3g, 4′ oc
+RC|6|Piedmont azalea|Rhododendron canescens|15–18″ oa, 3g, 4′ oc
+RDJ|3|Don Juan climbing rose|Rosa ‘Don Juan’|full, 3g, stk, on fence
+ROF|1|Rosemary|Rosmarinus officinalis|full, 1g, 30″ oc
+SSER|7|Blue chalksticks|Senecio serpens|full, 4″ pot, 24″ oc
+SREC|7|Silver saw palmetto|Serenoa repens ‘Cinerea’|full, 18–24″ oa, 7g, 42″ oc
+SBA|9|Sand cord grass|Spartina bakeri|full, 1g, 5′ oc
+SCA|1|Reeve’s spirea|Spiraea cantoniensis|36–42″ oa, 7g, 5′ oc
+SUC||Assorted succulents|Assorted species|full, 4″ pot, in L3
+TD|1|Bald cypress|Taxodium distichum|10–12′ × 4–5′, 2–3″ c, 30g
+TK|50|Southern shield fern|Thelypteris kunthii|full, 1g, 30″ oc
+TFI|1|Weeping threadleaf arborvitae|Thuja occidentalis ‘Filiformis’|full, 5g, spec, patio tree
+TA|210|Asian jasmine|Trachelospermum asiaticum|full, 1g, 30″ oc
+TJ|1|Confederate jasmine|Trachelospermum jasminoides|24–30″ ht, stk, 3g, on C2
+TDA|14|Fakahatchee grass|Tripsacum dactyloides|12–18″ oa, 1g, 36″ oc
+TV|49|Society garlic|Tulbaghia violacea|full, 1g, 18″ oc
+WF||Wildflowers|By owner|full, 1–3g, spacing varies
+VM|5|Misty blueberry|Vaccinium ‘Misty’|full, 3g, 3′ oc
+VSB|5|Sharpblue blueberry|Vaccinium ‘Sharpblue’|full, 3g, 3′ oc
+VOBO|34|Whorled Class viburnum|Viburnum obovatum ‘Whorled Class’|12–15″ oa, 3g, 36″ oc
+YRS|1|Sapphire Skies yucca|Yucca rostrata ‘Sapphire Skies’|full, 3g
+ZP|30|Coontie|Zamia pumila|full, 18–24″ oa, 3g, 36″ oc, plant 2″ above grade
+ZZ|2|ZZ plant|Zamioculcas zamiifolia|full, 24″ ht, 10″ pot, in L2
+ZA|12|Rain lily|Zephyranthes atamasco|full, 1g, w/ OJ
+SOD||Floratam St. Augustine grass|Stenotaphrum secundatum ‘Floratam’|whole, solid pieces as required
+BTB|v|Tangerine Beauty cross vine|Bignonia capreolata ‘Tangerine Beauty’|full, 3g, trl
+CMAC|v|Yellow butterfly vine|Callaeum macropterum / Mascagnia macroptera|full, 1g
+CGM|v|Morning Calm trumpet vine|Campsis grandiflora ‘Morning Calm’|full, 3g, trl
+JPO|v|Pink bud jasmine|Jasminum polyanthum|full, 3g, trl
+MRE|v|Tropical wisteria|Millettia reticulata|16–20″ ht, 3g
+PJ|v|Bower vine|Pandorea jasminoides|full, stk, 3g
+PV|v|Queen’s wreath|Petrea volubilis|full, 3g, trl
+TGRA|v|Sky vine|Thunbergia grandiflora|full, 3g, stk
