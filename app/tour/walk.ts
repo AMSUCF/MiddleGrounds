@@ -5,9 +5,11 @@ import {gardenParts} from './batch'
 import {terrain} from './terrain'
 import {structures} from './structures'
 import {vegetation} from './vegetation'
+import {birds,type Species} from '../birds/records'
+import {gardenBirds} from './birds'
 import {figment} from './dog'
 
-export type Input={turn:number,go:number,run:boolean,paused:boolean,visit:{area:Zone,target?:Item}}
+export type Input={turn:number,go:number,run:boolean,paused:boolean,leaveBird?:boolean,visit:{area:Zone,target?:Item,bird?:Species}}
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
 
 function contactShadow(){
@@ -23,7 +25,7 @@ function contactShadow(){
   return m
 }
 export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
-  update:(a:Zone,near:Item|undefined)=>void, inspect:()=>void,failed:()=>void){
+  update:(a:Zone,near:Item|undefined,bird?:Species,watching?:Species)=>void, inspect:()=>void,failed:()=>void){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
   if(!gl){failed();return}
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
@@ -50,11 +52,13 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   const parts=gardenParts(scene,root.position)
   const ground=terrain(scene,parts)
   structures(parts);vegetation(parts);parts.finish()
+  const showBirds=gardenBirds(scene)
   const focus:Record<string,string>={J:'heron',M:'pepper',T:'towers',H:'needles',L:'threshold',W:'posts',F:'store'}
-  const arrive=({area,target}:Input['visit'])=>({
-    ...spawn(area,target),area,featured:target??findItem(focus[area.id])
+  const arrive=({area,target,bird}:Input['visit'])=>({
+    ...spawn(area,target,bird),area,featured:bird?undefined:target??findItem(focus[area.id])
   })
   let visit=input.visit,startPoint=arrive(visit)
+  let watching=visit.bird
   let {x,z,yaw,lift}=startPoint
   let distance=lift?32:26,pitch=lift>5?.24:.41,elapsed=0,direction=yaw
   const keys=new Set<string>()
@@ -80,12 +84,14 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   },options)
   canvas.addEventListener('pointermove',e=>{
     if(!canvas.hasPointerCapture(e.pointerId)||input.paused)return
+    input.leaveBird=true
     yaw-=(e.clientX-lastX)*.008
     pitch=clamp(pitch+(e.clientY-lastY)*.006,.13,1.13)
     lastX=e.clientX;lastY=e.clientY
   },options)
   canvas.addEventListener('wheel',e=>{
     e.preventDefault()
+    input.leaveBird=true
     distance=clamp(distance+e.deltaY*.034,16,68)
   },{...options,passive:false})
   canvas.addEventListener('webglcontextlost',failed,options)
@@ -106,7 +112,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     // A jump changes Figment's position and opening angle. Keep the
     // geometry, textures and renderer alive across all seven sections.
     if(visit!==input.visit){
-      visit=input.visit
+      visit=input.visit;watching=visit.bird;input.leaveBird=false
       startPoint=arrive(visit)
       x=startPoint.x;z=startPoint.z;yaw=direction=startPoint.yaw;lift=startPoint.lift
       distance=lift?32:26;pitch=lift>5?.24:.41
@@ -115,6 +121,9 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     elapsed+=dt
     const go=clamp(input.go+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),-1,1)
     const turn=clamp(input.turn+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),-1,1)
+    if(watching&&(go||turn||input.leaveBird)){
+      watching=undefined;info=''
+    }
     yaw+=turn*2.34*dt
     const speed=go*(input.run||down('ShiftLeft','ShiftRight')?74:35)
     const n=Math.ceil(Math.abs(speed)*dt/1.25)
@@ -148,6 +157,8 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     if(travel||turn)lift*=Math.exp(-dt*3.5)
     camera.lookAt(x+sin*ahead,y+4.6+lift,z-cos*ahead)
     ground.update(z)
+    parts.walking.value=!watching
+    showBirds(camera,elapsed,x,z,watching)
     renderer.render(scene,camera)
     if(travel||!info){
       if(Math.hypot(x-startPoint.x,z-startPoint.z)>7)moved=true
@@ -155,8 +166,9 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       const here=moved?areaAt(x,z):area
       const best=!moved&&featured?featured:nearest(x,z)
       const near=(!moved&&featured)||Math.hypot(best.x-x,best.y-z)<56?best:undefined
-      const key=here.id+'/'+near?.id
-      if(info!==key){info=key;update(here,near)}
+      const bird=birds.find(b=>Math.hypot(b.at[0]-x,b.at[2]-z)<39)
+      const key=here.id+'/'+near?.id+'/'+bird?.code
+      if(info!==key){info=key;update(here,near,bird,watching)}
       radar.style.transform='translate('+(z-1400)*.56+'px,'+(100-x)*.56+'px)'
     }
     radar.parentElement!.style.setProperty('--heading',(yaw+Math.PI*.5)+'rad')

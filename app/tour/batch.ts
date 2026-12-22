@@ -18,16 +18,18 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
   }
   const batches=new Map<string,{type:Shape,matrices:T.Matrix4[],colors:T.Color[]}>()
   const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+  const walking={value:true}
   mat.onBeforeCompile=shader=>{
+    shader.uniforms.walking=walking
     shader.uniforms.dog={value:player}
     shader.vertexShader='varying vec3 gardenPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\ngardenPoint=(modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz;')
-    shader.fragmentShader='uniform vec3 dog; varying vec3 gardenPoint;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+    shader.fragmentShader='uniform bool walking; uniform vec3 dog; varying vec3 gardenPoint;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
       #include <clipping_planes_fragment>
       vec3 sight=dog+vec3(0.,4.,0.)-cameraPosition;
       vec3 p=gardenPoint-cameraPosition;
       float t=dot(p,sight)/dot(sight,sight);
-      if(t<1.17 && t>0.0 && gardenPoint.y>dog.y+.65){
+      if(walking && t<1.17 && t>0.0 && gardenPoint.y>dog.y+.65){
         float fade=smoothstep(4.5,10.,length(p-t*sight));
         if(fade < fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984))))discard;
       }`)
@@ -84,6 +86,6 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
     }
     batches.clear()
   }
-  return {part,box,ball,bar,beam,leaf,rand,finish,showNearby}
+  return {part,box,ball,bar,beam,leaf,rand,finish,showNearby,walking}
 }
 export type Parts=ReturnType<typeof gardenParts>

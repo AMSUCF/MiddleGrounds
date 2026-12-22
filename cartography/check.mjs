@@ -45,5 +45,22 @@ for (const p of walk.plants) {
  assert.ok(['Seen','Likely','Open'].includes(p.status))
  if(p.plan)assert.ok(groups.some(g=>g.zone===p.zone && g.code===p.plan))
 }
+// Validate the published snapshot offline, including months without station data.
+const {id,start,end,birds,months,emptyMonths}=JSON.parse(fs.readFileSync('app/birds/station.json'))
+assert.equal(id,'14976')
+assert.deepEqual(birds.map(b=>b.code).sort(),['blujay','carwre','fiscro','norcar','rebwoo','reshaw','tuftit'])
+const dates=[]
+for(const d=new Date(start.slice(0,7)+'-01');d<=new Date(end);d.setUTCMonth(d.getUTCMonth()+1))
+  dates.push(d.toISOString().slice(0,7))
+assert.deepEqual(months,dates)
+assert.ok(emptyMonths.every(m=>months.includes(m)))
+for(const [i,b] of birds.entries()){
+  assert.ok(b.name&&b.scientific&&b.count>0,b.code)
+  assert.ok(!i||birds[i-1].count>=b.count,b.code)
+  assert.equal(b.monthly.length,months.length,b.code)
+  assert.ok(b.monthly.every((n,j)=>Number.isSafeInteger(n)&&n>=0&&(!emptyMonths.includes(months[j])||n===0)),b.code)
+  assert.equal(b.monthly.reduce((sum,n)=>sum+n,0),b.count,b.code)
+}
+console.log({station:id,birds:birds.length,months:months.length})
 console.log({areas:walk.areas.length, fieldRecords:walk.plants.length, landmarks:walk.features.length})
 console.log({zones:zones.length,plantRecords:plants.length,vines:plants.filter(p=>p.optional).length,mapped:new Set(groups.map(g=>g.code)).size,groups:groups.length,objects:objects.length,features:places.length})

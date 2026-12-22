@@ -1,0 +1,76 @@
+.bird-guide{padding:clamp(32px,3.8vw,64px) 0 64px}
+.bird-guide header,.bird-layout,.portrait-title,.bird-jump,.station-list a,.bird-chart>div,.bird-stage span,.field-guide{display:flex;align-items:center}
+.bird-guide header{justify-content:space-between;align-items:flex-end;gap:14px;padding-bottom:30px;border-bottom:1px solid var(--edge)}
+.bird-guide header>div:last-child{text-align:right}
+.bird-guide header small{margin-top:6px;font-variant-numeric:tabular-nums}
+.bird-guide h1{font-size:clamp(38px,4vw,66px);margin-top:8px}
+.bird-layout{align-items:flex-start;gap:clamp(32px,5.4vw,90px);margin-top:36px}
+.portrait{flex:1.45;min-width:0}
+.portrait-title,.bird-jump{gap:10px}
+.portrait-title>div{flex:1}
+.portrait-title h2{font-size:clamp(28px,2.85vw,49px);text-wrap:balance}
+.portrait-title i{display:block;margin-top:3px;color:var(--muted);font-size:1.02rem}
+.bird-stage{margin:18px 0 20px;border-radius:18px;position:relative;isolation:isolate;height:clamp(340px,30vw,532px);background:radial-gradient(ellipse at 55% 27%,#fff8,transparent 62%);overflow:hidden;transition:background-color .45s}
+.bird-stage:before{content:'';position:absolute;height:85%;aspect-ratio:1;left:50%;top:49%;transform:translate(-50%,-50%);border-radius:50%;background:#fff5;border:1px solid #fff6;z-index:-1}
+.bird-stage canvas{display:block;cursor:grab;touch-action:none;width:100%;height:100%;outline-offset:-4px}
+.bird-stage canvas:active{cursor:grabbing}
+.bird-stage span,.bird-stage .circle{position:absolute;bottom:15px;background:#fffdf1e8}
+.bird-stage span{left:16px;padding:7px 13px;border-radius:22px;font-weight:580;font-size:.79rem;gap:8px;pointer-events:none}
+.bird-stage .circle{right:15px}
+.bird-stage p{position:absolute;inset:36% 12% auto;text-align:center}
+.bird-stage p a{text-decoration:underline}
+.portrait>p{color:var(--ink);max-width:66ch}
+.field-guide{display:inline-flex;font-size:.88rem;font-weight:650;white-space:nowrap;margin-left:3px;border-bottom:1px solid var(--edge)}
+.field-guide svg{width:16px;height:16px}
+.bird-jump{gap:18px;margin-top:22px}
+.bird-list{flex:1;min-width:338px}
+.bird-list h2{font-size:clamp(24px,2vw,34px);margin:3px 0 10px}
+.bird-list p{font-size:.95rem}
+.bird-period{display:flex;background:#eeeee3;border-radius:36px;gap:3px;padding:4px;margin:14px 0 8px}
+.bird-period button{flex:1;min-height:36px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:.86rem;font-weight:610;gap:6px}
+.bird-period button svg{width:17px;height:17px}
+.bird-period button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #18241928}
+.bird-period button:hover{background:#fdfdf6}
+.bird-list>small{font-size:.81rem;text-align:center}
+.station-list{margin:9px 0 24px}
+.station-list a{gap:12px;min-height:clamp(46px,3.92vw,60px);padding:7px 14px 7px 9px;border-radius:10px;font-weight:590;line-height:1.24}
+.station-list a:hover{background:#efeee2}
+.station-list a[aria-current]{background:var(--green);color:white}
+.station-list a span{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;font-size:.82rem;font-weight:680}
+.station-list strong{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:520;font-size:.94rem}
+.bird-chart>div:first-child{justify-content:space-between;gap:6px;font-size:.92rem;flex-wrap:wrap}
+.bird-chart strong{font-weight:660}
+.bird-chart .month-bars{height:86px;align-items:flex-end;margin-top:14px}
+.month-bars button,.month-axis span{flex:1;text-align:center}
+.month-bars button{height:100%;display:flex;align-items:flex-end;justify-content:center}
+.month-bars button span{display:block;background:#82a38c;border-radius:3px 3px 0 0;width:76%;min-height:2px}
+.month-bars .gap-month{background:repeating-linear-gradient(-50deg,#d5dacc 0 2px,transparent 2px 5px)}
+.month-bars button[aria-pressed=true] span:not(.gap-month){background:var(--green)}
+.month-axis,.month-years{font-size:.72rem;color:var(--muted);border-top:1px solid var(--edge);padding:4px 0}
+.month-years span{text-align:center;line-height:1.1}
+.month-years span+span{border-left:1px solid var(--edge)}
+.bird-chart small{margin-top:9px;font-size:.79rem}
+@media(max-width:1000px){
+  .portrait-title{gap:6px}.portrait-title .circle{width:36px;height:36px}
+  .bird-jump{align-items:flex-start;flex-direction:column;gap:10px}
+  .station-list a{font-size:.94rem}
+}
+@media(max-width:800px){
+  .bird-guide header,.bird-layout{flex-direction:column;align-items:stretch}
+  .bird-guide header>div:last-child{display:flex;text-align:left;align-items:center;gap:5px 12px;flex-wrap:wrap}
+  .bird-guide header{padding-bottom:17px}
+  .bird-guide header small,.bird-guide header a{font-size:.83rem;margin:0}
+  .bird-guide header a{gap:4px}
+  .bird-layout{margin-top:20px}
+  .bird-list{min-width:0;border-top:1px solid var(--edge);padding-top:28px}
+  .bird-stage{height:clamp(268px,74vw,380px)}
+  .bird-guide{padding:23px 0 40px}
+  .portrait-title i{font-size:.91rem}
+  .bird-stage span{font-size:.75rem;bottom:10px;left:10px}
+  .bird-stage .circle{bottom:9px;right:9px;width:36px;height:36px}
+}
+@media(max-width:420px){
+  .bird-guide h1{font-size:34px}
+  .station-list a{gap:8px;font-size:.87rem;padding-right:9px}
+  .station-list strong{font-size:.84rem}
+}

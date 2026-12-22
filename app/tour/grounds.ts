@@ -1,3 +1,4 @@
+import type {Species} from '../birds/records'
 import {front,loop,plan,items,zone,type Zone,type Item} from '../model'
 
 // The original drawing's x,y axes become x,z on the ground. The player,
@@ -91,7 +92,11 @@ const views:Record<string,number[]>={
   potting:[797,579,5],store:[816,581,6],banana:[850,609,9],
   carambola:[828,720,5],arch:[807,823,8],rabbit:[802,901],berries:[858,925,2]
 }
-export function spawn(area:Zone,target?:Item){
+export function spawn(area:Zone,target?:Item,bird?:Species){
+  if(bird){
+    const [x,z]=bird.start,[tx,y,tz]=bird.at
+    return {x,z,yaw:Math.atan2(tx-x,z-tz),lift:Math.min(9,y*.43)}
+  }
   let [x,z]=area.start
   let [tx,tz]=area.look
   if(target){

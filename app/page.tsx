@@ -1,12 +1,13 @@
 import {lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore} from 'react'
-import {ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, CirclePlay, Map as MapIcon, MapPin, Menu, PawPrint, Play, Sprout, X} from 'lucide-react'
+import {ArrowLeft, ArrowRight, ArrowUpRight, Bird, ChevronLeft, ChevronRight, CirclePlay, Map as MapIcon, MapPin, Menu, PawPrint, Play, Sprout, X} from 'lucide-react'
 import {areaName, covers, mapPath, photo, tourOrder, tourPath, zone} from './model'
 import {Modal} from './modal'
 import {Guide} from './guide'
 import {Atlas} from './atlas'
 
 const Tour = lazy(()=>import('./tour/tour'))
-const sections = [['home','Home'],['map','Garden map'],['plants','Plant guide'],['about','About']]
+const Birds = lazy(()=>import('./birds/guide'))
+const sections = [['home','Home'],['map','Garden map'],['plants','Plant guide'],['birds','Birds'],['about','About']]
 const subscribe = (listener:()=>void) => {
   window.addEventListener('hashchange',listener)
   return () => window.removeEventListener('hashchange',listener)
@@ -81,6 +82,7 @@ function Home({film}:{film:()=>void}){
         </div>
         {['coontie','princess','banana'].map(key=><a key={key} href={'#plants/'+key}><img src={photo(key)} alt={key==='princess'?'Purple princess flower':key} loading="lazy"/></a>)}
       </section>
+      <a className="home-birds" href="#birds"><Bird/><div><h2>Birds of Middle Grounds</h2><p>Meet seven birds heard most often by the garden’s BirdWeather station. Turn each 3D model to see its markings.</p></div><ArrowRight/></a>
     </section>
   </>
 }
@@ -112,6 +114,7 @@ export default function Garden(){
   return <><Header page={page} key={page}/><main>
     {page==='map'?<Atlas section={section} pin={pin}/>:
       page==='plants'?<Guide selected={section}/>:
+      page==='birds'?<Suspense fallback={<div className="loader">Opening the bird guide…</div>}><Birds selected={section}/></Suspense>:
       page==='about'?<About film={()=>setFilm(true)}/>:<Home film={()=>setFilm(true)}/>}
     {film&&<Modal label="Garden walk highlights" film close={()=>setFilm(false)}>
       <video src="./walk.mp4" controls autoPlay muted playsInline aria-label="Silent highlights of both garden walks"/>

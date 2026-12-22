@@ -75,6 +75,11 @@ small,figcaption,.detail i,.gallery i{display:block;font-size:.88rem;color:var(-
 .area-card:hover img,.gallery a:hover img{transform:scale(1.035)}
 .area-card span{position:absolute;inset:auto 20px 19px;display:flex;align-items:center;justify-content:space-between;color:white;font-size:clamp(23px,2vw,36px);letter-spacing:-.035em;text-shadow:0 1px 5px #1429176b}
 .area-card svg{height:23px;width:23px}
+.home-birds{display:flex;align-items:center;gap:clamp(14px,2.3vw,32px);padding:clamp(20px,3vw,48px);border-radius:16px;background:#e8ecd9;margin-top:36px}
+.home-birds h2{font-size:clamp(24px,2.2vw,38px);margin-bottom:7px}
+.home-birds>svg:first-child{width:clamp(29px,5vw,72px);height:auto;stroke-width:1.3}
+.home-birds>svg:last-child{margin-left:auto}
+.home-birds:hover{background:#dfe6ca}
 .spotlight{margin-top:60px;padding-top:50px;border-top:1px solid var(--edge);display:grid;grid-template-columns:1.85fr repeat(3,1fr);gap:20px;align-items:center}
 .spotlight div{padding-right:24px}.spotlight h2{font-size:clamp(30px,2.6vw,44px);margin:10px 0 16px}
 .spotlight .inline-link{margin-top:20px}.spotlight img{border-radius:10px;aspect-ratio:.95}
@@ -125,6 +130,9 @@ dialog::backdrop{background:#051f16a8;backdrop-filter:blur(5px)}
  .hero-dim{background:linear-gradient(90deg,#0a281eee 4%,#102f23ed 29%,#112e21ab 53%,transparent 91%),linear-gradient(0deg,#061e15ad,transparent 29%)}
  .intro .actions{gap:18px}
  .spotlight{grid-template-columns:1.6fr 1fr 1fr}.spotlight>a:last-child{display:none}
+}
+@media(max-width:930px){
+ .top-in{gap:14px}.top nav{gap:14px}.top nav a{font-size:.89rem}.brand{gap:6px;font-size:22px}.top-tour{padding-inline:14px}
 }
 @media(max-width:835px){
  :root{--header:68px}

@@ -6,6 +6,7 @@
 <pre>Checking garden paths…</pre>
 <script type="module">
 import {allowed, spawn, areaAt, elevation, dockY, waterY} from '../app/tour/grounds.ts'
+import {birds} from '../app/birds/records.ts'
 import {items, tourOrder, zone, front, loop} from '../app/model.ts'
 
 const messages=[]
@@ -22,9 +23,9 @@ for(let i=0;i<queue.length;i++){
   visited[cell]=2
   queue.push(cell-1,cell+1,cell-width,cell+width)
 }
-function check(area,item){
-  const {x,z,yaw,lift}=spawn(area,item)
-  const name=item?.name??area.name
+function check(area,item,bird){
+  const {x,z,yaw,lift}=spawn(area,item,bird)
+  const name=bird?.name??item?.name??area.name
   if(![x,z,yaw,lift,elevation(x,z)].every(Number.isFinite))messages.push(name+' has an invalid camera position.')
   if(!allowed(x,z))messages.push(name+' starts inside an obstacle.')
   if(![0,1,-1,width,-width].some(offset=>visited[idx(x,z)+offset]===2))messages.push(name+' is isolated.')
@@ -40,6 +41,7 @@ for(let z=273;z>211;z--){
   if(fall<0||fall>.6)messages.push('Unexpected step height at '+z)
 }
 for(const area of tourOrder)check(area)
+for(const bird of birds)check(zone(bird.area),undefined,bird)
 for(const item of items)check(zone(item.zone),item)
 for(const [name,walk] of [['Front',front],['Loop',loop]]){
   for(let i=1;i<walk.route.length;i++){
@@ -54,6 +56,6 @@ for(const [name,walk] of [['Front',front],['Loop',loop]]){
     }
   }
 }
-document.querySelector('pre').textContent=[tourOrder.length+' areas, '+items.length+' stops, '+(front.route.length+loop.route.length-2)+' trail segments.',
+document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' birds, '+items.length+' stops, '+(front.route.length+loop.route.length-2)+' trail segments.',
   messages.length?messages.join('\n'):'All locations connected and both walks clear.'].join('\n')
 </script></html>

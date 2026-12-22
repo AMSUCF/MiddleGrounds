@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {ArrowLeft,ChevronDown,ChevronRight,CircleHelp,Map as MapIcon,MapPin,Navigation2,PawPrint,RotateCcw} from 'lucide-react'
+import {ArrowLeft,Bird,Binoculars,ChevronDown,ChevronRight,CircleHelp,Map as MapIcon,MapPin,Navigation2,PawPrint,RotateCcw} from 'lucide-react'
 import {findItem,imageFor,isPlant,mapPath,stamp,tourOrder,tourPath,type Item,type Zone} from '../model'
+import {birds,count,range,stationURL,type Species} from '../birds/records'
 import {Detail} from '../guide'
 import {Modal} from '../modal'
 import {start,type Input} from './walk'
@@ -8,8 +9,11 @@ import './tour.css'
 
 export default function Tour({area,target}:{area:Zone,target:string}){
   const canvas=useRef<HTMLCanvasElement>(null),radar=useRef<HTMLDivElement>(null)
-  const input=useRef<Input>({go:0,turn:0,run:false,paused:false,visit:{area,target:findItem(target)}})
-  const [modal,open]=useState<Item|'help'|null>(null)
+  const bird=birds.find(b=>b.area===area.id&&target==='bird-'+b.code)
+  const [watching,watch]=useState(bird)
+  const [perch,locateBird]=useState<Species>()
+  const input=useRef<Input>({go:0,turn:0,run:false,paused:false,visit:{area,target:findItem(target),bird}})
+  const [modal,open]=useState<Item|'help'|'birds'|null>(null)
   const [reset,restart]=useState(0)
   const [error,fail]=useState(false)
   const [here,locate]=useState(area)
@@ -19,15 +23,20 @@ export default function Tour({area,target}:{area:Zone,target:string}){
     input.current.paused=!!modal
   },[modal])
   useEffect(()=>{
-    input.current.visit={area,target:findItem(target)}
-  },[area,target,reset])
+    input.current.visit={area,target:findItem(target),bird}
+  },[area,target,bird,reset])
   useEffect(()=>{
     if(error)return
     let focus:Item|undefined
-    return start(canvas.current!,radar.current!,input.current,(zone,near)=>{
-      locate(zone);focus=near;setNearby(near)
+    return start(canvas.current!,radar.current!,input.current,(zone,near,close,view)=>{
+      locate(zone);focus=view?undefined:near;setNearby(near);locateBird(close);watch(view)
     },()=>{if(focus)open(focus)},()=>fail(true))
   },[error])
+  function jumpTo(b:Species){
+    open(null)
+    if(location.hash===b.tour)restart(i=>i+1)
+    else location.hash=b.tour
+  }
   function steer(e:PointerEvent<HTMLButtonElement>){
     if(!e.currentTarget.hasPointerCapture(e.pointerId))return
     const {left,top,width,height}=e.currentTarget.getBoundingClientRect()
@@ -58,27 +67,49 @@ export default function Tour({area,target}:{area:Zone,target:string}){
         <button className="tour-btn" onClick={()=>open('help')} aria-label="Tour controls"><CircleHelp/></button>
       </div>
     </div>
+    <div className="bird-tools">
+      <button className="tour-btn" onClick={()=>open('birds')}><Bird/>Birds</button>
+      {perch&&!watching&&<button className="tour-btn" onClick={()=>jumpTo(perch)}><Binoculars/>{perch.name}</button>}
+    </div>
     <a className="radar" href={mapPath(here.id)} aria-label="Open garden map" title="Open garden map">
       <div ref={radar}><img src="./base.webp" alt=""/><img src="./current.webp" alt=""/></div>
       <Navigation2 fill="currentColor"/>
     </a>
-    {nearby&&<button className="nearby" onClick={()=>open(nearby)}>
+    {watching?<div className="bird-watch">
+      <a href={watching.guide}><small>BirdWeather history · {count(watching.count)} detections</small>
+        <strong>{watching.name} <ChevronRight/></strong><small>{watching.place} · Illustrative perch</small></a>
+      <button className="tour-btn" onClick={()=>{input.current.leaveBird=true}}><PawPrint/>Walk with Figment</button>
+    </div>:nearby&&<button className="nearby" onClick={()=>open(nearby)}>
       <img src={imageFor(nearby)} alt=""/><span><small>{isPlant(nearby)?'Plant':'Feature'} nearby · {stamp(nearby.time)}</small>{nearby.name}</span>
       <ChevronRight/>
     </button>}
-    <div className="instructions"><span><kbd>W</kbd><kbd>S</kbd> Walk</span><span><kbd>A</kbd><kbd>D</kbd> Turn</span>
+    {!watching&&<><div className="instructions"><span><kbd>W</kbd><kbd>S</kbd> Walk</span><span><kbd>A</kbd><kbd>D</kbd> Turn</span>
       <span><kbd>Shift</kbd> Run with Figment</span><span><kbd>E</kbd> Inspect</span></div>
     <button aria-pressed={run} className="run tour-btn" onClick={()=>{input.current.run=!run;setRun(!run)}}><PawPrint/>{run?'Running':'Run'}</button>
     <button className="stick" aria-label="Drag to walk and turn as Figment" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);steer(e)}}
       onPointerMove={steer} onLostPointerCapture={e=>{
         input.current.turn=input.current.go=0;e.currentTarget.firstElementChild!.removeAttribute('style')
       }}><span><PawPrint/></span></button>
-    {modal&&<Modal label={modal==='help'?'Tour controls':modal.name} close={()=>open(null)}>
-      {modal==='help'?<div className="tour-help">
+    </>}
+    {modal&&<Modal label={modal==='help'?'Tour controls':modal==='birds'?'Birds of Middle Grounds':modal.name} close={()=>open(null)}>
+      {modal==='birds'?<div className="tour-birds">
+        <span className="eyebrow"><Bird/>BirdWeather · 14976</span>
+        <h2>Garden birds</h2>
+        <p>Choose a bird for a close look. The owner confirmed these species in the garden. Their perches are illustrative.</p>
+        <small>Sound detections · {range}</small>
+        {birds.map(b=><button key={b.code} onClick={()=>jumpTo(b)}>
+          <Bird style={{color:b.ink,backgroundColor:b.wash}}/>
+          <span>{b.name}<small>{b.place}</small></span>
+          <span>{count(b.count)}</span><ChevronRight/>
+        </button>)}
+        <div><a className="inline-link" href={watching?.guide??'#birds'}>Bird guide <ChevronRight/></a>
+          <a href={stationURL} rel="noreferrer" target="_blank">Station 14976 ↗</a></div>
+      </div>:modal==='help'?<div className="tour-help">
         <span className="eyebrow">Middle Grounds</span><h2>Walking with Figment</h2>
         <p>Drag the paw to walk and turn. Tap Run to change pace. Drag the view to look around Figment and scroll to zoom.</p>
         <p>Use the arrow keys or WASD to move. Hold Shift to run. Press E or tap a nearby record to see it in the walk.</p>
         <p>Choose an area at the top to jump there. Tap the small map to explore the full plan.</p>
+        <p>Open Birds for a close-up of any of the seven species. Tap its name to explore the sound detections, or walk to return to Figment.</p>
         <small>This model follows the two filmed walks and the 2019 plan. Planting groups, sizes and positions are approximate.</small>
       </div>:<Detail context="tour" item={modal}/>}
     </Modal>}

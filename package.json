@@ -8,6 +8,7 @@
   "scripts": {
     "install:ci": "node scripts/install-ci.mjs",
     "dev": "vite",
+    "birds:refresh": "node scripts/birdweather.mjs",
     "build": "node cartography/check.mjs && node cartography/register.mjs --check && vite build && node scripts/check-pages.mjs",
     "start": "vite preview",
     "check": "tsc --noEmit && node cartography/check.mjs && node cartography/register.mjs --check",
