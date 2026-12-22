@@ -96,11 +96,12 @@ export function vegetation(parts:Parts){
     }
   }
   for(const [x,z,h,r] of trees){
-    const pine=x===462,cypress=x===494,straight=pine||cypress,multi=x===802
+    const pine=x===462||x===474,cypress=x===494,straight=pine||cypress,multi=x===802
     const bark=pine?0x554136:multi?0x985e3d:0x57493c
     const base=h*(straight?.74:multi?.12:.29)
     for(let j=0;j<8;j++)bar(bark,[x,10,z],[x+Math.cos(j*.79)*9,.26,z+Math.sin(j*.79)*9],1.9,true)
-    bar(bark,[x,0,z],[x,base,z],multi?3:straight?4.1:5.75,true)
+    const girth=multi?3:straight?4.1:5.75
+    part('bark',bark,x,base*.49,z,girth,base*1.02,girth,x*.761)
     for(let j=0;j<28;j++){
       const a=j*2.4,radius=multi?2.92:straight?4:5.62
       const at=(t:number):XYZ=>[x+Math.sin(a)*radius*(1-.407*t),base*t,z+Math.cos(a)*radius*(1-.407*t)]
@@ -129,9 +130,39 @@ export function vegetation(parts:Parts){
       }
     }
   }
+  // Looping silver filaments and narrow rosettes attached to forks.
+  for(const [x,z] of [[388,508],[450,377],[390,837],[866,400],[802,535],[302,1186]]){
+    for(let j=0;j<7;j++){
+      const a=j*2.4,h=11+j*3.7,u=x+4.17*Math.sin(a),v=z+4.17*Math.cos(a)
+      for(let n=0;n<11;n++)part('grass',cool[n%4],u,h,v,.396,4+rand()*4,4.53,n*2.4,.41)
+      for(let n=0;n<5;n++){
+        let prev:XYZ=[u,h,v]
+        for(let k=1;k<=9;k++){
+          const d=k*1.6+n*2.38
+          const next:XYZ=[u+.52*Math.sin(d),h-k*(.54+.16*n),v+.42*Math.cos(d)]
+          bar(n%2?0x979780:0xadaf9d,prev,next,.055)
+          prev=next
+        }
+      }
+    }
+  }
+  // Fine, drooping side branches reach in from the right of the dock,
+  // leaving gaps around the gray box visible in the October view.
+  for(const [x,z] of [[754,252],[758,243],[760,259]]){
+    for(let j=0;j<5;j++){
+      const a=j*2.4,h=16+j*4,u=x+Math.sin(a)*5,v=z+Math.cos(a)*5
+      bar(0x614d31,[x,0,z],[u,h,v],.24,true)
+      for(let k=0;k<5;k++){
+        const b=a+k*2.4
+        const tip:XYZ=[u+Math.sin(b)*5,h+jitter(3.56),v+Math.cos(b)*5]
+        bar(0x615233,[u,h-4,v],tip,.134,true)
+        for(let n=0;n<6;n++)leaf(green[n%4],...tip,1.14,2.54,b+n*2.4,n*.43)
+      }
+    }
+  }
   // Group foliage along the edges visible in each walk. Positions within
   // a clump are illustrative, with deterministic variation for repeat visits.
-  const clearings=[[356,722,12],[413,667,10],[480,323,11],[412,838,8],[443,462,4],[445,472,23],[438,558,20],[872,664,15],[810,606,39],[841,295,23],[815,574,22],[805,841,21]]
+  const clearings=[[511,325,9],[474,316,7],[412,812,5],[747,248,5],[841,544,6],[417,533,17],[337,984,4],[356,722,12],[413,667,10],[480,323,11],[412,838,8],[443,462,4],[445,472,23],[438,558,20],[872,664,15],[810,606,39],[841,295,23],[815,574,22],[805,841,21]]
   function border(points:number[][],spread:number,dense=false){
     for(let i=1;i<points.length;i++){
       const [x,z]=points[i-1],[a,b]=points[i]
@@ -161,12 +192,12 @@ export function vegetation(parts:Parts){
   for(let j=0;j<6;j++)blossom(697+jitter(5),3+rand()*4,240+jitter(5),0xdc8fb2,.78)
   bush(851,232,8,dark)
   for(let n=0;n<14;n++)fern(421+jitter(19),691+jitter(30),6+rand()*6)
-  for(const [x,z] of [[399,593],[427,644],[434,623],[410,487],[435,442],[445,414],[470,391],[494,420],[459,345],[507,305],[471,236],[485,232],[495,239],[543,256],[581,245],[617,259],[644,263],[678,239],[747,247],[765,254],[795,246]]){
+  for(const [x,z] of [[399,593],[427,644],[434,623],[410,487],[435,442],[445,414],[470,391],[494,420],[459,345],[507,305],[471,236],[485,232],[495,239],[543,256],[581,245],[617,259],[644,263],[678,239],[758,236],[765,254],[795,246]]){
     bush(x,z,11+rand()*11,z>325?green:dark)
   }
   bush(381,616,19,cool)
   for(let i=0;i<460;i++)leaf(pick(green),406+jitter(14),.05,518+jitter(23),1.57,1.8+rand(),rand()*tau,.5+rand())
-  for(const [x,z] of [[394,470],[407,453],[426,424],[411,491],[450,414],[461,345],[470,303],[516,233],[563,236],[546,223],[845,256],[824,264],[686,223],[686,244],[752,235],[636,241],[681,214],[865,280],[460,273],[510,245],[422,458],[447,392]])palms(x,z,9+rand()*6)
+  for(const [x,z] of [[394,470],[407,453],[426,424],[411,491],[450,414],[461,345],[470,303],[516,233],[563,236],[546,223],[845,256],[824,264],[686,223],[686,244],[760,236],[636,241],[681,214],[865,280],[460,273],[510,245],[422,458],[447,392]])palms(x,z,9+rand()*6)
   for(let i=0;i<15;i++){
     const x=442+jitter(8),z=462+jitter(8)
     const h=4.5+rand()*6
@@ -175,8 +206,8 @@ export function vegetation(parts:Parts){
   }
   // The orange whorls are drawn from the December macro in closeups.ts.
   meadowGrass(516,291,14)
-  for(let j=0;j<13;j++)blades(686+jitter(8),0,256+jitter(10),19,.09,dark,31)
-  for(const [x,z] of [[640,252],[656,244],[666,254],[679,246],[693,249],[745,256],[754,263],[758,241],[729,271],[471,229],[505,254],[450,556],[456,546]])bush(x,z,9+rand()*6,dark)
+  for(let j=0;j<13;j++)blades(679+jitter(4),0,246+jitter(6),11,.081,dark,17)
+  for(const [x,z] of [[640,252],[656,244],[666,254],[679,246],[680,245],[761,258],[767,265],[763,248],[761,274],[471,229],[505,254],[450,556],[456,546]])bush(x,z,9+rand()*6,dark)
   // Low cover also runs beneath the basin, across the clearing and
   // between the periodic clumps of blue-green leaves at the front.
   for(const [a,b,w,d] of [[433,553,22,17],[639,288,42,14],[667,961,72,6],[806,966,39,34],[853,919,17,37],[490,237,30,11],[838,379,21,21]]){

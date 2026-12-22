@@ -14,17 +14,15 @@
 .surface{position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none}
 .surface:active{cursor:grabbing}.world{width:1525px;height:900px;transform-origin:0 0;position:absolute;pointer-events:none}
 .plane{position:absolute;inset:0;width:100%;height:100%;max-width:none}
-.trace{position:absolute;width:1430px;height:1030px;top:-68px;left:-30px;max-width:none;filter:saturate(.5) contrast(1.17) brightness(1.17)}
-.map-top,.map-bottom,.zoom,.layer-menu,.map-marker,.map-label,.plan-code{position:absolute;display:flex;align-items:center}
-.float,.map-marker,.map-label,.plan-code,.map-marker span,.map-bottom span{background:var(--paper);border:1px solid var(--edge);box-shadow:0 2px 9px #1a33201c;border-radius:12px}
-.map-top{top:18px;left:18px;right:18px;gap:9px;pointer-events:none}
-.map-top>*{pointer-events:auto}.map-top .float:not(.map-toggle),.zoom>*{height:43px;width:43px;display:grid;place-items:center}
+.map-top,.map-bottom,.zoom,.layer-menu,.map-marker,.map-label{position:absolute;display:flex;align-items:center}
+.float,.map-marker,.map-label,.map-marker span,.map-bottom span{background:var(--paper);border:1px solid var(--edge);box-shadow:0 2px 9px #1a33201c;border-radius:12px}
+.map-top{justify-content:flex-end;top:18px;left:18px;right:18px;gap:9px;pointer-events:none}
+.map-top>*{pointer-events:auto}.map-top .float,.zoom>*{height:43px;width:43px;display:grid;place-items:center}
 .zoom{bottom:18px;right:18px;overflow:hidden;flex-direction:column}
 .zoom>*+*{border-top:1px solid var(--edge)}
 .map-top button:hover,.zoom>*:hover{background:#e6ecd9}
-.map-toggle{display:flex;padding:4px;margin-right:auto}
-.map-toggle a,.layer-menu>*{padding:8px 13px;font-size:.87rem;font-weight:550;border-radius:9px}
-.map-toggle a[aria-current=true],.layer-menu button[aria-pressed=true]{background:var(--green);color:#fff}
+.layer-menu>*{padding:8px 13px;font-size:.87rem;font-weight:550;border-radius:9px}
+.layer-menu button[aria-pressed=true]{background:var(--green);color:#fff}
 .layer-menu{top:74px;right:18px;z-index:4;flex-direction:column;align-items:stretch;gap:2px;padding:10px}
 .layer-menu button{text-align:left}.layer-menu small{font-size:.79rem;font-weight:400}
 .map-bottom{pointer-events:none;bottom:24px;left:22px;gap:15px;align-items:start;flex-direction:column}
@@ -32,7 +30,7 @@
 .map-bottom i{display:block;height:7px;border:1px solid var(--green);border-top:0}
 .map-bottom span{padding:7px 10px}.map-bottom span svg{width:16px}
 .map-bottom span svg:last-child{color:#a65322}
-.map-marker,.map-label,.plan-code{transform:translate(-50%,-50%);border-radius:50px;box-shadow:0 2px 7px #16351f42;gap:6px;font-size:.85rem;font-weight:650;white-space:nowrap}
+.map-marker,.map-label{transform:translate(-50%,-50%);border-radius:50px;box-shadow:0 2px 7px #16351f42;gap:6px;font-size:.85rem;font-weight:650;white-space:nowrap}
 .map-label{padding:4px 11px 4px 4px}
 .map-label b{border-radius:50%;background:var(--green);color:white;width:24px;height:24px;display:grid;place-content:center}
 .map-marker{justify-content:center;width:25px;height:25px;background:#25563a;color:white;border:2px solid white}
@@ -43,7 +41,6 @@
 .map-marker.chosen,.map-marker:hover,.map-marker:focus-visible,.map-label:hover{z-index:1;outline:3px solid var(--sun);opacity:1}
 .map-marker:hover,.map-marker:focus-visible{z-index:2}
 .map-marker:is(.chosen,:hover,:focus-visible) span{display:block}
-.plan-code{font-size:.74rem;padding:2px 6px}
 @media(max-width:1160px){.map-label{padding:4px}}
 @media(max-width:920px){
  .map-page{grid-template-columns:1fr;grid-template-rows:minmax(295px,55%) 1fr}
@@ -51,8 +48,7 @@
  .side-content{padding:20px}.side-panel h2{font-size:1.62rem}
  .side-panel .detail>img,.area-cover{float:right;max-width:38%;margin:0 14px 12px 12px;aspect-ratio:1.25;border-radius:8px}
  .side-panel .detail>div{padding-top:0}.map-top{top:10px;left:10px;right:10px;gap:6px}
- .map-toggle a{font-size:.8rem;padding:7px 9px}
- .map-top .float:not(.map-toggle),.zoom>*{width:38px;height:38px}
+ .map-top .float,.zoom>*{width:38px;height:38px}
  .zoom{bottom:10px;right:10px}.map-bottom{bottom:12px;left:12px;gap:7px}
  .map-bottom span{font-size:.7rem;padding:4px 9px}
  .layer-menu{top:56px;right:10px}.map-label b{height:20px;width:20px}

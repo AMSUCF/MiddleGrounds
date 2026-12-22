@@ -4,7 +4,11 @@ import type {Parts,XYZ} from './batch'
 // Front walk 0:02–2:05, then the reverse view in garden loop 19:41–20:02.
 export function frontBorder({part,bar,ball,box,leaf,rand,beam}:Parts){
   const bronze=0x434344,steel=0x888985,red=0xbd2c36,white=0xf3edde,pi=Math.PI
-  ball(0xb09873,573,2,962,7,5,6)
+  part('petal',0xb09873,573,2,962,7,5,6,.6,.18,.09)
+  for(let i=0;i<132;i++){
+    const a=i*2.4,h=Math.abs(Math.sin(i*527)),d=Math.sqrt(1-h*h)
+    part('petal',i%3?0x90835c:0x6a6147,573+6.64*d*Math.sin(a),2+4.71*h,962+5.71*d*Math.cos(a),.412,.226,.27,a)
+  }
   for(const x of [566,580])bar(bronze,[x,0,966],[x+(573-x)*.31,2,964],.85)
   box(0xaa946f,702,6,863,4.3,12,4.3)
   for(const y of [1,4,10,13,15])part('disc',0x978467,702,y,863,2.77,.81,2.77)
@@ -65,8 +69,17 @@ export function frontBorder({part,bar,ball,box,leaf,rand,beam}:Parts){
 
 export function kitchenBeds({part,bar,ball,box,leaf,rand}:Parts){
   const rail=0x32332e,white=0xe8e4d9,pi=Math.PI
-  box(0xc3744e,367,2.6,1020,7,5.2,20)
-  box(0x4d392d,367,5.3,1020,6,.15,19)
+  // A sunken perforated insert and four feet on the terracotta trough.
+  box(0x452e24,367,.82,1020,6.6,.57,19.6)
+  for(const side of [-1,1]){
+    box(0xbd6441,367+side*3.29,2.99,1020,.39,4.78,20,0,0,-.055*side)
+    box(0xda8050,367+side*3.45,5.34,1020,.52,.46,20.57)
+    box(0xc06b47,367,2.99,1020+side*9.8,6.64,4.78,.39)
+    box(0xda8050,367,5.34,1020+side*10,7.29,.46,.52)
+    for(const v of [-1,1])part('disc',0x332d29,367+side*2.8,.44,1020+8.7*v,.68,.88,.68)
+  }
+  for(let i=0;i<31;i++)box(0x352e29,367,2.1,1011+i*.6,6.18,.17,.203)
+  for(let j=0;j<=10;j++)box(0x50473e,364+j*.6,2.13,1020,.187,.158,18.55)
   // Rounded corrugated panels. The pale elbow shares its soil level with
   // the long bed. Only the fence-side bed holds propagation trays.
   for(const bed of [...front.beds,{id:'tray',rect:[319,716,18,49],kind:'tray'}]){

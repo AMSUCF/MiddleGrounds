@@ -26,17 +26,17 @@ class Sheet {
 export function blade(grass=false){
   const g=new Sheet()
   const rows=grass?
-    [[0,0,.19],[.34,.045,.48],[.6,.19,.45],[.75,.46,.32],[.7,.72,.18],[.51,.93,.013]]:
-    [[0,0,.05],[.33,.01,.43],[.64,.065,.5],[.88,.19,.26],[1,.36,.01]]
+    [[0,0,.16],[.23,.018,.41],[.43,.082,.48],[.61,.19,.45],[.72,.34,.39],[.75,.49,.31],[.693,.72,.21],[.51,.93,.013]]:
+    [[0,0,.036],[.146,.01,.276],[.347,.025,.45],[.54,.049,.5],[.752,.11,.411],[.914,.228,.189],[1,.36,.01]]
   for(const [i,[y,z,w]] of rows.entries()){
-    const light=.48+.17*i
-    const a=g.vertex(-w,y,z,light)
+    const light=.49+.77*i/(rows.length-1)
+    const a=g.vertex(-w,y,z+Math.sin(7*y)*.044*w,light)
     if(grass){
       g.vertex(w,y,z+.045*w,light+.11)
       if(i)g.quad(a-2,a-1,a,a+1)
     }else{
       g.vertex(0,y+.013,z+.18*w,light+.25)
-      g.vertex(w,y,z,light)
+      g.vertex(w,y,z-.065*w*Math.cos(6*y),light+.04)
       if(i){
         g.quad(a-3,a-2,a,a+1)
         g.quad(a-2,a-1,a+1,a+2)
@@ -91,4 +91,20 @@ export function lilyPad(){
     }
   }
   return g.mesh()
+}
+
+// A broad petal with a curved base, cupped edges, a crease and a
+// shallow notch. Local +Z is the ray direction and +Y is up.
+export function rayPetal(){
+  const mesh=new Sheet()
+  for(let i=0;i<=5;i++){
+    const t=i/5
+    for(let j=-2;j<=2;j++){
+      const s=j/2,k=mesh.vertex(s*(.11+.39*Math.sin(t*2.58)**.87),
+        .15*t+.32*t*t+.184*s*s*t+.04*Math.cos(s*8),
+        t*(1-.104*s*s-.09*Math.cos(s*5)*t*t),.59+.42*t+(j%2)*.039)
+      if(i&&j>-2)mesh.quad(k-6,k-5,k-1,k)
+    }
+  }
+  return mesh.mesh()
 }

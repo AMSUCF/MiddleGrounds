@@ -83,7 +83,7 @@ function Home({film}:{film:()=>void}){
         {['coontie','princess','banana'].map(key=><a key={key} href={'#plants/'+key}><img src={photo(key)} alt={key==='princess'?'Purple princess flower':key} loading="lazy"/></a>)}
       </section>
       <a className="home-birds" href="#birds"><Bird/><div><h2>Birds of Middle Grounds</h2><p>Hear calls from the garden’s BirdWeather station and meet the birds in our yard photographs.</p></div><ArrowRight/></a>
-      <a className="home-birds" href="#pollinators"><Flower2/><div><h2>Garden pollinators</h2><p>See the bees up close, from a single visitor on white ray flowers to a pair sharing an orange bloom.</p></div><ArrowRight/></a>
+      <a className="home-birds" href="#pollinators"><Flower2/><div><h2>Garden pollinators</h2><p>Turn a butterfly to see both sides of its wings, or watch bees feed across a flower head.</p></div><ArrowRight/></a>
     </section>
   </>
 }
@@ -94,7 +94,7 @@ function About({film}:{film:()=>void}){
       <p>Two walks on December 22, 2026 take us from the street to the dock and back. The walks, flower close-ups and photographs of the garden on the same day inform this tour. The <a href="#birds">bird</a> and <a href="#pollinators">pollinator</a> guides also draw on photographs from earlier years.</p>
       <button className="inline-link" onClick={film}><CirclePlay/>Watch the walk · 52 seconds</button>
       <h2>Reading the garden</h2>
-      <p>The <a href="#map">garden map</a> and <a href="#tour">3D tour</a> use the 2019 Hortus Oasis drawing for scale and the garden sketch for the seven areas. Videos inform the paths, structures, planting groups and wildlife features. Locations, heights and distances are approximate.</p>
+      <p>The <a href="#map">garden map</a> and <a href="#tour">3D tour</a> share a drawing of seven areas from the street to the lake. The walks establish the layout. Earlier photographs add seasonal flowers, fruit and visits from wildlife. The slopes, distances and positions of individual plants are estimates.</p>
       <p>The <a href="#plants">plant guide</a> distinguishes identifications, likely matches and open questions. The 2019 list preserves proposed names and quantities separately. A native species label describes the species, without establishing a cultivar’s origin.</p>
     </div>
     <figure><img src={photo('dock-dog')} alt="Figment standing beside the dock bench"/><figcaption>Figment on the dock · Garden loop, 9:22</figcaption></figure>
@@ -113,8 +113,8 @@ export default function Garden(){
     <Tour area={zone(section)??tourOrder[0]} target={pin}/>
   </Suspense>
   return <><Header page={page} key={page}/><main>
-    {page==='map'?<Atlas section={section} pin={pin}/>:
-      page==='plants'?<Guide selected={section}/>:
+    {page==='map'?<Atlas section={section==='plan'?'':section} pin={pin}/>:
+      page==='plants'?<Guide selected={section} pin={pin}/>:
       page==='birds'||page==='pollinators'?<Suspense fallback={<div className="loader">Opening the wildlife guide…</div>}><Birds selected={section} insects={page==='pollinators'}/></Suspense>:
       page==='about'?<About film={()=>setFilm(true)}/>:<Home film={()=>setFilm(true)}/>}
     {film&&<Modal label="Garden walk highlights" film close={()=>setFilm(false)}>

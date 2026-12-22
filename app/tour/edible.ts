@@ -40,7 +40,7 @@ export function edibleGarden({part,bar,ball,leaf,rand}:Parts,
         for(let k=0;k<(tomato?5:1);k++){
           const p:XYZ=[tip[0]+Math.sin(k*2.4),y-k*.58,tip[2]+Math.cos(k*2.4)]
           bar(0x647937,tip,p,.083,true)
-          ball(tomato?[0xabbb40,0xe95326,0xc3ba37,0xe88529,0xadbc46][k]:0x6da12d,...p,.7,tomato?.72:1.6,.71)
+          part('petal',tomato?[0xabbb40,0xe95326,0xc3ba37,0xe88529,0xadbc46][k]:0x6da12d,...p,.7,tomato?.72:1.6,.71,rand()*6)
         }
       }
     }
@@ -64,7 +64,11 @@ export function edibleGarden({part,bar,ball,leaf,rand}:Parts,
       const a=k*2.4,y=h-4-Math.floor(k/11)*1.32
       const bend:XYZ=[x-6+2.5*Math.sin(a),y-.71,z+2.5*Math.cos(a)]
       bar(0x91a13b,[x-6,y,z],bend,.5)
-      bar(0xa4ae48,bend,[x-6+3*Math.sin(a),y+1.05,z+3*Math.cos(a)],.51,true)
+      const tip:XYZ=[x-6+3*Math.sin(a),y+1.05,z+3*Math.cos(a)]
+      bar(0xa4ae48,bend,tip,.51,true)
+      // A small pale corolla and a drying brown style persist on each fruit.
+      for(let j=0;j<4;j++)part('ray',j%2?0xf1cfa2:0xd9957d,...tip,.51,.27,.57,j*1.57,-.97)
+      bar(0x573125,tip,[tip[0],y+1.79,tip[2]],.106,true)
     }
     for(let k=0;k<16;k++)part('disc',0x70593b,x-6,h-9-k*.66,z,.54,.22,.54)
     ball(0x752947,x-6,h-22,z,1.91,3.1,1.9)

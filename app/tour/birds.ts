@@ -1,8 +1,9 @@
 import * as T from 'three'
+import {elevation} from './grounds'
 import {meters} from '../model'
 import type {Species} from '../birds/records'
 import {modelFor} from '../wildlife/models'
-import {isInsect,wildlife,type Animal} from '../wildlife/records'
+import {isButterfly,isInsect,wildlife,type Animal} from '../wildlife/records'
 import {wader} from '../wildlife/waders'
 import {hearingRadius} from './sound'
 
@@ -17,24 +18,40 @@ export function cranePoint(i:number,t:number){
   return {x:x+dx,z:z+dz+dx*slope,yaw:Math.atan2(d*Math.sin(t)-w*Math.cos(t)*slope,w*Math.cos(t))}
 }
 
-export function gardenBirds(scene:T.Scene){
+export function gardenBirds(scene:T.Scene,shadow:T.Mesh){
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const leader=wildlife.find(b=>b.code==='sandhill')!
   const flock=wildlife.filter(b=>b!==leader).map((bird,i)=>{
     const {root,animate,length,bounds}=modelFor(bird)
     const scale=bird.length/(100*meters*length)
     root.position.set(...bird.at)
+    // The dock rail already uses absolute heights.
+    if(bird.code!=='fiscro')root.position.y+=elevation(bird.at[0],bird.at[2])
     root.scale.setScalar(scale)
     root.rotation.y=bird.facing
     const target=root.localToWorld(bounds.getCenter(new T.Vector3()))
     const macro=isInsect(bird)
-    const eye=new T.Vector3(bird.code==='rebwoo'||bird.code==='heron'||bird.code==='bumble'?-.18:.31,macro?bird.code==='banded'?.32:1.85:.19,1)
+    const wings=isButterfly(bird),closed=['monarch','tiger','zebra'].includes(bird.code)
+    if(wings){
+      target.y+=(closed?.777:-.52)*scale
+      if(closed)target.add(new T.Vector3(-.61*scale,0,0).applyQuaternion(root.quaternion))
+    }
+    const eye=(wings?new T.Vector3(closed?.15:-1,closed?.27:2.71,closed?1:.18):
+      bird.code==='owl'?new T.Vector3(-1,.31,-1):
+      bird.code==='pigeon'?new T.Vector3(1,.245,-.407):
+      new T.Vector3(bird.code==='rebwoo'||bird.code==='heron'||bird.code==='bumble'?-.18:.31,macro?bird.code==='banded'?.32:1.85:.19,1))
       .applyQuaternion(root.quaternion).normalize()
     const size=bounds.getSize(new T.Vector3())
     const width=Math.max(size.x,size.z),height=Math.max(size.y,macro?width*.93:0)
+    if(bird.code==='pigeon'||bird.code==='owl'){
+      const shade=shadow.clone()
+      shade.position.set(0,.072,0)
+      shade.scale.set(.8,.38,1)
+      root.add(shade)
+    }
     scene.add(root)
     function closeup(camera:T.PerspectiveCamera){
-      const span=Math.max(width*1.59/camera.aspect,height*2.15,width*1.11)
+      const span=wings?Math.max(width*1.24/camera.aspect,height*1.28):Math.max(width*1.59/camera.aspect,height*2.15,width*1.11)
       camera.position.copy(target).addScaledVector(eye,span*scale/(2*Math.tan(camera.fov*Math.PI/360)))
       camera.lookAt(target)
     }
@@ -80,7 +97,7 @@ export function gardenBirds(scene:T.Scene){
       crane.phase+=step/Math.hypot(w*Math.cos(crane.phase),d*Math.sin(crane.phase))
       crane.distance+=step
       const pos=cranePoint(i,crane.phase)
-      root.position.set(pos.x,0,pos.z)
+      root.position.set(pos.x,elevation(pos.x,pos.z),pos.z)
       root.rotation.y=pos.yaw
       crane.walk(clock+i,crane.distance*2.44/size,pace,probing)
       if(following&&!i){

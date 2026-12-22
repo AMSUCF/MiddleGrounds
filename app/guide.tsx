@@ -22,9 +22,9 @@ export function Detail({item,context,close}:{item:Item,context:'plants'|'map'|'t
         {record?.native&&<span><Leaf/>{record.status==='Likely'?'Native candidate':'Florida native'}</span>}
       </div>
       <p>{item.note}</p>
-      <small>{item.time===undefined?item.walk:details[item.id]&&!wide?'Close-up':item.walk+' · '+stamp(item.time)}{item.id!=='tray-hooks'&&' · Dec 22, 2026'}</small>
+      <small>{item.time===undefined?item.walk:details[item.id]&&!wide?'Close-up':item.walk+' · '+stamp(item.time)}{(item.time!==undefined||item.walk==='Garden photo')&&' · Dec 22, 2026'}</small>
       {link&&<a className="inline-link" href={link} target="_blank" rel="noreferrer">Species reference <ExternalLink/></a>}
-      {planned&&<a className="inline-link" href={planPath(planned.code)} onClick={close}>2019 plan · {planned.code} <ArrowRight/></a>}
+      {planned&&<a className="inline-link" href={planPath(planned.code)} onClick={close}>2019 list · {planned.code} <ArrowRight/></a>}
       <div className="actions">
         {context!=='map'&&<a className="btn outline" href={mapPath(item.zone,item.id)} onClick={close}><MapPin/>On map</a>}
         {context!=='tour'&&<a className="btn" href={tourPath(item.zone,item.id)} onClick={close}><PawPrint/>Visit in 3D</a>}
@@ -33,8 +33,13 @@ export function Detail({item,context,close}:{item:Item,context:'plants'|'map'|'t
   </article>
 }
 
-export function Guide({selected}:{selected:string}) {
-  const [tab,setTab]=useState('plants')
+function scheduledPlant(pin:string){
+  try{return findPlant(decodeURIComponent(pin))}catch{return undefined}
+}
+
+export function Guide({selected,pin}:{selected:string,pin:string}) {
+  const proposed=selected==='plan'?scheduledPlant(pin):undefined
+  const [tab,setTab]=useState(selected==='plan'?'plan':'plants')
   const [area,setArea]=useState('')
   const [q,search]=useState('')
   const [filter,setFilter]=useState('')
@@ -50,11 +55,12 @@ export function Guide({selected}:{selected:string}) {
   return <section className="wrap guide">
     <span className="eyebrow">Middle Grounds</span>
     <h1>Plant guide</h1>
-    <div className="tabs">{[['plants','Plants',records.length],['features','Garden features',features.length],['plan','2019 plan',plants.length]].map(([key,label,total])=>
-      <button key={key} aria-pressed={tab===key} onClick={()=>{setTab(String(key));search('');setArea('');setFilter('')}}>{label} <span>{total}</span></button>
+    <div className="tabs">{[['plants','Plants',records.length],['features','Garden features',features.length],['plan','2019 list',plants.length]].map(([key,label,total])=>
+      <button key={key} aria-pressed={tab===key} onClick={()=>{if(selected==='plan'&&!proposed)location.hash='plants'
+        setTab(String(key));search('');setArea('');setFilter('')}}>{label} <span>{total}</span></button>
     )}</div>
     <p>{archive?'The original landscape schedule includes optional vines. Quantities are design estimates.':
-      botanical?'Plants from the two walks and December close-ups. Likely matches and open identifications are marked.':
+      botanical?'Plants from the two walks and dated garden photographs. Likely matches and open identifications are marked.':
       'Paths, structures, visible lines, lights and ornaments from the walks and yard photographs.'}</p>
     <div className="filters">
       <label><Search/><input value={q} onChange={e=>search(e.target.value)} type="search" aria-label="Search records" placeholder={archive?'Name or plan code':botanical?'Search plants or botanical names':'Search garden features'}/></label>
@@ -77,6 +83,17 @@ export function Guide({selected}:{selected:string}) {
         <h3>{item.name}<ArrowUpRight/></h3>
         {isPlant(item)&&item.latin&&<i>{item.latin}</i>}
       </a>)}</div>}
+    {proposed&&<Modal label={proposed.name} close={()=>{setTab('plan');location.hash='plants/plan'}}>
+      <div className="side-content">
+        <span className="eyebrow">2019 list · {proposed.code} · {proposed.optional?'Optional vine':'Proposed planting'}</span>
+        <h2>{proposed.name}</h2><i>{proposed.latin}</i>
+        <p>Planned quantity · {proposed.quantity??(proposed.unclear?'Unclear':'Unspecified')}</p>
+        <p>{proposed.spec}</p>
+        {proposed.profile&&<a className="inline-link" target="_blank" rel="noreferrer" href={proposed.profile}>Species profile <ArrowUpRight/></a>}
+        {planAreas(proposed.code).length>0&&<h3>Proposed areas</h3>}
+        {planAreas(proposed.code).map(id=>id==='P'?<p key={id}>{areaName(id)}</p>:<a className="pin-row" key={id} href={mapPath(id)}>{areaName(id)} <ChevronRight/></a>)}
+      </div>
+    </Modal>}
     {current&&<Modal label={current.name} close={()=>location.hash='plants'}><Detail item={current} context="plants"/></Modal>}
   </section>
 }

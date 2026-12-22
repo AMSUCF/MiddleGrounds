@@ -1,3 +1,4 @@
+import {seasonalPlants,seasonalFeatures} from './album'
 import {closePlants,closeFeatures,details} from './closeups'
 import plan from './garden.json'
 import front from './front-walk.json'
@@ -18,8 +19,8 @@ type Marker = {id:string, photo?:string, zone:string, name:string, x:number, y:n
 export type Specimen = Marker & {latin:string, status:string, native?:boolean, plan?:string, source?:string}
 export type Feature = Marker
 const sourced = <T extends {time:number},>(rows:T[], walk:string) => rows.map(row => ({...row,walk})).sort((a,b)=>a.time-b.time)
-export const records: Specimen[] = [...sourced(front.plants,'Front walk'), ...sourced(loop.plants,'Garden loop'),...closePlants]
-export const features: Feature[] = [...sourced(front.features,'Front walk'), ...sourced(loop.features,'Garden loop'),...closeFeatures]
+export const records: Specimen[] = [...sourced(front.plants,'Front walk'), ...sourced(loop.plants,'Garden loop'),...closePlants,...seasonalPlants]
+export const features: Feature[] = [...sourced(front.features,'Front walk'), ...sourced(loop.features,'Garden loop'),...closeFeatures,...seasonalFeatures]
 export type Item = Feature | Specimen
 export const items: Item[] = [...records,...features]
 export const isPlant = (item:Item): item is Specimen => 'latin' in item
@@ -33,6 +34,6 @@ export function matches(query:string, ...terms:(string | undefined)[]) {
   return terms.join(' ').toLowerCase().includes(query.trim().toLowerCase())
 }
 export const mapPath = (id:string, pin='') => '#map/'+id+(pin?'/'+pin:'')
-export const planPath = (code:string) => '#map/plan/'+encodeURIComponent(code)
+export const planPath = (code:string) => '#plants/plan/'+encodeURIComponent(code)
 export const tourPath = (id:string, pin='') => '#tour/'+id+(pin?'/'+pin:'')
 export const meters = .3048/plan.crs.unitsPerFoot

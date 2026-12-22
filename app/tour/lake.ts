@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {boards,dockY,waterY,onDock,onWater} from './grounds'
+import {boards,dockY,waterY,shoreline,grade,onDock,onWater} from './grounds'
 import type {Parts} from './batch'
 
 export function lake(scene:T.Scene,{part,rand,box}:Parts){
@@ -33,14 +33,8 @@ export function lake(scene:T.Scene,{part,rand,box}:Parts){
   // Trace the same shoreline used for collision and the ground cutout.
   const lip=new T.BufferGeometry(),vertices:number[]=[],indices:number[]=[]
   for(let x=0;x<=1120;x+=2){
-    let low=0,high=275
-    for(let j=0;j<11;j++){
-      const mid=(low+high)/2
-      if(onWater(x,mid))low=mid
-      else high=mid
-    }
-    const n=vertices.length/3
-    vertices.push(x,0,high+.1,x,waterY-.2,low-1.9)
+    const high=shoreline(x),n=vertices.length/3
+    vertices.push(x,grade(x,high+1.6),high+1.6,x,waterY-.29,high-1.8)
     if(n&&!onDock(x,high))indices.push(n-2,n-1,n,n-1,n+1,n)
   }
   lip.setAttribute('position',new T.Float32BufferAttribute(vertices,3))

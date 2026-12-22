@@ -31,7 +31,7 @@ for(const file of listing){
     assert.ok(Object.keys(calls).some(code=>file==='calls/'+code+'.mp3'),'Unexpected audio '+file)
     continue
   }
-  assert.ok(/^(index\.html|favicon\.svg|walk\.mp4|(drawing|current|base)\.webp|field\/[\w-]+\.webp|assets\/[\w.-]+\.(woff2|webp|js|css))$/.test(file),'Unexpected Pages file '+file)
+  assert.ok(/^(index\.html|favicon\.svg|walk\.mp4|(current|base)\.webp|field\/[\w-]+\.webp|assets\/[\w.-]+\.(woff2|webp|js|css))$/.test(file),'Unexpected Pages file '+file)
   if(/\.(html|js|css)$/.test(file)){
     const text=readFileSync(root+file,'utf8')
     assert.doesNotMatch(text,/PXL_20\d+|\/api\/(photo|journal)|reference-\d\.webp|[A-Z]:\\\\Users\\\\/i,file)
@@ -41,7 +41,7 @@ const html=readFileSync(root+'index.html','utf8')
 for(const [,url] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
   assert.ok(url.startsWith('./')&&listing.includes(url.slice(2)),'Expected a relative Pages asset '+url)
 }
-for(const file of ['current.webp','base.webp','drawing.webp','walk.mp4','favicon.svg',...readdirSync('public/field').map(f=>'field/'+f)]){
+for(const file of ['current.webp','base.webp','walk.mp4','favicon.svg',...readdirSync('public/field').map(f=>'field/'+f)]){
   assert.ok(listing.includes(file),'Missing '+file)
 }
 const film=readFileSync(root+'walk.mp4')

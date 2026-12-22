@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {sculpt} from '../birds/shape'
-import {dockY} from './grounds'
+import {dockY,grade} from './grounds'
 
 // Both pots have an open lip. The same angular coordinate continues across
 // the shoulder, rolled edge and inner wall, including the dips in the glaze.
@@ -69,9 +69,9 @@ function vessel(clay:boolean){
   return mesh
 }
 
-function rabbit(){
+function rabbit(brown=false){
   const figure=sculpt(true)
-  const stone=0xd3cec0,shade=0xa69c89
+  const stone=brown?0x925637:0xd3cec0,shade=brown?0x513128:0xa69c89
   figure.oval([0,2.264,0],[1.556,2.4,1.35],stone,.07,28)
   figure.oval([0,4.577,.39],[1.183,1.288,1.18],stone,0,25)
   for(const s of [-1,1]){
@@ -79,6 +79,15 @@ function rabbit(){
     figure.oval([s*.682,7.017,.31],[.196,1.489,.061],shade,s===1?-.448:.276,18)
     figure.oval([s*1.187,1.56,-.11],[.698,1.346,1.021],stone,.122*s)
     figure.oval([s*1.188,.454,.619],[.471,.414,.95],stone)
+    if(brown){
+      figure.oval([s*.633,2.66,1.06],[.413,.894,.488],stone,s*.68,16)
+      figure.oval([s*.421,2.255,1.41],[.423,.352,.33],stone)
+      figure.oval([s*.65,4.81,1.301],[.282,.218,.19],shade,.12*s)
+      figure.oval([s*.64,4.799,1.41],[.144,.147,.112],0xb67c52)
+      figure.oval([s*.345,4.138,1.446],[.406,.321,.318],stone)
+      for(let j=0;j<3;j++)figure.oval([s*(.269+j*.165),2.261,1.69],[.081,.18,.092],stone)
+      continue
+    }
     figure.oval([s*.937,3.965,1.196],[.461,1.023,.411],stone,s*.92,18)
     figure.oval([s*.695,4.722,1.27],[.524,.411,.412],stone)
     figure.oval([s*.252,4.32,1.512],[.358,.309,.255],stone)
@@ -95,7 +104,10 @@ function rabbit(){
 export function ornaments(scene:T.Scene){
   const glazed=vessel(false),face=vessel(true),hare=rabbit()
   glazed.position.set(708,dockY,231);glazed.rotation.y=.68
-  face.position.set(480,0,323);face.rotation.y=1.186
-  hare.position.set(412,0,838);hare.rotation.y=2.711
-  scene.add(glazed,face,hare)
+  face.position.set(480,grade(480,323),323);face.rotation.y=1.186
+  hare.position.set(412,grade(412,838),838);hare.rotation.y=2.711
+  const rust=rabbit(true)
+  rust.position.set(817,grade(817,886),886)
+  rust.rotation.y=-.61
+  scene.add(glazed,face,hare,rust)
 }

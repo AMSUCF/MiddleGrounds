@@ -101,7 +101,17 @@
 .original img{width:100%;height:100%;object-fit:cover}
 .original.crane img{object-position:center 18%}
 .original.crane{background:#ebeade}
-.original.crane+.frame-picker{background:#1e352cb8;border-radius:12px;padding:3px}
+.original.full-frame{background:#e6ebdf}
+.original.full-frame img{object-fit:contain}
+.wing-control{display:flex;align-items:center;gap:6px;height:54px;justify-content:center}
+@media(min-width:801px){
+  .wing-layout .reference-photo{padding-bottom:54px}
+  .wing-layout .original+.frame-picker{background:none;left:0;right:0;bottom:0;justify-content:center;height:54px;align-items:center}
+  .wing-layout .frame-picker button[aria-pressed=true] img{border-color:var(--green)}
+}
+.wing-control button{font-size:.85rem;font-weight:600;padding:7px 12px;border:1px solid var(--edge);border-radius:24px}
+.wing-control button[aria-pressed=true]{background:var(--green);color:var(--paper)}
+.original+.frame-picker{background:#1e352cb8;border-radius:12px;padding:3px}
 .original span{position:absolute;bottom:14px;right:14px;background:#fffdf1e8;padding:11px;border-radius:50%;display:grid}
 .original svg{width:18px;height:18px}
 .frame-picker{position:absolute;bottom:12px;left:14px;display:flex;gap:5px}

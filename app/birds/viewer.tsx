@@ -4,7 +4,7 @@ import * as T from 'three'
 import {modelFor} from '../wildlife/models'
 import {callLevel} from './calls'
 import {sculpt} from './shape'
-import {isInsect,type Animal} from '../wildlife/records'
+import {isButterfly,isInsect,type Animal} from '../wildlife/records'
 
 function support(wood:boolean){
   const branch=sculpt(true)
@@ -44,7 +44,10 @@ function dispose(group:T.Object3D){
       materials.add(part.material)
     }
   })
-  materials.forEach(material=>material.dispose())
+  materials.forEach(material=>{
+    if(material instanceof T.MeshStandardMaterial)material.map?.dispose()
+    material.dispose()
+  })
 }
 
 function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.RefObject<HTMLAudioElement|null>){
@@ -62,23 +65,40 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
   const camera=new T.OrthographicCamera(-4,4,3,-3,.1,40)
   const center=new T.Vector3()
   const media=matchMedia('(prefers-reduced-motion: reduce)')
-  let displayed:Animal
+  let displayed:Animal,folded=false
   let bird:ReturnType<typeof modelFor>,yaw=0,pitch=0,azimuth=0,elevation=0
   let branch:T.Object3D,raf=0,visible=true,width=6,height=4
   function reset(){
     azimuth=displayed.code==='banded'?-.27:displayed.code==='bumble'?-.21:displayed.code==='sandhill'?-.33:displayed.code==='heron'?2.85:.26
     elevation=isInsect(displayed)&&displayed.code!=='banded'?displayed.code==='pair'?.852:1.1:.098
+    if(isButterfly(displayed)){
+      azimuth=folded?.17:-1.54
+      elevation=folded?.18:1.293
+    }
+    if(displayed.code==='owl')azimuth=-2.349
+    if(displayed.code==='pigeon')azimuth=1.966
     yaw=azimuth;pitch=elevation
   }
   function resize(){
     const w=canvas.clientWidth||1,h=canvas.clientHeight||1
     const close=isInsect(displayed)
-    const span=Math.max(height*(close?1.24:1.35),width*(close?1.18:1.32)*h/w)
+    const span=isButterfly(displayed)?folded?Math.max(7.88,9.16*h/w):Math.max(6.93,9.85*h/w):Math.max(height*(close?1.24:1.35),width*(close?1.18:1.32)*h/w)
     camera.left=-span*w/(2*h);camera.right=-camera.left
     camera.bottom=-span/2;camera.top=-camera.bottom
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(2,window.devicePixelRatio))
     renderer.setSize(w,h,false)
+  }
+  function pose(value:boolean,instant=false){
+    if(!bird||!('fold' in bird)||typeof bird.fold!=='function')return
+    folded=value
+    center.y=value?1.78:.48
+    center.x=value?-.93:-.33
+    bird.fold(value,instant||media.matches)
+    azimuth=value?.17:-1.54
+    elevation=value?.18:1.293
+    if(instant)reset()
+    resize()
   }
   function show(species:Animal){
     if(bird){
@@ -87,7 +107,7 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
     }
     displayed=species
     bird=modelFor(species,true)
-    branch=isInsect(species)||species.code==='sandhill'||species.code==='heron'?new T.Group():support(species.code==='rebwoo')
+    branch=isInsect(species)||['sandhill','heron','owl','pigeon'].includes(species.code)?new T.Group():support(species.code==='rebwoo')
     bird.bounds.getCenter(center)
     const size=bird.bounds.getSize(new T.Vector3())
     width=Math.max(size.x,size.y*.98,size.z)
@@ -134,14 +154,14 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
   const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting})
   visibility.observe(canvas)
   raf=requestAnimationFrame(render)
-  return {show,reset,stop:()=>{
+  return {show,reset,pose,stop:()=>{
     events.abort();cancelAnimationFrame(raf)
     observer.disconnect();visibility.disconnect()
     dispose(scene);key.shadow.dispose();renderer.dispose()
   }}
 }
 
-export function Viewer({bird,player}:{bird:Animal,player:React.RefObject<HTMLAudioElement|null>}){
+export function Viewer({bird,player,frame}:{bird:Animal,frame?:string,player:React.RefObject<HTMLAudioElement|null>}){
   const ref=useRef<HTMLCanvasElement>(null),display=useRef<ReturnType<typeof viewer>|null>(null)
   const [failed,fail]=useState(false)
   useEffect(()=>{
@@ -154,12 +174,24 @@ export function Viewer({bird,player}:{bird:Animal,player:React.RefObject<HTMLAud
     display.current=view
     return ()=>{canvas.removeEventListener('webglcontextlost',lost);view.stop();display.current=null}
   },[player])
+  const initial=['monarch','monarch-pink','zebra','gulf-silver','spicebush-side','tiger','tiger-side'].includes(frame??'')
+  const [setting,fold]=useState<{image?:string,closed:boolean}>()
+  const folded=setting?.image===frame&&setting?setting.closed:initial
+  const current=useRef<string|undefined>(undefined)
   useEffect(()=>{display.current?.show(bird)},[bird])
-  return <div className="bird-stage" style={{backgroundColor:bird.wash}}>
+  useEffect(()=>{
+    display.current?.pose(folded,current.current!==frame)
+    current.current=frame
+  },[bird,frame,folded])
+  const button=(closed:boolean)=><button aria-pressed={closed===folded}
+    onClick={()=>fold({image:frame,closed})}>{closed?'Folded wings':'Open wings'}</button>
+  return <><div className="bird-stage" style={{backgroundColor:bird.wash}}>
     <canvas ref={ref} tabIndex={failed?-1:0} aria-label={bird.name+' in 3D. Drag or use arrow keys to rotate. Home resets the view.'}/>
     {failed?<p>WebGL 2 is needed to view the model. {'reference' in bird&&<a href={bird.reference}>See photos at Cornell Lab ↗</a>}</p>:<>
       <span><MoveHorizontal/>Drag to rotate</span>
       <button className="circle" aria-label="Reset model view" title="Reset model view" onClick={()=>display.current?.reset()}><RotateCcw/></button>
     </>}
   </div>
+  {isButterfly(bird)&&!failed&&<div className="wing-control">{button(false)}{button(true)}</div>}
+  </>
 }

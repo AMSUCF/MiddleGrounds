@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {details} from '../closeups'
 import {findItem,type Item,type Zone} from '../model'
-import {allowed,areaAt,nearest,spawn,elevation} from './grounds'
+import {allowed,areaAt,nearest,spawn,elevation,grade} from './grounds'
 import {gardenParts} from './batch'
 import {terrain} from './terrain'
 import {structures} from './structures'
 import {vegetation} from './vegetation'
 import {ornaments} from './ornaments'
+import {albumDetails} from './album'
 import {photographedDetails} from './closeups'
 import {isInsect,type Animal} from '../wildlife/records'
 import {type TourAudio} from './sound'
@@ -58,9 +59,10 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   structures(parts)
   vegetation(parts)
   photographedDetails(parts)
+  albumDetails(parts)
   parts.finish()
   ornaments(scene)
-  const animals=gardenBirds(scene)
+  const animals=gardenBirds(scene,shadow)
   const focus:Record<string,string>={J:'heron',M:'pepper',T:'towers',H:'needles',L:'threshold',W:'posts',F:'store'}
   const arrive=({area,target,bird}:Input['visit'])=>({
     ...spawn(area,target,bird),area,featured:bird?undefined:target??findItem(focus[area.id])
@@ -68,7 +70,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   let visit=input.visit,startPoint=arrive(visit)
   // Shift to the side for small photo stops. Keep Figment in frame without
   // hiding a low sculpture behind his ears. Ease out when the visitor moves.
-  const detail=(item?:Item)=>item&&(details[item.id]||item.time===undefined)&&item.id!=='tray-hooks'?1:0
+  const detail=(item?:Item)=>item&&(details[item.id]||item.time===undefined)&&!['tray-hooks','moon-orchid'].includes(item.id)?1:0
   let shoulder=detail(visit.target)
   let watching=visit.bird
   let {x,z,yaw,lift}=startPoint
@@ -171,6 +173,9 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     const offset=(mobile?8:12)*shoulder
     const behind=range*Math.cos(pitch),ahead=mobile?4+11*shoulder:9+6*shoulder
     camera.position.set(x-sin*behind+cos*offset,y+4+range*Math.sin(pitch)+2*shoulder,z+cos*behind+sin*offset)
+    camera.position.y=Math.max(camera.position.y,grade(camera.position.x,camera.position.z)+1.4)
+    if(shoulder&&visit.target?.id==='stone-cluster')camera.position.y+=8*shoulder
+    if(shoulder&&visit.target?.id==='water-lily')camera.position.y+=12*shoulder
     if(travel||turn)lift*=Math.exp(-dt*3.5)
     camera.lookAt(x+sin*ahead,y+4.6+lift*(1+.61*shoulder),z-cos*ahead)
     ground.update(z)
@@ -183,7 +188,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     if(macro&&watching){
       const [a,b,c]=watching.at
       const eye=camera.position
-      parts.clearRadius.value=1.1*Math.hypot(a-eye.x,b-eye.y,c-eye.z)
+      parts.clearRadius.value=1.1*Math.hypot(a-eye.x,b+elevation(a,c)-eye.y,c-eye.z)
     }else parts.clearRadius.value=0
     if(watching?.code==='sandhill'){
       const c=animals.craneFocus
@@ -214,7 +219,10 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
         for(const mat of [obj.material].flat())resources.add(mat)
       }
     })
-    resources.forEach(resource=>resource.dispose())
+    resources.forEach(resource=>{
+      if(resource instanceof T.MeshStandardMaterial)resource.map?.dispose()
+      resource.dispose()
+    })
     shadow.material.map?.dispose()
     sun.shadow.dispose();renderer.dispose()
   }

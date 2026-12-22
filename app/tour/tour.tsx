@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {ArrowLeft,Bird,Flower2,Binoculars,ChevronDown,ChevronRight,CircleHelp,Map as MapIcon,MapPin,Navigation2,PawPrint,RotateCcw,Volume2,VolumeX,AudioLines} from 'lucide-react'
 import {photo,findItem,imageFor,isPlant,mapPath,stamp,tourOrder,tourPath,type Item,type Zone} from '../model'
 import {birds,count,range,stationURL,type Species} from '../birds/records'
-import {photoBirds,wildlife,pollinators,taken,type Animal} from '../wildlife/records'
+import {photoBirds,wildlife,butterflies,bees,taken,type Animal} from '../wildlife/records'
 import {Detail} from '../guide'
 import {Modal} from '../modal'
 import {tourAudio,type SoundMode,type TourAudio} from './sound'
@@ -103,7 +103,7 @@ export default function Tour({area,target}:{area:Zone,target:string}){
         <button className="tour-btn" onClick={()=>{audio.current?.enable();input.current.leaveBird=true}}><PawPrint/>Walk with Figment</button>
       </div>
     </div>:nearby&&<button className="nearby" onClick={()=>open(nearby)}>
-      <img src={imageFor(nearby)} alt=""/><span><small>{isPlant(nearby)?'Plant':'Feature'} nearby · {stamp(nearby.time)}</small>{nearby.name}</span>
+      <img src={imageFor(nearby)} alt=""/><span><small>{isPlant(nearby)?'Plant':'Feature'} nearby · {nearby.time===undefined?nearby.walk:stamp(nearby.time)}</small>{nearby.name}</span>
       <ChevronRight/>
     </button>}
     {!watching&&<><div className="instructions"><span><kbd>W</kbd><kbd>S</kbd> Walk</span><span><kbd>A</kbd><kbd>D</kbd> Turn</span>
@@ -118,8 +118,11 @@ export default function Tour({area,target}:{area:Zone,target:string}){
       {modal==='pollinators'?<div className="tour-birds">
         <span className="eyebrow"><Flower2/>Garden photographs</span>
         <h2>Pollinators</h2>
-        <p>Look closely at three flower visits from the yard. The flowers follow the photographs. Their locations are approximate.</p>
-        <VisitorList animals={pollinators} jump={jumpTo}/>
+        <p>Each visitor is shown with the flower in its photograph. Locations are approximate.</p>
+        <small>Butterflies</small>
+        <VisitorList animals={butterflies} jump={jumpTo}/>
+        <small>Bees</small>
+        <VisitorList animals={bees} jump={jumpTo}/>
         <div><a className="inline-link" href="#pollinators">Pollinator guide <ChevronRight/></a></div>
       </div>:modal==='birds'?<div className="tour-birds">
         <span className="eyebrow"><Bird/>BirdWeather · 14976</span>
@@ -142,7 +145,7 @@ export default function Tour({area,target}:{area:Zone,target:string}){
         <p>Choose an area at the top to jump there. Tap the small map to explore the full plan.</p>
         <p>Choose Birds or Pollinators for a close-up. Tap a name to see the guide and walk to return to Figment.</p>
         <p>Bird calls come from BirdWeather station 14976. Walk closer to hear each bird, or tap Listen in a close-up. Use the speaker to mute or enable calls.</p>
-        <small>This model follows the photographs, two filmed walks and the 2019 plan. Planting groups, sizes and positions are approximate.</small>
+        <small>This model follows the garden map, photographs and two filmed walks. Planting groups, sizes and positions are approximate.</small>
       </div>:<Detail context="tour" item={modal}/>}
     </Modal>}
   </main>

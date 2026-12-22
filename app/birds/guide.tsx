@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Radio,Camera,Maximize2,Flower2} from 'lucide-react'
 import {areaName,photo} from '../model'
-import {photographed,pollinators,photoGuide,taken,type Animal} from '../wildlife/records'
+import {photographed,bees,butterflies,isButterfly,photoFrames,photoGuide,taken,type Animal} from '../wildlife/records'
 import {Modal} from '../modal'
 import {birds,count,months,range,stationURL,type Species} from './records'
 import {recent} from './recent'
@@ -61,11 +61,7 @@ function PhotoGuide({animal,list,insects}:{animal:Animal,list:Animal[],insects:b
   const [enlarge,zoom]=useState(false)
   const [chosen,select]=useState('')
   const index=list.indexOf(animal)
-  const frames=animal.code==='sandhill'?
-    [['cranes-beds','Beside the copper beds','Two cranes by a corrugated bed edged in white flowers'],
-     ['sandhill',taken(animal),'Three cranes foraging between the grass and sidewalk'],
-     ['crane-pair','May 9, 2026','A pair of cranes standing on the front lawn']]:
-    [[animal.code,taken(animal),animal.name+' in the garden']]
+  const frames=photoFrames(animal)
   const frame=Math.max(0,frames.findIndex(([id])=>id===chosen))
   const [image,caption,alt]=frames[frame]
   const previous=list[(index+list.length-1)%list.length],next=list[(index+1)%list.length]
@@ -74,24 +70,27 @@ function PhotoGuide({animal,list,insects}:{animal:Animal,list:Animal[],insects:b
     <header>
       <div><span className="eyebrow">{insects?<Flower2/>:<Camera/>}Garden photographs</span>
         <h1>{insects?'Garden pollinators':'Birds of Middle Grounds'}</h1></div>
-      {insects?<a className="inline-link" href="#birds"><AudioLines/>Bird guide <ArrowUpRight/></a>:<BirdTabs photos/>}
+      {insects?<nav className="photo-tabs" aria-label="Pollinator groups">
+        <a href={photoGuide(butterflies[0])} aria-current={isButterfly(animal)?'page':undefined}>Butterflies</a>
+        <a href={photoGuide(bees[0])} aria-current={!isButterfly(animal)?'page':undefined}>Bees</a>
+      </nav>:<BirdTabs photos/>}
     </header>
-    <div className="bird-layout photo-layout">
+    <div className={'bird-layout photo-layout'+(isButterfly(animal)?' wing-layout':'')}>
       <section className="portrait">
         <div className="portrait-title">
           <div aria-live="polite"><h2>{animal.name}</h2><i>{animal.scientific}</i></div>
           <a className="circle" href={photoGuide(previous)} aria-label={'Previous '+section}><ChevronLeft/></a>
           <a className="circle" href={photoGuide(next)} aria-label={'Next '+section}><ChevronRight/></a>
         </div>
-        <Viewer bird={animal} player={player}/>
+        <Viewer bird={animal} player={player} frame={image}/>
       </section>
       <section className="bird-list reference-photo">
         <div><h2>In the garden</h2><small>{caption}</small></div>
-        <button className={animal.code==='sandhill'?'original crane':'original'} aria-label={'Enlarge photo of '+animal.name} onClick={()=>zoom(true)}>
+        <button className={'original '+(animal.code==='sandhill'?'crane':isButterfly(animal)||frames.length>1||animal.code==='pigeon'?'full-frame':'')} aria-label={'Enlarge photo of '+animal.name} onClick={()=>zoom(true)}>
           <img src={photo('yard-'+image)} alt={alt}/><span><Maximize2/></span>
         </button>
         {frames.length>1&&<div className="frame-picker">{frames.map(([id,,description],i)=>
-          <button key={id} aria-pressed={i===frame} aria-label={description} onClick={()=>select(id)}>
+          <button key={id} aria-pressed={i===frame} aria-label={description} title={description} onClick={()=>select(id)}>
             <img src={photo('yard-'+id)} alt=""/>
           </button>)}</div>}
       </section>
@@ -104,8 +103,8 @@ function PhotoGuide({animal,list,insects}:{animal:Animal,list:Animal[],insects:b
       </div>
     </div>
     <section className="sightings">
-      <h2>{insects?'Flower visits':'Photographed in the yard'}</h2>
-      <p>{insects?'Nine close-ups capture three visits. Each model shows the bees and the flowers they visited together.':'These portraits follow the garden photos. The station guide covers the seven species confirmed by the owner.'}</p>
+      <h2>{insects?isButterfly(animal)?'Butterflies':'Bees':'Photographed in the yard'}</h2>
+      <p>{insects?isButterfly(animal)?'Open or fold the wings to compare markings. Select a second photograph where available for a different angle or another visit.':'Four bees, three visits. The models show each visitor with the flowers in the photographs.':'These portraits follow the garden photos. The station guide covers the seven species confirmed by the owner.'}</p>
       <div className={insects?'visits':''}>{list.map(a=>
         <a href={photoGuide(a)} key={a.code} aria-current={a===animal?'page':undefined} onClick={()=>window.scrollTo(0,0)}>
           <img src={photo('yard-'+a.code)} alt=""/><span>{a.name}<small>{taken(a)}</small></span>
@@ -118,7 +117,7 @@ function PhotoGuide({animal,list,insects}:{animal:Animal,list:Animal[],insects:b
 }
 
 export default function Birds({selected,insects}:{selected:string,insects:boolean}){
-  const list=insects?pollinators:photographed
+  const list=insects?bees.some(a=>a.code===selected)?bees:butterflies:photographed
   const animal=insects?(list.find(a=>a.code===selected)??list[0]):list.find(a=>photoGuide(a)==='#birds/'+selected)
   if(animal)return <PhotoGuide animal={animal} insects={insects} list={list}/>
   return <Station selected={selected}/>

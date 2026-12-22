@@ -15,7 +15,8 @@ for(const g of groups){
  }
 }
 assert.equal(objects.length,new Set(objects).size)
-for(const f of ['base','current','drawing'])assert.ok(fs.statSync('public/'+f+'.webp').size>0)
+for(const f of ['base','current'])assert.ok(fs.statSync('public/'+f+'.webp').size>0)
+assert.ok(!fs.existsSync('public/drawing.webp'),'Retired diagram in site files')
 const walk=JSON.parse(fs.readFileSync('app/front-walk.json'))
 const loop=JSON.parse(fs.readFileSync('app/garden-loop.json'))
 for(const entry of [walk,loop]){

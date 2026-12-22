@@ -2,9 +2,9 @@
 
 ## Sources
 
-The December 2019 Hortus Oasis drawing supplies the house, pool, deck, shed, dock, driveway, lot outline and graphic scale. The annotated sketch names seven areas. The original drawing and planting schedule remain available in the map’s **2019 plan** view. The earlier illustration and source photographs are preserved under [reference](reference/) outside the published files.
+The December 2019 Hortus Oasis drawing supplies the house, pool, deck, shed, dock, driveway, lot outline and graphic scale. The annotated sketch names seven areas. The map displays the current garden illustration. The plant guide retains the historical schedule as the **2019 list**. The earlier illustration and source photographs are preserved under [reference](reference/) outside the published files.
 
-Two portrait videos from December 22, 2026 supply the current evidence.
+Two portrait videos from December 22, 2026 establish the current walking routes.
 
 | Walk | Local recording | Coverage | Records |
 | --- | --- | --- | --- |
@@ -15,14 +15,16 @@ Times in records are elapsed seconds in these files. The still may show a detail
 
 ## Interpreting the map
 
+Counts include the walks, [December close-ups](../app/closeups.ts) and [dated album views](../app/album.ts). The album adds seven plant observations and seven features. A date records when something was photographed. The tour combines seasons, so flowers and fruit visible together in 3D may have appeared months apart.
+
 | Area | Plants | Features | Landmarks used for placement |
 | --- | ---: | ---: | --- |
 | Japanese Garden | 7 | 8 | Front door, curve of the drive, heron, birdbath, square stones |
-| Meadow | 9 | 4 | Sidewalk, oak verge, copper-colored beds |
-| Trellis Garden | 12 | 10 | Pocket planters, paving, pale bed, steel trellis and side door |
-| Habitat Garden | 10 | 10 | Fence, house windows, leaf bin, blue basin, grate and pool screen |
-| Lakeside | 8 | 10 | Bench, deck stairs, landing, boardwalk, covered slip and ladder |
-| Woodland | 10 | 9 | Boundary fence, pump, pole, blue line and rear corner of the pool screen |
+| Meadow | 10 | 4 | Sidewalk, oak verge, copper-colored beds |
+| Trellis Garden | 13 | 13 | Pocket planters, paving, pale bed, steel trellis and side door |
+| Habitat Garden | 16 | 13 | Fence, house windows, leaf bin, blue basin, grate and pool screen |
+| Lakeside | 11 | 12 | Bench, deck stairs, landing, boardwalk, covered slip and ladder |
+| Woodland | 11 | 11 | Boundary fence, pump, pole, blue line and rear corner of the pool screen |
 | Food Forest | 8 | 5 | Nursery shelves, shed, banana, star fruit and vine arch |
 
 A plant record describes a visible plant or group at a location. Repeated observations can share a name. **Identified** means the visible features or spoken identification support the displayed level, sometimes only a genus. **Likely ID** is tentative. **ID open** keeps a recognizable plant in the guide without assigning an unsupported botanical name. Native labels refer to the indicated species, including candidates where marked. An unmarked record carries no conclusion about origin.
@@ -35,7 +37,9 @@ Coordinates use the upright source image. The origin is at upper left. X increas
 
 - The landscape artwork uses `(1400 − y, x − 100)` in a 1525 by 900 frame. Portrait display uses `(x − 100, y + 125)`.
 - The tour uses `(x, height, y)` with the same drawing units. Figment follows the ground and descends two low risers to the dock. The pool enclosure, house and raised pool deck remain outside the walking route. The dock, steps and water levels are estimates.
-- The two JSON files supply all pin locations, starting views, walks, current path curves, bed footprints and front paving. [Grounds](../app/tour/grounds.ts) defines boundaries and collision tests. [Structures](../app/tour/structures.ts) and [vegetation](../app/tour/vegetation.ts) describe the main forms. Small leaves and stems within groups use a repeatable distribution.
+- The two JSON files supply the filmed stops, starting views, walks, current path curves, bed footprints and front paving. The two photo collections supply the other pins. [Grounds](../app/tour/grounds.ts) defines boundaries and collision tests. [Structures](../app/tour/structures.ts) and [vegetation](../app/tour/vegetation.ts) describe the main forms. Small leaves and stems within groups use a repeatable distribution.
+- The height mesh follows the curved shore on both sides of the landing. It also includes the shallow Woodland and Habitat hollows, the rise at the oak roots and the drop toward the street. The paths, stems, animals and camera sample the same triangles. Dock boards, buildings and the pool deck have separate levels. Relative slopes follow visual evidence. No elevations have been surveyed.
+- The [seasonal details](../app/tour/album.ts) include the wire tomato support, hook and mesh feeder, path hoops, stone frog, deck pots, dock box and low flowers along the verge. Some details come from older visits. In particular the timber-mounted box has visible pipes of unknown purpose.
 - Keep IDs stable. Set the source time, x, y, area, note, identification status and crop for each new observation. Crop is the normalized vertical center of the frame. A feature may reuse a photograph via its photo field. Use the same feature ID in both views.
 
 ## Checking the 3D tour against the walks
@@ -68,6 +72,6 @@ Run these from the project root. Ordinary builds use the checked-in media.
 | `node cartography/draw.mjs --current` | Repaint the current overlay with Sharp. |
 | `node cartography/draw.mjs --data` | Rebuild the historical schedule and groups from legend.txt and plot.mjs. |
 | `node cartography/draw.mjs` | Rebuild the data, base and current art. A combined preview goes to outputs/v2. |
-| `npm run check` | Check types, IDs, coordinates, image presence, original plan links and the register. |
+| `npm run check` | Check types, IDs, coordinates, image presence, planting schedule links and the register. |
 
 Review any new photos and film cuts for people, addresses, signs and private information before adding them to the public directory. Use the local route check described in the [project README](../README.md) after geometry changes.

@@ -4,7 +4,8 @@ import {frontBorder,kitchenBeds} from './front'
 
 export function structures(parts:Parts){
   const {part,bar,ball,box,leaf,rand,beam}=parts
-  lakeside(parts);frontBorder(parts);kitchenBeds(parts)
+  parts.level(0,()=>lakeside(parts))
+  frontBorder(parts);kitchenBeds(parts)
   const post=0x735543, rail=0x393c37, white=0xe5e0d0, steel=0x9b9c95, roof=0x69514a
   const pi=Math.PI
   function pot(x:number,y:number,z:number,r=2,c=0x493e35){
@@ -80,12 +81,13 @@ export function structures(parts:Parts){
     for(let j=1;j<n*6;j++)bar(rail,[x+j*(a-x)/(n*6),0,z+j*(b-z)/(n*6)],[x+j*(a-x)/(n*6),44,z+j*(b-z)/(n*6)],.083)
     for(let j=1;j<44;j+=1.2)bar(0x5f6765,[x,j,z],[a,j,b],.052)
   }
-  for(const x of [634,642,694,708,730])pot(x,8.34,334,x===730?5.4:3.5,x===730?0x267394:0x5b6b66)
+  // Pots on the raised deck are reconstructed with the April close-ups.
   // The privacy fence follows the slanted edge on the plan.
   for(let z=296;z<=810;z+=5)box(0xe5dbc9,478-z*.223,14,z,.9,28,5,-.22)
   for(let z=296;z<=810;z+=35)box(white,478-z*.223,14,z,1.7,29,1.7)
   for(let z=252;z<849;z+=3)box(rail,866+z*.046,12,z,.38,24,.38)
-  for(const y of [3,21])bar(rail,[877,y,252],[905,y,850],.43)
+  for(const y of [3,21])for(let z=252;z<849;z+=9)
+    bar(rail,[866+z*.046,y,z],[866+(z+9)*.046,y,z+9],.43)
   for(const [x,z] of [[660,887],[581,963],[413,613],[455,449],[395,810]]){
     box(rail,x,4,z,.64,8,.64)
     part('disc',0xe3d4af,x,8,z,1.3,1.5,1.3)
@@ -165,7 +167,7 @@ export function structures(parts:Parts){
   bar(rail,[354,.37,1017],[359,.37,1002],.44)
   part('pot',0x474649,312,6.3,1027,6.27,12.6,6.27)
   part('disc',0x353731,312,12.66,1027,5.9,.2,5.9)
-  for(const z of [1012,1016,1020,1024,1028])box(rail,367,5.51,z,6,.22,.24)
+
   for(const [x,z] of [[833,464],[832,479],[815,885],[824,889]]){
     box(rail,x,4,z,.18,8,.18)
     box(0x8daf2d,x+1.3,7,z,2.5,1.6,.13)
@@ -196,30 +198,29 @@ export function structures(parts:Parts){
   for(let i=0;i<23;i++)pot(791+rand()*18,0,586+rand()*29,1+rand()*.92)
   for(let i=0;i<30;i++)pot(777+3.12*(i%6),0,571+Math.floor(i/6)*3.1,1.52,rail)
   for(let j=0;j<10;j++)pot(830+rand()*7,0,604+rand()*21,2.7,j%3?rail:white)
-  for(const z of [870,880]){
-    for(const x of [786,814])box(rail,x,14,z,.85,28,.85)
-    for(let j=0;j<16;j++){
-      const a=j*pi/16,b=(j+1)*pi/16
-      bar(rail,[800+14*Math.cos(a),28+14*Math.sin(a),z],[800+14*Math.cos(b),28+14*Math.sin(b),z],.53)
-      for(let k=0;k<5;k++){
-        const r=13+rand()*5
-        bar(0x634531,[800+r*Math.cos(a),28+r*Math.sin(a),z-2+rand()*5],[800+r*Math.cos(b+.23),28+r*Math.sin(b+.23),z-3+rand()*7],.24)
+  // The spring view with the brown rabbit reveals complete double
+  // hoops curving inward again at the feet. December adds tangled vines.
+  const angle=Math.acos(-16/Math.hypot(14,16))
+  const gate=(t:number,z:number,r=Math.hypot(14,16)): [number,number,number]=>{
+    const a=angle*(2*t-1)
+    return [800+Math.sin(a)*r,16+Math.cos(a)*r,z]
+  }
+  for(const z of [870,880])for(let i=0;i<48;i++){
+    bar(rail,gate(i/48,z),gate((i+1)/48,z),.467)
+    if(i%4===0)bar(rail,gate(i/48,870),gate(i/48,880),.293)
+  }
+  for(let i=0;i<45;i++){
+    let last=gate(0,870+rand()*10)
+    for(let j=1;j<=29;j++){
+      const a=rand()*2*pi
+      const next=gate(j/29,875+Math.sin(a)*6.41,21.44+Math.cos(a)*2.15)
+      bar(i%3?0x685244:0x856b52,last,next,.093+rand()*.106,true)
+      if(i%4===0&&j>7&&j<22){
+        const fork=gate((j+.65)/29,878+Math.sin(a)*8.41,22+Math.cos(a)*3.21)
+        bar(0x654834,next,fork,.087,true)
+        if(i%12===0)leaf(0x516735,...fork,1,2.36,a,1.38)
       }
+      last=next
     }
-  }
-  for(const x of [786,814])for(let j=1;j<=6;j++)box(rail,x,4*j,875,.55,.65,10)
-  for(const x of [786,814])for(let i=0;i<23;i++){
-    let u=x+rand()*3,v=868+rand()*13
-    for(let j=0;j<8;j++){
-      const a=x+rand()*6-3,b=867+rand()*15
-      bar(i%3?0x6a493c:0x856954,[u,4*j,v],[a,4*j+4,b],.15+rand()*.13,true)
-      u=a;v=b
-    }
-  }
-  ball(post,817,2,886,1.8,2.7);ball(post,817,4.5,885,1.3)
-  for(const s of [-1,1]){
-    ball(post,817+s*.6,6,885,.44,1.5,.54)
-    ball(0x433128,817+s*.78,4.7,884.05,.21)
-    ball(post,817+s*.94,2.68,884.67,.51,.98,.61)
   }
 }

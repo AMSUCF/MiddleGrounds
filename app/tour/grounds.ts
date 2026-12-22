@@ -10,14 +10,14 @@ export const pavement='M'+front.sidewalk.map(p=>p.join(' ')).join('L')
 export const trees=[
   [390,837,84,53],[363,686,92,52],[388,508,96,49],[450,377,107,57],
   [462,231,138,41],[494,154,132,43],[866,400,115,65],[802,535,83,41],
-  [302,1186,110,80],[723,1030,107,71]
+  [302,1186,110,80],[723,1030,107,71],[474,235,131,37]
 ]
 export const hardscape=[
-  [476,319,8,8],[410,836,4,4],[797,494,2,2],[710,1024,2,2],[778,625,51,51],[466,248,30,11],[442,684,19,20],
+  [508,322,6,6],[746,246,4,5],[407,811,2,2],[476,319,8,8],[410,836,4,4],[797,494,2,2],[710,1024,2,2],[778,625,51,51],[466,248,30,11],[442,684,19,20],
   [319,716,18,49],[754,594,28,18],[452,587,20,30],[848,273,14,11],
   [317,1032,12,12],[356,1032,12,12],[475,548,275,84],
   [454,777,20,25],[436,555,5,6],[865,235,6,6],[705,228,6,6],
-  [568,957,10,10],[784,868,4,14],[812,868,4,14],[730,932,4,6],[690,919,10,10],[364,1010,6,20],[680,65,7,12],[651,303,24,18],
+  [568,957,10,10],[784,868,4,14],[812,868,4,14],[815,884,4,4],[730,932,4,6],[690,919,10,10],[364,1010,6,20],[680,65,7,12],[651,303,24,18],
   [460,832,10,28],[306,1021,12,12],[787,589,9,17],[814,613,13,7],[678,77,32,7],
   ...front.beds.map(b=>b.rect)
 ]
@@ -35,8 +35,64 @@ export const onDock=test(pier), onWater=test(shore), inYard=test(plan.edge)
 // Two low risers separate the brick walk from the dock (loop 7:49 and 8:10).
 export const dockY=-2.8,waterY=-7
 export const boards=(pier.match(/\d+ \d+/g)??[]).map(p=>p.split(' ').map(Number))
+// Relief is estimated from the banks, steps and low spots in the walks.
+// Sample the water outline once for both the ground mesh and the bank.
+const bank=Float32Array.from({length:1121},(_,x)=>{
+  let low=0,high=275
+  for(let j=0;j<13;j++){
+    const mid=(low+high)/2
+    if(onWater(x,mid))low=mid
+    else high=mid
+  }
+  return high
+})
+export function shoreline(x:number){
+  const a=Math.min(1120,Math.max(0,x)),i=Math.min(1119,Math.floor(a))
+  return bank[i]+(bank[i+1]-bank[i])*(a-i)
+}
+function ramp(d:number){
+  const t=Math.min(1,Math.max(0,d))
+  return t*t*(3-2*t)
+}
+function profile(x:number,z:number){
+  const mound=(a:number,b:number,w:number,h:number)=>ramp(1-((x-a)/w)**2-((z-b)/h)**2)
+  // Taper into the grass beside the steps. Preserve the hard landing.
+  if(z<350){
+    const d=z-shoreline(x)
+    const apron=ramp((z-240)/24)*ramp((x-581)/45)*ramp((788-x)/44)
+    const fall=4.8*(1-ramp(d/39))+1.86*(1-ramp(d/97))
+    return -fall*(1-apron)
+  }
+  if(z<799){
+    return -2.84*mound(833,489,62,102)-1.42*mound(847,400,52,71)
+      -1.41*mound(457,402,54,49)-1.08*mound(406,544,65,133)
+      -.69*mound(359,705,57,96)
+  }
+  const line=front.sidewalk
+  let i=1
+  while(i<line.length-1&&x>line[i][0])i++
+  const [a,c]=line[i-1],[b,d]=line[i]
+  const curb=c+(d-c)*(x-a)/(b-a)
+  // Gentle crowns at the mature tree roots and a fall across the verge.
+  return 1.34*mound(302,1186,34,29)+1.06*mound(723,1030,33,29)
+    +.83*mound(578,962,39,42)-1.27*ramp((z-curb+10)/49)
+}
+
+// Split each square along the same diagonal as Three's PlaneGeometry.
+// Interpolating those triangles keeps paws, stalks and hoses in contact.
+export const grid={nx:280,nz:375,step:4,z0:-150}
+const stride=grid.nx+1
+export const relief=Float32Array.from({length:stride*(grid.nz+1)},(_,i)=>
+  profile(i%stride*grid.step,grid.z0+Math.floor(i/stride)*grid.step))
+export function grade(x:number,z:number){
+  const u=Math.max(0,Math.min(grid.nx,x/grid.step)),v=Math.max(0,Math.min(grid.nz,(z-grid.z0)/grid.step))
+  const a=Math.min(grid.nx-1,Math.floor(u)),b=Math.min(grid.nz-1,Math.floor(v))
+  const i=a+stride*b,p=u-a,q=v-b
+  return p+q<=1?relief[i]*(1-p-q)+relief[i+1]*p+relief[i+stride]*q:
+    relief[i+stride+1]*(p+q-1)+relief[i+1]*(1-q)+relief[i+stride]*(1-p)
+}
 export function elevation(x:number,z:number){
-  if(z>=265||!onDock(x,z))return 0
+  if(z>=265||!onDock(x,z))return grade(x,z)
   return dockY*Math.min(1,(265-z)/6)
 }
 const dockRim=stroked(pier,5)
@@ -77,6 +133,11 @@ export function nearest(x:number,z:number,all:Item[]=items) {
 // Each entry sets a camera stop on the plan, separate from the observation.
 // The optional third number raises the sightline for a taller subject.
 const views:Record<string,number[]>={
+  'fruit-truss':[271,1114,7],'ripe-berry':[352,1051,5],'white-cluster':[490,343,5],
+  'purple-fans':[700,276,6],'water-lily':[734,111,-5],'moon-orchid':[718,308,11],
+  'orange-rays':[829,559,5],'loop-edge':[350,987],'oak-feeder':[395,824,10],
+  'stone-cluster':[415,551,-2.6],frog:[494,331,2],'screen-pots':[680,302,5],
+  'switch-post':[737,267,4],'pot-circle':[824,541,2],
   'planter-face':[495,330,1],'white-rabbit':[420,823],'tray-hooks':[811,513,8],
   'bath-pepper':[416,550], buddha:[427,584], 'lavender-buds':[418,626,1],
   'coral-cup':[400,676,2], 'cream-pink':[356,704,2], 'white-spire':[384,774],
@@ -94,7 +155,7 @@ const views:Record<string,number[]>={
   'blue-pot':[715,247,1],pads:[674,85],pump:[843,298,2],coil:[830,399],
   pole:[829,469,5],hose:[820,492],ti:[848,318,2],racks:[815,585],
   potting:[797,579,5],store:[816,581,6],banana:[850,609,9],
-  carambola:[828,720,5],arch:[807,823,8],rabbit:[802,901],berries:[858,925,2]
+  carambola:[828,720,5],arch:[801,915,10],rabbit:[804,899],berries:[858,925,2]
 }
 export function spawn(area:Zone,target?:Item,bird?:Animal){
   if(bird){

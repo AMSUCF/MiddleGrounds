@@ -1,5 +1,5 @@
 import type {Parts,XYZ} from './batch'
-import {pollinators} from '../wildlife/records'
+import {bees,butterflies} from '../wildlife/records'
 import {meters} from '../model'
 
 const tau=Math.PI*2
@@ -78,10 +78,16 @@ export function photographedDetails(parts:Parts){
     }
     part('petal',eye,x,y+.105*r,z,.352*r,.208*r,.352*r)
   }
-  for(const {at:[x,h,z],length} of pollinators){
+  for(const {at:[x,h,z],length} of bees){
     const end=h-4.58*length/(2.32*100*meters)
     sprig(x,0,z,end-.53,1.18,2.92)
     bar(stem,[x,end-.56,z],[x,end+.096,z],.027,true)
+  }
+
+  for(const {at:[x,h,z],length} of butterflies){
+    const end=h-4.58*length/(3.16*100*meters)
+    bar(stem,[x,0,z],[x,end+.12,z],.088,true)
+    for(let i=1;i<8;i++)leaf(green,x,end*i/8,z,1.23,3.14,i*2.4,1.2)
   }
 
   // The orange lion's ear has repeated whorls of curved tubular flowers

@@ -5,10 +5,10 @@
 <h1>Tour route checks</h1>
 <pre>Checking garden paths…</pre>
 <script type="module">
-import {allowed, spawn, areaAt, elevation, dockY, waterY} from '../app/tour/grounds.ts'
+import {allowed, spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
 import {callLevel,recording} from '../app/birds/calls.ts'
 import {hearingRadius,listenAt} from '../app/tour/sound.ts'
-import {photoBirds,pollinators,photographed} from '../app/wildlife/records.ts'
+import {photoBirds,pollinators,photographed,photoFrames} from '../app/wildlife/records.ts'
 import {craneTrails,cranePoint} from '../app/tour/birds.ts'
 import {birds} from '../app/birds/records.ts'
 import {items, tourOrder, zone, front, loop, imageFor} from '../app/model.ts'
@@ -38,15 +38,22 @@ function check(area,item,bird){
 }
 // The two risers should descend continuously from the landing to the
 // dock. Walking beside the boardwalk must leave Figment at ground level.
-if(elevation(715,273)!==0||elevation(715,211)!==dockY||elevation(697,250)!==0||waterY>=dockY)
+if(elevation(715,273)!==0||elevation(715,211)!==dockY||elevation(697,250)!==grade(697,250)||waterY>=dockY)
   messages.push('Boardwalk and bank elevations are inconsistent.')
 for(let z=273;z>211;z--){
   const fall=elevation(715,z)-elevation(715,z-1)
   if(fall<0||fall>.6)messages.push('Unexpected step height at '+z)
 }
+for(const x of [483,532,581,602,817,855]){
+  const z=shoreline(x)
+  if(!(waterY<grade(x,z)&&grade(x,z)<grade(x,z+18)&&grade(x,z+18)<grade(x,z+59)))
+    messages.push('Bank profile inconsistent at '+x)
+}
+if(grade(833,489)>=grade(798,570)||grade(686,300)!==0||grade(585,690)!==0)
+  messages.push('Woodland depression or hard surface height changed.')
 for(const area of tourOrder)check(area)
 for(const bird of [...photoBirds,...pollinators])check(zone(bird.area),undefined,bird)
-const images=[...photographed,...pollinators].map(animal=>'./field/yard-'+animal.code+'.webp')
+const images=[...photographed,...pollinators].flatMap(animal=>photoFrames(animal).map(([id])=>'./field/yard-'+id+'.webp'))
 images.push('./field/yard-crane-pair.webp','./field/yard-cranes-beds.webp',...items.map(imageFor))
 for(const path of new Set(images)){
   const image=new Image()

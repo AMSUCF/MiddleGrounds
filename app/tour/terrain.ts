@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {front,photo,plan} from '../model'
-import {shore,pier,trees,habitat,woodland,pavement,hardscape,onDock} from './grounds'
+import {grid,relief,shore,pier,trees,habitat,woodland,pavement,hardscape,onDock} from './grounds'
 import {lake} from './lake'
 import type {Parts} from './batch'
 
@@ -97,10 +97,17 @@ export function terrain(scene:T.Scene,parts:Parts){
       vec3 blades=mix(moss,vec3(.17,.24,.055),.38);
       float grassWeight=max(0.,1.-dot(weights.rgb,vec3(1.)));
       vec3 tile=grassWeight*blades+weights.r*chips+weights.g*paving+weights.b*straw;
-      diffuseColor.rgb*=mix(vec3(.94+.28*bed.g),tile,weights.a);
+      // Small aggregate and weathering on the exposed stones, concrete
+      // and brick edging. The filtered image alone blurs at paw height.
+      vec3 rock=texture2D(bark,pos/8.7).rgb;
+      float speckle=dot(rock,vec3(.21,.41,.22));
+      diffuseColor.rgb*=mix(vec3(.812+.33*bed.g+.76*speckle),tile,weights.a);
     `)
   }
-  const ground=new T.Mesh(new T.PlaneGeometry(1120,1500),soil)
+  const groundMesh=new T.PlaneGeometry(1120,1500,grid.nx,grid.nz)
+  for(let i=0;i<relief.length;i++)groundMesh.attributes.position.setZ(i,relief[i])
+  groundMesh.computeVertexNormals()
+  const ground=new T.Mesh(groundMesh,soil)
   ground.receiveShadow=true
   ground.rotation.x=-Math.PI/2;ground.position.set(560,0,600);scene.add(ground)
   // Only the far shore is a backdrop. Crop out the nearby roof post.
@@ -118,7 +125,7 @@ export function terrain(scene:T.Scene,parts:Parts){
   const horizon=new T.Mesh(new T.PlaneGeometry(802,135),skyPhoto)
   horizon.position.set(692,28,-146)
   scene.add(horizon)
-  const water=lake(scene,parts)
+  const water=parts.level(0,()=>lake(scene,parts))
   function paint(){
     rectangle(0,-150,1120,1500,'turf')
     rectangle(0,1270,1120,100,'#9c9c8f')
@@ -155,7 +162,21 @@ export function terrain(scene:T.Scene,parts:Parts){
         ctx.arc(630+(j%24)+.5,z+Math.floor(j/24)+.55,.48,0,Math.PI*2);ctx.fill()
       }
     }
-    for(const [x,z] of [...front.stones,...[[401,800],[387,782],[373,764],[420,550],[415,529],[419,507]]]){
+    // The October view below the oaks shows an oval of split stone
+    // surrounded by pebbles. Only the service-door run uses square slabs.
+    const gravel=new Path2D()
+    gravel.ellipse(416,532,17,21,.26,0,2*Math.PI)
+    paintPath(gravel,'#504339')
+    for(let i=0;i<670;i++){
+      const a=i*2.39996,r=Math.sqrt((i+.5)/670)
+      ctx.fillStyle=['#a59984','#89877e','#605038','#56493a','#8a7764'][i%5]
+      ctx.beginPath();ctx.ellipse(416+16*r*Math.sin(a),532+20*r*Math.cos(a),.78,.52,a,0,7);ctx.fill()
+    }
+    for(const d of ['M400 533L404 522L413 518L414 531L408 535Z','M416 517L423 515L430 521L426 528L417 529Z',
+      'M414 534L428 531L431 538L420 546L413 542Z','M402 538L410 537L414 548L407 549Z','M403 508L408 501L422 502L424 513L408 515Z']){
+      paintPath(d,'#ab9776');paintPath(d,'#75654b',.67)
+    }
+    for(const [x,z] of [...front.stones,...[[401,800],[387,782],[373,764]]]){
       for(const brush of [ctx,weights]){
         brush.save();brush.translate(x,z);brush.rotate(x<480?-.57:.097*Math.sin(z))
       }
@@ -199,6 +220,11 @@ export function terrain(scene:T.Scene,parts:Parts){
       leaf([0x935936,0xb28256,0x76452e,0xaaa05c][i%4],x,.18,z,.48+rand()*.43,.65+rand()*1.3,rand()*6.28,1.43)
     }
     ctx.restore()
+  }
+  for(let i=0;i<388;i++){
+    const a=i*2.39996,r=Math.sqrt((i+.5)/388),x=416+16*r*Math.sin(a),z=532+20*r*Math.cos(a)
+    if((x>403&&x<430&&z>517&&z<547)&&Math.abs(z-532)>1.26&&Math.abs(x-415)>1.21)continue
+    parts.part('petal',[0x847664,0xa48b77,0x867969,0x665849][i%4],x,.061,z,.163+rand()*.32,.113,.239+rand()*.359,a)
   }
   return {
     update:water.visible,
