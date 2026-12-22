@@ -3,12 +3,12 @@ import {ArrowLeft,ChevronDown,ChevronRight,CircleHelp,Map as MapIcon,MapPin,Navi
 import {findItem,imageFor,isPlant,mapPath,stamp,tourOrder,tourPath,type Item,type Zone} from '../model'
 import {Detail} from '../guide'
 import {Modal} from '../modal'
-import {start} from './walk'
+import {start,type Input} from './walk'
 import './tour.css'
 
 export default function Tour({area,target}:{area:Zone,target:string}){
   const canvas=useRef<HTMLCanvasElement>(null),radar=useRef<HTMLDivElement>(null)
-  const input=useRef({go:0,turn:0,run:false,paused:false})
+  const input=useRef<Input>({go:0,turn:0,run:false,paused:false,visit:{area,target:findItem(target)}})
   const [modal,open]=useState<Item|'help'|null>(null)
   const [reset,restart]=useState(0)
   const [error,fail]=useState(false)
@@ -19,12 +19,15 @@ export default function Tour({area,target}:{area:Zone,target:string}){
     input.current.paused=!!modal
   },[modal])
   useEffect(()=>{
+    input.current.visit={area,target:findItem(target)}
+  },[area,target,reset])
+  useEffect(()=>{
     if(error)return
     let focus:Item|undefined
-    return start(canvas.current!,radar.current!,area,findItem(target),input.current,(zone,near)=>{
+    return start(canvas.current!,radar.current!,input.current,(zone,near)=>{
       locate(zone);focus=near;setNearby(near)
     },()=>{if(focus)open(focus)},()=>fail(true))
-  },[area,target,reset,error])
+  },[error])
   function steer(e:PointerEvent<HTMLButtonElement>){
     if(!e.currentTarget.hasPointerCapture(e.pointerId))return
     const {left,top,width,height}=e.currentTarget.getBoundingClientRect()
@@ -39,7 +42,7 @@ export default function Tour({area,target}:{area:Zone,target:string}){
     <button className="inline-link" onClick={()=>fail(false)}>Try again</button></div>
   </div></main>
   return <main className="tour">
-    <canvas ref={canvas} tabIndex={0} aria-label="3D garden. Walk with W and S, turn with A and D. Shift to run. E to inspect."/>
+    <canvas ref={canvas} tabIndex={0} aria-label="3D garden tour with Figment. Walk with W and S, turn with A and D. Shift to run. E to inspect."/>
     <div className="tour-head">
       <a href="#home" className="tour-btn" aria-label="Leave tour"><ArrowLeft/><span>Middle Grounds</span></a>
       <label className="area-select"><MapPin/>{here.name}<ChevronDown/>
@@ -64,16 +67,16 @@ export default function Tour({area,target}:{area:Zone,target:string}){
       <ChevronRight/>
     </button>}
     <div className="instructions"><span><kbd>W</kbd><kbd>S</kbd> Walk</span><span><kbd>A</kbd><kbd>D</kbd> Turn</span>
-      <span><kbd>Shift</kbd> Run</span><span><kbd>E</kbd> Inspect</span></div>
+      <span><kbd>Shift</kbd> Run with Figment</span><span><kbd>E</kbd> Inspect</span></div>
     <button aria-pressed={run} className="run tour-btn" onClick={()=>{input.current.run=!run;setRun(!run)}}><PawPrint/>{run?'Running':'Run'}</button>
-    <button className="stick" aria-label="Drag to walk and turn" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);steer(e)}}
+    <button className="stick" aria-label="Drag to walk and turn as Figment" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);steer(e)}}
       onPointerMove={steer} onLostPointerCapture={e=>{
         input.current.turn=input.current.go=0;e.currentTarget.firstElementChild!.removeAttribute('style')
       }}><span><PawPrint/></span></button>
     {modal&&<Modal label={modal==='help'?'Tour controls':modal.name} close={()=>open(null)}>
       {modal==='help'?<div className="tour-help">
-        <span className="eyebrow">Middle Grounds</span><h2>Tour controls</h2>
-        <p>Drag the paw to walk and turn. Tap Run to change pace. Drag the view to look around the Chihuahua and scroll to zoom.</p>
+        <span className="eyebrow">Middle Grounds</span><h2>Walking with Figment</h2>
+        <p>Drag the paw to walk and turn. Tap Run to change pace. Drag the view to look around Figment and scroll to zoom.</p>
         <p>Use the arrow keys or WASD to move. Hold Shift to run. Press E or tap a nearby record to see it in the walk.</p>
         <p>Choose an area at the top to jump there. Tap the small map to explore the full plan.</p>
         <small>This model follows the two filmed walks and the 2019 plan. Planting groups, sizes and positions are approximate.</small>

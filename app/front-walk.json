@@ -1,9 +1,9 @@
 {
   "date": "2026-12-22",
   "areas": [
-    {"id":"J","name":"Japanese Garden","at":[693,918],"start":[719,995],"look":[674,918],"time":0,"until":122,"text":"A metal heron stands above the coontie at the lawn’s edge. Beside the birdbath, a row of square stones slips between the low foliage and the blue wall of the house."},
-    {"id":"M","name":"Meadow","at":[310,1142],"start":[406,1115],"look":[303,1133],"time":136,"until":231,"text":"A moss-draped oak shades the strip between the sidewalk and the street. On the garden side, airy grasses give way to broad leaves and copper-colored beds."},
-    {"id":"T","name":"Trellis Garden","at":[363,917],"start":[350,1051],"look":[316,991],"time":231,"until":390,"text":"Follow the brick path past two towers of planting pockets. A vine spills over its support, and a pale L-shaped bed holds rows of slender green shoots near the house."}
+    {"id":"J","name":"Japanese Garden","at":[693,918],"start":[734,982],"look":[735,936],"time":0,"until":122,"text":"A metal heron stands above the coontie at the lawn’s edge. Beside the birdbath, a row of square stones slips between the low foliage and the blue wall of the house."},
+    {"id":"M","name":"Meadow","at":[310,1142],"start":[342,1146],"look":[333,1105],"time":136,"until":231,"text":"A moss-draped oak shades the strip between the sidewalk and the street. On the garden side, airy grasses give way to broad leaves and copper-colored beds."},
+    {"id":"T","name":"Trellis Garden","at":[363,917],"start":[350,1051],"look":[323,1034],"time":231,"until":390,"text":"Follow the brick path past two towers of planting pockets. A vine spills over its support, and a pale L-shaped bed holds rows of slender green shoots near the house."}
   ],
   "route":[[719,995],[641,993],[565,985],[537,953],[560,920],[642,920],[642,833],[642,920],[544,920],[481,943],[443,1084],[406,1115],[307,1161],[251,1194],[263,1172],[338,1143],[350,1092],[350,1051],[328,1020],[350,1001],[410,988],[398,955],[377,934],[377,880],[378,819],[408,825],[407,865],[438,907],[479,939]],
   "paving":[[533,908,121,24],[630,818,24,100],[340,978,125,20],[340,991,20,73],[299,1054,61,18],[367,807,20,171],[375,897,95,20],[379,814,96,18]],

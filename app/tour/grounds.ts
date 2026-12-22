@@ -12,11 +12,12 @@ export const trees=[
   [302,1186,110,80],[723,1030,107,71]
 ]
 export const hardscape=[
-  [778,625,51,51],[466,248,30,11],[679,78,30,5],[442,684,19,20],
+  [778,625,51,51],[466,248,30,11],[442,684,19,20],
   [319,716,18,49],[754,594,28,18],[452,587,20,30],[848,273,14,11],
-  [320,1032,8,11],[358,1032,9,11],[475,548,275,84],
+  [317,1032,12,12],[356,1032,12,12],[475,548,275,84],
   [454,777,20,25],[436,555,5,6],[865,235,6,6],[705,228,6,6],
-  [568,957,10,10],[364,1010,6,20],[680,65,7,12],[651,303,24,18],
+  [568,957,10,10],[784,868,4,14],[812,868,4,14],[730,932,4,6],[690,919,10,10],[364,1010,6,20],[680,65,7,12],[651,303,24,18],
+  [460,832,10,28],[306,1021,12,12],[787,589,9,17],[814,613,13,7],[678,77,32,7],
   ...front.beds.map(b=>b.rect)
 ]
 export const paths=plan.zones.map(a=>({id:a.id,path:new Path2D(a.path)}))
@@ -30,6 +31,13 @@ const stroked=(path:string,width:number)=>{
   return (x:number,z:number)=>{ctx.lineWidth=width;return ctx.isPointInStroke(line,x,z)}
 }
 export const onDock=test(pier), onWater=test(shore), inYard=test(plan.edge)
+// Two low risers separate the brick walk from the dock (loop 7:49 and 8:10).
+export const dockY=-2.8,waterY=-7
+export const boards=(pier.match(/\d+ \d+/g)??[]).map(p=>p.split(' ').map(Number))
+export function elevation(x:number,z:number){
+  if(z>=265||!onDock(x,z))return 0
+  return dockY*Math.min(1,(265-z)/6)
+}
 const dockRim=stroked(pier,5)
 const house=test(plan.house),drive=test(plan.drive),pool=test(plan.patio),deck=test(plan.deck)
 const side=stroked(pavement,21), trail=stroked(habitat+' '+woodland,21)
@@ -45,7 +53,7 @@ export function allowed(x:number,z:number){
   if(onWater(x,z)&&dockRim(x,z))return false
   if(z>=296&&z<810&&x<480-z*.223)return false
   if(z>=252&&z<849&&x>864+z*.046)return false
-  if(x>702&&x<705&&z>242&&z<271)return false
+  if(x>699&&x<705&&z>197&&z<255)return false
   if(house(x,z)||pool(x,z)||deck(x,z)||hardscape.some(b=>inside(x,z,b,2)))return false
   if(x>761&&x<813&&z>60&&z<147)return false // covered boat slip
   if(trees.some(([a,b])=>Math.hypot(a-x,b-z)<6))return false
@@ -64,11 +72,35 @@ export function nearest(x:number,z:number,all:Item[]=items) {
   }
   return best
 }
+// Approach tall or one-sided features from the side seen on the walk.
+// Each entry sets a camera stop on the plan, separate from the observation.
+// The optional third number raises the sightline for a taller subject.
+const views:Record<string,number[]>={
+  heron:[734,984,4],bowl:[665,920],coontie:[702,973],camellia:[610,922],
+  'stone-post':[686,873],figure:[597,920],rock:[548,965],
+  metal:[341,1110],mesh:[349,1085,5],tomato:[271,1114,4],pepper:[337,1142],
+  towers:[348,1052,5],'tower-berries':[345,1054,5],canopy:[350,987,5],vine:[350,987,5],
+  'white-bed':[375,916],shoots:[375,885],hoop:[380,838,6],
+  service:[440,824,5],'side-units':[432,809,3],trays:[351,728],compost:[411,674,3],
+  dish:[418,571,1],'stone-animal':[417,588],equipment:[421,611,2],
+  palmetto:[426,486,3],tail:[477,383,4],seat:[494,283,3],
+  screen:[604,294,6],steps:[660,286,4],landing:[685,294],threshold:[714,297],
+  pier:[740,159],dock:[714,56,2],ladder:[695,62],boathouse:[744,106,6],
+  'blue-pot':[716,250,1],pads:[674,85],pump:[843,298,2],coil:[830,399],
+  pole:[829,469,5],hose:[820,492],ti:[848,318,2],racks:[815,585],
+  potting:[797,579,5],store:[816,581,6],banana:[850,609,9],
+  carambola:[828,720,5],arch:[807,823,8],rabbit:[802,901],berries:[858,925,2]
+}
 export function spawn(area:Zone,target?:Item){
   let [x,z]=area.start
   let [tx,tz]=area.look
   if(target){
     tx=target.x;tz=target.y
+    const view=views[target.id]
+    if(view){
+      const [x,z,lift=0]=view
+      return {x,z,lift,yaw:Math.atan2(tx-x,z-tz)}
+    }
     // Find a reachable viewing point, favoring the walking surface.
     let score=Infinity
     for(let r=14;r<=112;r+=4)for(let i=0;i<36;i++){
@@ -79,7 +111,8 @@ export function spawn(area:Zone,target?:Item){
       }
     }
   }
-  return {x,z,yaw:Math.atan2(tx-x,z-tz)}
+  const lift=area.id==='J'?4:area.id==='T'?3:0
+  return {x,z,lift:target?0:lift,yaw:Math.atan2(tx-x,z-tz)}
 }
 export function areaAt(x:number,z:number){
   return zone(locationAt(x,z))!

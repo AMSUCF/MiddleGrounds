@@ -1,13 +1,13 @@
 import * as T from 'three'
-import type {Item,Zone} from '../model'
-import {allowed,areaAt,nearest,spawn} from './grounds'
+import {findItem,type Item,type Zone} from '../model'
+import {allowed,areaAt,nearest,spawn,elevation} from './grounds'
 import {gardenParts} from './batch'
 import {terrain} from './terrain'
 import {structures} from './structures'
 import {vegetation} from './vegetation'
-import {chihuahua} from './dog'
+import {figment} from './dog'
 
-export type Input={turn:number,go:number,run:boolean,paused:boolean}
+export type Input={turn:number,go:number,run:boolean,paused:boolean,visit:{area:Zone,target?:Item}}
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
 
 function contactShadow(){
@@ -22,7 +22,7 @@ function contactShadow(){
   m.rotation.x=-Math.PI/2;m.position.y=.16
   return m
 }
-export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,area:Zone,target:Item|undefined,input:Input,
+export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   update:(a:Zone,near:Item|undefined)=>void, inspect:()=>void,failed:()=>void){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
   if(!gl){failed();return}
@@ -44,15 +44,19 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,area:Zone,ta
   scene.add(sky,sun,sun.target)
   let shadeX=Infinity,shadeZ=Infinity
   const camera=new T.PerspectiveCamera(57,1,.5,495)
-  const {root,animate}=chihuahua()
+  const {root,animate}=figment()
   const shadow=contactShadow()
   root.add(shadow);scene.add(root)
   const parts=gardenParts(scene,root.position)
-  const disposeTerrain=terrain(scene,parts)
+  const ground=terrain(scene,parts)
   structures(parts);vegetation(parts);parts.finish()
-  const startPoint=spawn(area,target)
-  let {x,z,yaw}=startPoint
-  let distance=27,pitch=.5,elapsed=0,direction=yaw
+  const focus:Record<string,string>={J:'heron',M:'pepper',T:'towers',H:'needles',L:'threshold',W:'posts',F:'store'}
+  const arrive=({area,target}:Input['visit'])=>({
+    ...spawn(area,target),area,featured:target??findItem(focus[area.id])
+  })
+  let visit=input.visit,startPoint=arrive(visit)
+  let {x,z,yaw,lift}=startPoint
+  let distance=lift?32:26,pitch=lift>5?.24:.41,elapsed=0,direction=yaw
   const keys=new Set<string>()
   const down=(a:string,b:string)=>+(keys.has(a)||keys.has(b))
   const events=new AbortController(),options={signal:events.signal}
@@ -99,6 +103,15 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,area:Zone,ta
     const dt=Math.max(0,Math.min((now-previous)*.001,.067))
     previous=now
     if(input.paused||document.hidden){clear();return}
+    // A jump changes Figment's position and opening angle. Keep the
+    // geometry, textures and renderer alive across all seven sections.
+    if(visit!==input.visit){
+      visit=input.visit
+      startPoint=arrive(visit)
+      x=startPoint.x;z=startPoint.z;yaw=direction=startPoint.yaw;lift=startPoint.lift
+      distance=lift?32:26;pitch=lift>5?.24:.41
+      info='';moved=false;shadeX=Infinity;clear()
+    }
     elapsed+=dt
     const go=clamp(input.go+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),-1,1)
     const turn=clamp(input.turn+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),-1,1)
@@ -112,8 +125,9 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,area:Zone,ta
       if(allowed(a,z))x=a
       if(allowed(x,b))z=b
     }
-    if(Math.hypot(shadeX-x,shadeZ-z)>85){
+    if(Math.hypot(shadeX-x,shadeZ-z)>48){
       shadeX=x;shadeZ=z
+      parts.showNearby(x,z)
       sun.position.set(x-72,221,z+86)
       sun.target.position.set(x,0,z)
       renderer.shadowMap.needsUpdate=true
@@ -123,20 +137,24 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,area:Zone,ta
       const delta=yaw-direction
       direction+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-17*dt))
     }
-    root.position.set(x,0,z);root.rotation.y=-direction
+    const y=elevation(x,z)
+    root.position.set(x,y,z);root.rotation.y=-direction
     const travel=Math.hypot(x-oldX,z-oldZ)
     animate(elapsed,dt?Math.sign(speed)*travel/dt:0,dt)
     const mobile=camera.aspect<.88
-    const range=mobile?distance*1.16:distance
+    const range=mobile?distance*1.23:distance
     const behind=range*Math.cos(pitch), ahead=mobile?4:9
-    camera.position.set(x-sin*behind,4+range*Math.sin(pitch),z+cos*behind)
-    camera.lookAt(x+sin*ahead,3.9,z-cos*ahead)
+    camera.position.set(x-sin*behind,y+4+range*Math.sin(pitch),z+cos*behind)
+    if(travel||turn)lift*=Math.exp(-dt*3.5)
+    camera.lookAt(x+sin*ahead,y+4.6+lift,z-cos*ahead)
+    ground.update(z)
     renderer.render(scene,camera)
     if(travel||!info){
       if(Math.hypot(x-startPoint.x,z-startPoint.z)>7)moved=true
+      const {area,featured}=startPoint
       const here=moved?areaAt(x,z):area
-      const best=!moved&&target?target:nearest(x,z)
-      const near=!moved&&target||Math.hypot(best.x-x,best.y-z)<56?best:undefined
+      const best=!moved&&featured?featured:nearest(x,z)
+      const near=(!moved&&featured)||Math.hypot(best.x-x,best.y-z)<56?best:undefined
       const key=here.id+'/'+near?.id
       if(info!==key){info=key;update(here,near)}
       radar.style.transform='translate('+(z-1400)*.56+'px,'+(100-x)*.56+'px)'
@@ -145,7 +163,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,area:Zone,ta
   }
   raf=requestAnimationFrame(render)
   return ()=>{
-    events.abort();cancelAnimationFrame(raf);observer.disconnect();disposeTerrain()
+    events.abort();cancelAnimationFrame(raf);observer.disconnect();ground.dispose()
     const resources=new Set<T.BufferGeometry|T.Material>()
     scene.traverse(obj=>{
       if(obj instanceof T.InstancedMesh)obj.dispose()

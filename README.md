@@ -1,15 +1,15 @@
 # Middle Grounds
 
-Middle Grounds is a public, read-only tour of a Florida native landscape. Visitors can compare the garden with its 2019 Hortus Oasis plan, browse photographs from the two December 2026 walks and explore in 3D as the tan Chihuahua seen in the recordings.
+Middle Grounds is a public, read-only tour of a Florida native landscape. Visitors can compare the garden with its 2019 Hortus Oasis plan, browse photographs from the two December 2026 walks and explore in 3D as Figment, the tan Chihuahua seen in the recordings.
 
 ## Visit
 
 - **Garden map** opens the seven areas. Select an area or zoom in for plant and structure pins. Use Layers to show either group or trace the two walks. The 2019 plan has its own planting schedule.
 - **Plant guide** contains 64 plant observations, including repeat sightings and plants awaiting identification. Garden features has 56 records. Each record includes a frame, a time in its original recording and links to the corresponding location.
-- **3D tour** uses WebGL 2. Walk and turn with the arrow keys, WASD or the paw control. Hold Shift or toggle Run. Drag to orbit the dog, scroll to zoom, and use E or the nearby card to inspect a record. The area menu jumps to any garden. The miniature map opens the full plan.
+- **3D tour** uses WebGL 2. Walk and turn with the arrow keys, WASD or the paw control. Hold Shift or toggle Run. Drag to orbit Figment, scroll to zoom, and use E or the nearby card to inspect a record. The area menu jumps to any garden. The miniature map opens the full plan.
 - **Watch the walk** plays a 52-second silent edit from the two original recordings.
 
-The land and building outlines follow the photographed plan. The footage supplies current features, path order and planting groups. Tree sizes, positions, elevations, routes and the dog's proportions are approximate. The model simplifies leaves and architecture. The stills provide the source detail.
+The land and building outlines follow the photographed plan. The footage supplies current features, path order and planting groups. Tree sizes, positions, elevations, routes and Figment’s proportions are approximate. The model simplifies leaves and architecture. The stills provide the source detail.
 
 See the [infrastructure register](cartography/infrastructure.md) for photographs and time references by area, and the [mapping notes](cartography/README.md) for provenance and editing instructions.
 

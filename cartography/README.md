@@ -34,9 +34,27 @@ The model uses the recorded sequence and positions relative to structures. A wal
 Coordinates use the upright source image. The origin is at upper left. X increases to the right and Y toward the street. The photographed scale is about 98 units per 20 feet. Folds and perspective limit its precision.
 
 - The landscape artwork uses `(1400 − y, x − 100)` in a 1525 by 900 frame. Portrait display uses `(x − 100, y + 125)`.
-- The tour uses `(x, height, y)` with the same drawing units. The dog moves on a level ground plane. The stairs, dock edge and water are modeled visually. The pool enclosure, house and deck are outside the walking route.
+- The tour uses `(x, height, y)` with the same drawing units. Figment follows the ground and descends two low risers to the dock. The pool enclosure, house and raised pool deck remain outside the walking route. The dock, steps and water levels are estimates.
 - The two JSON files supply all pin locations, starting views, walks, current path curves, bed footprints and front paving. [Grounds](../app/tour/grounds.ts) defines boundaries and collision tests. [Structures](../app/tour/structures.ts) and [vegetation](../app/tour/vegetation.ts) describe the main forms. Small leaves and stems within groups use a repeatable distribution.
 - Keep IDs stable. Set the source time, x, y, area, note, identification status and crop for each new observation. Crop is the normalized vertical center of the frame. A feature may reuse a photograph via its photo field. Use the same feature ID in both views.
+
+## Checking the 3D tour against the walks
+
+These are source times in the original recordings. Front refers to the 6:32 walk and Loop to the 20:06 circuit. The starts and individual camera stops are viewing positions for Figment. They are separate from plant and structure coordinates.
+
+| Area | Footage | Details used for the model |
+| --- | --- | --- |
+| Japanese Garden | Front 0:00–2:11, Loop 19:34–20:05 | Lawn edging and canes below the heron, coontie and blue-green clumps, brick wall, mixed pavers, gravel joints and worn square stones |
+| Meadow | Front 2:19–4:07 | Groundcover on the street side of the sidewalk, moss at the oak, grass plumes, ginger and rounded metal beds with mesh and irrigation |
+| Trellis Garden | Front 4:08–6:30, Loop 0:00–0:54 | Offset planting pockets, loose hose across paving, trailing canopy, shoots in the pale elbow, flared steel frame and red trays at the side entry |
+| Habitat Garden | Loop 0:54–4:42 | Nursery trays along the vinyl fence, open leaf bin, ferns, equipment, pale blue basin on a hoop base, silver fans and orange flower whorls |
+| Lakeside | Loop 4:43–10:14 | Lattice seat, screen, raised deck and cable rails, threshold and lower boards, bend and single handrail, lift cables, swim ladder and corner bench |
+| Woodland | Loop 10:15–15:18 | Bark and pine straw, low markers, flat hose beside the pots, pole guard, ti foliage, pump, metal fence and coils by the water |
+| Food Forest | Loop 15:15–19:31 | Nursery racks, stacked pots, boards and soil bags at the shed, banana bract, fruit along branches, bare vines on the arch, rabbit and blueberries |
+
+The plan constrains the house, water and walking area. The recordings show relative placement, foliage and visible surfaces. They do not supply a height survey, exact plant counts or a complete drainage diagram. The hose between glimpses is interpolated. Its purpose and endpoints are unconfirmed. Small plants, leaf litter and colors vary within repeatable groups.
+
+[Front structures](../app/tour/front.ts), [edible plants](../app/tour/edible.ts), [lakeside structures](../app/tour/lakeside.ts) and [dock and water](../app/tour/lake.ts) contain the section-specific details. The background across the lake, bark and turf are sampled from the walks. The nearby cards use the original frames listed in the observation records.
 
 ## Rebuilding
 

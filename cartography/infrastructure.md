@@ -72,11 +72,11 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 | [Brick landing](../public/field/landing.webp) | Loop | 7:27 | 712, 286 | Reddish paving, low brick edging and a pale threshold connect the garden to the dock. |
 | [Deck stairs](../public/field/steps.webp) | Loop | 7:39 | 663, 318 | A straight run of pale steps with side rails leads up from the groundcover to the deck. |
 | [Glazed planter](../public/field/blue-pot.webp) | Loop | 8:09 | 708, 231 | A pot with bands of blue and green glaze sits by the wooden rail underneath overhanging fronds. |
-| [Dock and bench](../public/field/dock.webp) | Loop | 8:46 | 690, 69 | A built-in slatted bench lines one edge. The opposite edge opens to the lake. |
+| [Dock and bench](../public/field/dock.webp) | Loop | 8:46 | 690, 69 | A built-in bench with two back rails wraps around the corner. The opposite edge opens to the lake. |
 | [Boardwalk](../public/field/back.webp) | Loop | 8:57 | 721, 198 | Pale boards and a timber handrail follow a bend over dark water. Floating leaves reach close to the deck. |
 | [Swim ladder](../public/field/ladder.webp) | Loop | 9:04 | 684, 43 | Two silver rails curve over the open water edge of the dock. |
-| [Covered slip](../public/field/boathouse.webp) | Loop | 9:10 | 780, 109 | A roof on dark posts shelters a narrow platform and open water beside the dock. Its footprint follows the drawing. |
-| [Steps onto the boardwalk](../public/field/threshold.webp) | Loop | 10:02 | 714, 270 | A pale threshold and short steps descend from the brick edging to the planks. The model keeps the dog’s walking surface level. |
+| [Covered slip](../public/field/boathouse.webp) | Loop | 9:10 | 780, 109 | Cross braces support the roof above the slip. Cables suspend a pair of long rails over open water beside the dock. |
+| [Steps onto the boardwalk](../public/field/threshold.webp) | Loop | 10:02 | 714, 270 | A pale threshold and short steps descend from the brick edging to the planks. |
 
 ## Woodland
 

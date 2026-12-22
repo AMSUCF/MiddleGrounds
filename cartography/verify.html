@@ -5,7 +5,7 @@
 <h1>Tour route checks</h1>
 <pre>Checking garden paths…</pre>
 <script type="module">
-import {allowed, spawn, areaAt} from '../app/tour/grounds.ts'
+import {allowed, spawn, areaAt, elevation, dockY, waterY} from '../app/tour/grounds.ts'
 import {items, tourOrder, zone, front, loop} from '../app/model.ts'
 
 const messages=[]
@@ -23,12 +23,21 @@ for(let i=0;i<queue.length;i++){
   queue.push(cell-1,cell+1,cell-width,cell+width)
 }
 function check(area,item){
-  const {x,z}=spawn(area,item)
+  const {x,z,yaw,lift}=spawn(area,item)
   const name=item?.name??area.name
+  if(![x,z,yaw,lift,elevation(x,z)].every(Number.isFinite))messages.push(name+' has an invalid camera position.')
   if(!allowed(x,z))messages.push(name+' starts inside an obstacle.')
   if(![0,1,-1,width,-width].some(offset=>visited[idx(x,z)+offset]===2))messages.push(name+' is isolated.')
   if(!item&&areaAt(x,z).id!==area.id)messages.push(name+' opens in '+areaAt(x,z).name)
   if(item&&Math.hypot(x-item.x,z-item.y)>112)messages.push(name+' is beyond the viewing radius.')
+}
+// The two risers should descend continuously from the landing to the
+// dock. Walking beside the boardwalk must leave Figment at ground level.
+if(elevation(715,273)!==0||elevation(715,211)!==dockY||elevation(697,250)!==0||waterY>=dockY)
+  messages.push('Boardwalk and bank elevations are inconsistent.')
+for(let z=273;z>211;z--){
+  const fall=elevation(715,z)-elevation(715,z-1)
+  if(fall<0||fall>.6)messages.push('Unexpected step height at '+z)
 }
 for(const area of tourOrder)check(area)
 for(const item of items)check(zone(item.zone),item)

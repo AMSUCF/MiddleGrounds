@@ -24,7 +24,7 @@ function Header({page}:{page:string}) {
 
 const slides=[
   ['back','L','The wooden boardwalk over the lily pads'],
-  ['walk','H','A tan Chihuahua in a green harness following the mulched path'],
+  ['walk','H','Figment, a tan Chihuahua in a green harness, following the mulched path'],
   ['heron','J','The metal heron between flowers and the front border'],
   ['beds','M','Copper-colored raised beds below Spanish moss'],
   ['carambola','F','Star fruit ripening beside the house'],
@@ -49,7 +49,7 @@ function Home({film}:{film:()=>void}){
         <div className="intro">
           <span className="eyebrow"><Sprout/> A Florida native landscape</span>
           <h1>Middle<br/>Grounds</h1>
-          <p>Explore a lakeside garden through the eyes of a Chihuahua, from the front steps to the water’s edge.</p>
+          <p>Follow Figment, a little tan Chihuahua, from the front steps to the water’s edge.</p>
           <div className="actions">
             <a className="btn sun" href="#tour"><PawPrint/>Start 3D tour<ArrowRight/></a>
             <button className="watch" onClick={film}><span><Play fill="currentColor"/></span>Watch the walk</button>
@@ -87,14 +87,14 @@ function Home({film}:{film:()=>void}){
 function About({film}:{film:()=>void}){
   return <article className="wrap about">
     <div><span className="eyebrow">About the garden</span><h1>Middle Grounds</h1>
-      <p>Middle Grounds is a lakeside garden in Florida. Native plants grow alongside ornamentals, kitchen herbs and fruit trees. A small tan Chihuahua in a green harness knows the paths well.</p>
+      <p>Middle Grounds is a lakeside garden in Florida. Native plants grow alongside ornamentals, kitchen herbs and fruit trees. Figment, the tan Chihuahua in the green harness, knows these paths well.</p>
       <p>Two walks on December 22, 2026 take us from the street to the dock and back. The photographs and silent film come directly from those walks.</p>
       <button className="inline-link" onClick={film}><CirclePlay/>Watch the walk · 52 seconds</button>
       <h2>Reading the garden</h2>
       <p>The <a href="#map">garden map</a> and <a href="#tour">3D tour</a> use the 2019 Hortus Oasis drawing for scale and the garden sketch for the seven areas. Videos inform the paths, structures, planting groups and wildlife features. Locations, heights and distances are approximate.</p>
       <p>The <a href="#plants">plant guide</a> distinguishes identifications, likely matches and open questions. The 2019 list preserves proposed names and quantities separately. A native species label describes the species, without establishing a cultivar’s origin.</p>
     </div>
-    <figure><img src={photo('dock-dog')} alt="The Chihuahua standing beside the dock bench"/><figcaption>On the dock · Garden loop, 9:22</figcaption></figure>
+    <figure><img src={photo('dock-dog')} alt="Figment standing beside the dock bench"/><figcaption>Figment on the dock · Garden loop, 9:22</figcaption></figure>
   </article>
 }
 export default function Garden(){
@@ -103,11 +103,11 @@ export default function Garden(){
   const page=raw==='tour'||sections.some(([id])=>id===raw)?raw:'home'
   const [film,setFilm]=useState(false)
   useEffect(()=>{
-    document.title=(page==='home'?'':page==='tour'?'3D tour · ':sections.find(([id])=>id===page)![1]+' · ')+'Middle Grounds'
+    document.title=(page==='home'?'':page==='tour'?'3D tour with Figment · ':sections.find(([id])=>id===page)![1]+' · ')+'Middle Grounds'
     window.scrollTo(0,0)
   },[page])
   if(page==='tour')return <Suspense fallback={<div className="loader">Opening the garden…</div>}>
-    <Tour key={hash} area={zone(section)??tourOrder[0]} target={pin}/>
+    <Tour area={zone(section)??tourOrder[0]} target={pin}/>
   </Suspense>
   return <><Header page={page} key={page}/><main>
     {page==='map'?<Atlas section={section} pin={pin}/>:
