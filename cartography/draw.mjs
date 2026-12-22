@@ -2,9 +2,10 @@ import {mkdirSync,copyFileSync} from 'node:fs'
 import sharp from 'sharp'
 import {writeFileSync,readFileSync} from 'node:fs'
 import * as site from './plot.mjs'
+import { paintWalk } from './front.mjs'
 const {edge,deck,house,drive,pool,patio,trail,walk,zones,places,groups}=site
 const refs=Object.fromEntries(('APA aesculus-pavia|CAM callicarpa-americana|CAF canna-flaccida|CAE crinum-americanum|FS forestiera-segregata|HPA hamelia-patens|HCC hibiscus-coccineus|IV ilex-vomitoria|IVP ilex-vomitoria|IVS ilex-vomitoria|IPA illicium-parviflorum|IHG itea-virginica|MCA muhlenbergia-capillaris|MYFR myrcianthes-fragrans|PNO phyla-nodiflora|RAU rhododendron-austrinum|RC rhododendron-canescens|SREC serenoa-repens|SBA spartina-bakeri|TD taxodium-distichum|TK thelypteris-kunthii|TDA tripsacum-dactyloides|VOBO viburnum-obovatum|ZP zamia-integrifolia|BTB bignonia-capreolata').split('|').map(r=>r.split(' ')))
-const plants=readFileSync('cartography/legend.txt','utf8').trim().split('\n').map(line=>{
+const plants=readFileSync('cartography/legend.txt','utf8').trim().split(/\r?\n/).map(line=>{
 const [code,q,name,latin,spec]=line.split('|')
 return {code,name,latin,spec,quantity:Number(q)||null,unclear:q==='?',optional:q==='v',profile:refs[code]?'https://www.fnps.org/plant/'+refs[code]:null}})
 for(const g of groups)if(!plants.some(p=>p.code===g.code)||g.points.some(pt=>!pt.every(Number.isFinite)))throw Error(g.id)
@@ -85,7 +86,7 @@ for(let i=0;i<1500;i++){let x=305+rnd(710),y=-100+rnd(370);line('M'+pt(x,y)+'q'+
 for(let i=0;i<180;i++)path(blob(350+rnd(660),rnd(260),9+rnd(39),.5),pick(['#f9fff9','#37978a']),'none',0,.09)
 end()
 line(shore,'#698976',9,.34);line(shore,light,3,.84)
-const dock='M702 331L702 201L727 200L728 98L655 89L660 39L811 59L809 153L761 151L762 170L741 190L741 260L722 260L722 331Z'
+const dock=JSON.parse(readFileSync('app/garden-loop.json')).paths.pier
 start(-4,4,0,.34);path(dock,'#374837');end()
 path(dock,wood,ink,1.4)
 for(let [x,y] of [[660,42],[658,88],[730,98],[810,61],[807,149],[763,57],[761,152],[731,169],[705,206],[714,254]]){round(x,y,3,'#6d5837',ink);round(x+1,y-1,2,'#ebc996')}
@@ -93,8 +94,7 @@ path("M758 52L815 58L811 161L754 153Z",'#a39d86',ink,1.7)
 path("M758 52L815 58L786 85L783 126L754 153Z",'#d1c2a1',ink)
 line("M758 52L786 85L815 58M783 126L811 161",ink,1)
 path(deck,wood,ink,1.6)
-rect(660,353,24,35,wood,ink)
-for(let i=0;i<4;i++)line('M'+pt(659,354+i*9)+'h26',ink,1.2)
+
 path(patio,paving,ink,1.6)
 line('M511 497L511 453L578 387L760 390L759 548','#5d624e',3)
 path(pool,surface,ink,10);line(pool,'#f7efd6',7);line(pool,'#3c8887',1)
@@ -104,9 +104,6 @@ line('M562 454Q601 481 566 511M568 447Q612 487 574 518M576 445Q617 478 580 523',
 end()
 round(700,518,21,'#f2e5c7',ink,1.3);round(700,518,17,surface,'#2e7975',2)
 round(700,518,12,'none','#fdf5df',1.1)
-for(let i=0;i<2;i++){rect(690+i*22,405,14,31,'#715f45',ink,1,2);rect(691+i*22,406,12,28,'#f8f4dd',ink,.4,1);for(let j=0;j<4;j++)rect(691+i*22,408+j*7,12,2,'#75998b')}
-round(536,528,12,'#fff9e3',ink)
-for(let i=0;i<8;i++)line('M536 528l'+pt(12*cos(i*A/8),12*sin(i*A/8)),'#a8986c',.55)
 function roof(d,inner,hip,shade){
 start(-6,8,0,.32);path(d,'#314431','#354129',5);end()
 path(d,'#e9dfcf',ink,3)
@@ -137,6 +134,7 @@ mkdirSync('outputs/v2',{recursive:true})
 const W=900*SCALE,H=1525*SCALE
 const noise=[2,6,18,55,170].map(k=>{let nx=Math.ceil(W/k)+2,ny=Math.ceil(H/k)+2,arr=Float32Array.from({length:nx*ny},()=>vary(1));return (x,y)=>{x/=k;y/=k;let i=~~x+nx*~~y,s=x%1,t=y%1;return (arr[i]*(1-s)+arr[i+1]*s)*(1-t)+(arr[i+nx]*(1-s)+arr[i+nx+1]*s)*t}})
 async function paint(name,ground=false){
+if(process.argv.includes('--current') && name!=='front'){svg='';return}
 let xml='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="100 -125 900 1525" stroke-linejoin="round" stroke-linecap="round"><defs>'+defs+'</defs>'+svg+'</svg>'
 console.log('Painting',name,Math.round(xml.length/1000),'KB')
 svg=''
@@ -264,8 +262,12 @@ bush(x,y,r,greens[col])}
 for(let [x,y,r] of [[815,393,13],[836,470,17],[818,530,10],[874,809,12],[385,689,10],[459,494,12],[526,422,10],[624,952,11],[802,286,12],[831,351,11]])palm(x,y,r,greens[1])
 for(let i=0;i<45;i++){let x=306+rnd(150),y=1050+rnd(98);if(y+(x-308)*.5<1185&&x<406) grass(x,y,10,greens[2],i%3==0?pink:null)}
 await paint('canopy')
-await sharp('outputs/v2/ground.webp').composite([{input:'outputs/v2/canopy.webp'}]).png().toFile('outputs/v2/plan.png')
+paintWalk({path,rect,line,round,clip,end,pt,blob,bush,palm,grass,flower,lawn,dissolve,paving,ink,greens,pink,rnd,pick})
+await paint('front')
+copyFileSync('outputs/v2/front.webp','public/current.webp')
+if(process.argv.includes('--current'))process.exit()
+await sharp('outputs/v2/ground.webp').composite([{input:'outputs/v2/front.webp'}]).png().toFile('outputs/v2/plan.png')
 
 copyFileSync('outputs/v2/ground.webp','public/base.webp')
-copyFileSync('outputs/v2/canopy.webp','public/plantings.webp')
-await sharp('outputs/v2/plan.png').resize(1500).webp({quality:85}).toFile('public/atlas-preview.webp')
+
+await sharp('outputs/v2/plan.png').resize(1500).webp({quality:85}).toFile('outputs/v2/atlas-preview.webp')

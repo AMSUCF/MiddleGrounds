@@ -46,3 +46,7 @@ yarn-error.log*
 
 /public/ground.webp
 /public/canopy.webp
+
+# Local garden walkthroughs contain private audio and street details.
+/*.mp4
+/*.MOV

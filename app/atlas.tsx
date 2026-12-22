@@ -1,156 +1,222 @@
-'use client'
-import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent as PE} from 'react'
-import {Layers,Map as MapIcon,Scan,Plus,Minus,Maximize2,Minimize2,Camera,LocateFixed,MapPin,ScrollText,Check,Eye,ChevronDown} from 'lucide-react'
-import {zones,places,groups,findPlant,findZone,related,mean,asPoint,type Entry,type Focus,type Point} from './model'
-type Props={sheet:boolean;focus:Focus|null; entries:Entry[];choose:(f:Focus|null)=>void;expand:boolean;toggle:()=>void;placing?:Point|null;place:(p:Point)=>void;done:()=>void;reset:number}
-const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
-const chart=(p:Point)=>({x:1400-p.y,y:p.x-100})
-const allPoints=groups.flatMap(g=>g.points.map(([x,y])=>({x,y,g})))
-const oriented=(p:Point,m:boolean)=>m?{x:p.x-100,y:p.y+125}:chart(p)
-const unit=(x:number,y:number,m:boolean)=>m?{x:x+100,y:y-125}:{x:y+100,y:1400-x}
-const defaultCenter={x:555,y:655}
-const fromPoint=(p:Point,b:number)=>[p.x-b,p.y-b,p.x+b,p.y+b]
-const inPath=(d:string,p:Point,line=false)=>{
-const context=document.createElement('canvas').getContext('2d')!
-context.lineWidth=18
-return line?context.isPointInStroke(new Path2D(d),p.x,p.y):context.isPointInPath(new Path2D(d),p.x,p.y)}
-function getBounds(f:Focus|null,entries:Entry[]){
-if(!f)return null
-if(f.type==='zone')return findZone(f.id)?.bounds
-if(f.type==='plant'){
-let pts=related(f.id).filter(g=>!f.group||g.id===f.group).flatMap(g=>g.points)
-if(!pts.length)return
-const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return [Math.min(...xs)-72,Math.min(...ys)-72,Math.max(...xs)+72,Math.max(...ys)+72]}
-if(f.type==='place'){
-const p=places.find(p=>p.id===f.id);if(p)return fromPoint(p,['home','drive','butterfly'].includes(p.id)?205:105)}
-if(f.type==='entry'){const r=entries.find(e=>e.id===f.id);if(r)return fromPoint(r,95)}
+import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent as PE} from 'react'
+import {ArrowLeft, ArrowUpRight, ChevronRight, Flower2, Landmark, Layers, Leaf, Maximize2, Minimize2, Minus, PawPrint, Plus, Scan, Search} from 'lucide-react'
+import {Detail} from './guide'
+import {areaName,areas,covers,features,findItem,findPlant,front,groups,imageFor,isPlant,items,loop,mapPath,matches,photo,plan,planPath,plants,records,related,stamp,statusName,tourPath,zone,type Item,type Point} from './model'
+import './map.css'
+
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(n,b))
+const fitAll={x:552,y:655,k:1}
+// Group overlapping targets in screen space. The individual links keep
+// their source coordinates and remain available in the area list.
+function pinGroups(pins:Item[],scale:number){
+  const groups:Item[][]=[]
+  for(const pin of pins){
+    const near=groups.find(([a])=>Math.hypot(a.x-pin.x,a.y-pin.y)*scale<28)
+    if(near)near.push(pin)
+    else groups.push([pin])
+  }
+  return groups
 }
-export function Atlas({sheet,focus,entries,choose,expand,toggle,placing,place,done,reset}:Props){
-const host=useRef<HTMLDivElement>(null)
-const [size,setSize]=useState({w:0,h:0})
-const [loaded,setLoaded]=useState(0)
-const [view,setView]=useState({p:defaultCenter,k:1})
-const [original,setOriginal]=useState(false),[layers,setLayers]=useState(false),[labels,setLabels]=useState(true),[trees,setTrees]=useState(true),[borders,setBorders]=useState(false),[marks,setMarks]=useState(true),[codes,setCodes]=useState(false)
-const [hover,setHover]=useState<{p:Point,label:string}|null>(null)
-const pointers=useRef(new Map<number,Point>()),hasMoved=useRef(false),last=useRef({x:0,y:0}),pinch=useRef(0)
-const {w,h}=size,m=w<h*.92, tiny=w<600
-const topPad=m?58:52,bottomPad=m?58:30
-const useSheet=sheet&&tiny&&h>450&&!placing
-const visibleH=h*(useSheet?.56:1)
-const frame={x:w/2,y:(visibleH+topPad-bottomPad)/2}
-const base=Math.max(.01,Math.min((w-(m?24:32))/(m?820:1305),(h-topPad-bottomPad)/(m?1315:790)))
-const z=base*view.k,ctr=oriented(view.p,m)
-function screen(p:Point){let a=oriented(p,m);return {x:frame.x+(a.x-ctr.x)*z,y:frame.y+(a.y-ctr.y)*z}}
-function local(p:Point){return unit(ctr.x+(p.x-frame.x)/z,ctr.y+(p.y-frame.y)/z,m)}
-function move(x:number,y:number,k:number){const a=unit(x,y,m);setView({p:{x:clamp(a.x,112,975),y:clamp(a.y,-105,1355)},k})}
-function zoom(by:number,p=frame,prev=p){
-const k=clamp(view.k*by,.7,9)
-move(ctr.x+(prev.x-frame.x)/z-(p.x-frame.x)/(k*base),ctr.y+(prev.y-frame.y)/z-(p.y-frame.y)/(k*base),k)
-setHover(null)}
-const fit=()=>{setView({p:defaultCenter,k:1});setHover(null)}
-useLayoutEffect(()=>{
-const el=host.current!
-el.querySelectorAll<HTMLImageElement>("img.base").forEach((img,i)=>{if(img.complete&&img.naturalWidth)setLoaded(n=>n|(1<<i))})
-const obs=new ResizeObserver(()=>{setSize({w:el.clientWidth,h:el.clientHeight})})
-obs.observe(el);return ()=>obs.disconnect()},[])
-useEffect(()=>{
-if(!w)return
-const b=getBounds(focus,entries)
-if(!b){fit();return}
-const a=b[2]-b[0],d=b[3]-b[1]
-const k=clamp(Math.min((w-54)/(m?a:d),(visibleH-(useSheet?88:155))/(m?d:a))/base,1,5.5)
-setView({k,p:{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2}});setHover(null)
-},[focus,reset,m,!!w,!!placing,useSheet])
-useEffect(()=>{
-const el=host.current!
-function wheel(e:WheelEvent){if((e.target as Element).closest('button,.fly'))return
-e.preventDefault();const r=el.getBoundingClientRect();zoom(Math.exp(-clamp(e.deltaY,-140,140)*.0028),{x:e.clientX-r.left,y:e.clientY-r.top})}
-el.addEventListener('wheel',wheel,{passive:false});return ()=>el.removeEventListener('wheel',wheel)})
-function hit(s:Point,click=false){
-const p=local(s), dist=(a:Point)=>Math.hypot(p.x-a.x,p.y-a.y)
-const near=places.filter(a=>!['home','pool','drive'].includes(a.id)).find(a=>dist(a)<Math.max(9,Math.min(16,10/z))||(a.path&&inPath(a.path,p,['butterfly','stones'].includes(a.id))))
-if(near)return {focus:{type:'place',id:near.id} as Focus,label:near.name}
-let best=Infinity,bestPoint
-if(trees||original)for(let a of allPoints){
-const d=dist(a), score=d/(a.g.r+10)
-if(d<Math.max(a.g.r,Math.min(15,9/z))&&score<best){bestPoint=a;best=score}}
-if(bestPoint){const g=bestPoint.g;return {focus:{type:'plant',id:g.code,group:g.id,anchor:{x:bestPoint.x,y:bestPoint.y}} as Focus,label:findPlant(g.code).name+' · '+g.code}}
-const hard=places.find(a=>['home','pool','drive'].includes(a.id)&&inPath(a.path,p))
-if(hard)return {focus:{type:'place',id:hard.id} as Focus,label:hard.name}
-if(click){let a=zones.find(zone=>inPath(zone.path,p))
-if(a)return {focus:{type:'zone',id:a.id} as Focus,label:a.name}}
+function safeCode(code:string){
+  try{return decodeURIComponent(code)}catch{return ''}
 }
-function eventPoint(e:PE){const r=host.current!.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
-function down(e:PE<HTMLDivElement>){
-if(e.button!==0)return
-setLayers(false);setHover(null)
-e.currentTarget.setPointerCapture(e.pointerId)
-const s=eventPoint(e);pointers.current.set(e.pointerId,s)
-hasMoved.current=pointers.current.size>1;last.current=s
-if(pointers.current.size===2){const [a,b]=[...pointers.current.values()];pinch.current=Math.hypot(a.x-b.x,a.y-b.y);last.current={x:(a.x+b.x)/2,y:(a.y+b.y)/2}}}
-function drag(e:PE){
-const p=eventPoint(e),pts=pointers.current
-if(!pts.has(e.pointerId)){if(e.pointerType==='mouse'&&!placing&&!layers){
-const a=hit(p);setHover(a?{p,label:a.label}:null)}return}
-pts.set(e.pointerId,p)
-if(pts.size>1){const [a,b]=[...pts.values()],delta=Math.hypot(a.x-b.x,a.y-b.y),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
-if(pinch.current>0)zoom(delta/pinch.current,mid,last.current);last.current=mid;pinch.current=delta;return}
-const dx=p.x-last.current.x,dy=p.y-last.current.y
-if(!hasMoved.current&&Math.hypot(dx,dy)<4)return
-hasMoved.current=true;move(ctr.x-dx/z,ctr.y-dy/z,view.k);last.current=p}
-function up(e:PE,cancel=false){
-if(!pointers.current.delete(e.pointerId))return
-if(pointers.current.size){last.current=[...pointers.current.values()][0];return}
-if(hasMoved.current||cancel)return
-const p=eventPoint(e)
-if(placing){const a=local(p);place({x:clamp(+a.x.toFixed(1),100,1000),y:clamp(+a.y.toFixed(1),-125,1400)});return}
-const result=hit(p,true);if(result)choose(result.focus);else if(focus)choose(null)}
-const pos=(p:Point)=>{let a=screen(p);return {left:a.x,top:a.y}}
-const pinRows=entries.filter((e,i)=>!e.track||e.id===focus?.id||entries.findIndex(r=>r.track===e.track)===i).filter(e=>marks||focus?.id===e.id)
-const drawnLabels:Point[]=[]
-function labelLocation(s:Point,compact:boolean){
-const limit=compact?18:59
-const x=clamp(s.x,limit,w-limit)
-for(const [dx,dy] of [[0,0],[0,-41],[0,41],[0,-79],[0,79],[-85,0],[85,0]]){
-const p={x:clamp(x+dx,limit,w-limit),y:s.y+dy}
-const intersects=(q:Point,span:number)=>Math.abs(q.x-p.x)<span&&Math.abs(q.y-p.y)<37
-if(p.y<24||p.y>visibleH-20||drawnLabels.some(b=>intersects(b,compact?38:119))||pinRows.some(e=>intersects(screen(e),compact?36:75)))continue
-drawnLabels.push(p);return p
+function PinList({list}:{list:Item[]}){
+  return list.map(item=><a className="pin-row" key={item.id} href={mapPath(item.zone,item.id)}>
+    <img src={imageFor(item)} loading="lazy" alt=""/>
+    <span>{item.name}<small>{isPlant(item)?statusName[item.status]:item.walk} · {stamp(item.time)}</small></span>
+    <ChevronRight/>
+  </a>)
 }
-return {x,y:s.y}}
-const loc=focus?.type==='place'?places.find(p=>p.id===focus.id):null
-const scale=[100,50,40,20,10,5,2,1].find(v=>v*z*4.9<=(tiny?87:113))||1
-const world='translate('+ (frame.x-ctr.x*z)+'px,'+(frame.y-ctr.y*z)+'px) scale('+z+')'+(m?' translateY(1525px) rotate(-90deg)':'')
-const active=focus?.type==='zone'?focus.id:''
-return <section className={'atlas'+(placing?' placing':'')+(useSheet?' raised':'')} ref={host} aria-label="Interactive garden plan">
-<div className="surface" aria-label="Drag to pan, scroll or pinch to zoom. Select a planting or structure for details." tabIndex={0} style={{cursor:placing?'crosshair':hover?'pointer':undefined}}
- onPointerDown={down} onPointerMove={drag} onPointerUp={e=>up(e)} onPointerCancel={e=>up(e,true)} onPointerLeave={()=>setHover(null)}
- onKeyDown={e=>{if(e.key==='+')zoom(1.4);else if(e.key==='-')zoom(.7);else if(e.key==='Home')fit();else if(e.key.startsWith('Arrow')){e.preventDefault();move(ctr.x+(e.key==='ArrowLeft'?-60:e.key==='ArrowRight'?60:0)/z,ctr.y+(e.key==='ArrowUp'?-60:e.key==='ArrowDown'?60:0)/z,view.k)}}}>
-{(!w||(!original&&trees&&loaded!==3))&&<img className="fallback" alt="" src="/atlas-preview.webp" fetchPriority="high"/>}
-<div className="world" style={{transform:world,visibility:w&&(original||!trees||loaded===3)?'visible':'hidden'}}>
-{original?<img src="/drawing.webp" alt="2019 landscape drawing" className="tracing" draggable="false"/>:<><img className="base" alt="Illustrated lakeside Florida garden" src="/base.webp" onLoad={()=>setLoaded(n=>n|1)} draggable="false"/>{trees&&<img className="base" alt="" src="/plantings.webp" onLoad={()=>setLoaded(n=>n|2)} draggable="false"/>}</>}
-<svg className="base" viewBox="0 0 1525 900">
-<g transform="translate(1400 -100) rotate(90)">
-{zones.map(a=>(borders||a.id===active)&&<path key={a.id} d={a.path} fill={a.color} fillOpacity={.13} stroke={a.color} strokeWidth={2.3/z} strokeDasharray={a.id===active?'':9/z+' '+4/z}/>)}
-{loc&&loc.path&&<path d={loc.path} fill="none" stroke="#fffbe5" strokeWidth={3/z} strokeDasharray={8/z+' '+4/z}/>}
-{focus?.type==='plant'&&related(focus.id).map(g=>g.points.map(([x,y],i)=><g key={g.id+i} opacity={!focus.group||focus.group===g.id?1:.55}><circle cx={x} cy={y} r={Math.max(g.r,6/z)} stroke="#183b30" strokeWidth={4.5/z} fill="none"/><circle cx={x} cy={y} r={Math.max(g.r,6/z)} stroke="#fff9cc" strokeWidth={2.5/z} fill="none"/></g>))}
-</g></svg></div></div>
-{w>0&&!placing&&labels&&!codes&&focus?.type!=='plant'&&focus?.type!=='entry'&&zones.map(a=>{
-const s=screen(asPoint(a.at)),compact=(m?w<340||base<.35:w<810)&&view.k<1.3
-if(s.x<0||s.x>w||s.y<0||s.y>visibleH)return null
-const where=labelLocation(s,compact)
-return <button key={a.id} className={'zonepin '+(active===a.id?'chosen ':'')+(compact?'compact':'')} style={{left:where.x,top:where.y}} onClick={()=>choose({type:'zone',id:a.id})} title={a.name} aria-label={a.name}><b style={{backgroundColor:a.color}}>{a.id}</b>{!compact&&a.name}</button>})}
-{w>0&&!placing&&codes&&groups.map(g=><button key={g.id} className="codepin" style={pos(asPoint(g.points[0]))} onClick={()=>choose({type:'plant',id:g.code,group:g.id})} title={findPlant(g.code).name}>{g.code}</button>)}
-{loc&&!placing&&<span className="target" style={pos(loc)}><MapPin/></span>}
-{!placing&&pinRows.slice().reverse().map(e=>(marks||focus?.id===e.id)&&<button key={e.id} title={e.title} style={pos(e)} className={'photoPin '+(focus?.id===e.id?'current':'')} onClick={()=>choose({type:'entry',id:e.id})}>{e.photo?<Camera/>:<MapPin/>}</button>)}
-{hover&&!placing&&<span className="tooltip" style={{left:clamp(hover.p.x,120,w-120),top:Math.max(40,hover.p.y-20)}}>{hover.label}</span>}
-{placing&&<span className="target placingPin" style={pos(placing)}><MapPin/></span>}
-{placing?<div className="pinnotice"><span>Tap the map to move the pin</span><button className="primary" onClick={done}><Check/>Use location</button></div>:<>
-<div className="switch float"><button className={!original?'on':''} onClick={()=>setOriginal(false)}><MapIcon/>Illustration</button><button className={original?'on':''} onClick={()=>setOriginal(true)}><ScrollText/>Original plan</button></div>
-<div className="tools"><button className="float layerToggle" onClick={()=>{setLayers(!layers);setHover(null)}} aria-expanded={layers} aria-label="Layers"><Layers/><span>Layers</span><ChevronDown size={14}/></button><button className="float square" aria-label={expand?'Exit full map':'Expand map'} title={expand?'Exit full map':'Expand map'} onClick={toggle}>{expand?<Minimize2/>:<Maximize2/>}</button></div>
-{layers&&<div className="fly float"><h3>Map layers</h3>{[
- ['Zone labels',labels,setLabels],['Zone boundaries',borders,setBorders],['Plantings',trees,setTrees],['Plant codes',codes,setCodes],['Journal pins',marks,setMarks]
- ].map(([label,on,fn])=><button key={String(label)} role="switch" aria-checked={!!on} disabled={original&&label==='Plantings'} onClick={()=>{(fn as (a:boolean)=>void)(!on);if(label==='Plant codes'&&!on&&view.k<2)zoom(2.5)}}>{String(label)}<i className={on?'toggled':''}/></button>)}<small>Plant codes follow the 2019 drawing.</small></div>}</>}
-<div className="zooms"><div className="float"><button className="square" aria-label="Zoom in" onClick={()=>zoom(1.4)}><Plus/></button><button className="square" aria-label="Zoom out" onClick={()=>zoom(1/1.4)}><Minus/></button></div><button className="float square" title="Fit whole garden" aria-label="Fit whole garden" onClick={()=>{fit();if(!placing)choose(null)}}><Scan/></button></div>
-<div className="scale"><div style={{width:scale*4.9*z}}><span/></div>≈ {scale} ft</div>
-</section>}
+
+function Sidebar({section,pin}:{section:string,pin:string}){
+  const [q,search]=useState('')
+  const archive=section==='plan'
+  const area=zone(section)
+  const record=archive?undefined:findItem(pin)
+  const entry=archive?findPlant(safeCode(pin)):undefined
+  const active=areas.filter(a=>matches(q,a.name))
+  const field=records.filter(p=>matches(q,p.name,p.latin,p.plan))
+  const built=features.filter(p=>matches(q,p.name))
+  if(record)return <><a className="inline-link back" href={mapPath(record.zone)}><ArrowLeft/>{areaName(record.zone)}</a>
+    <Detail item={record} context="map"/></>
+  if(entry)return <div className="side-content">
+    <a className="inline-link back" href="#map/plan"><ArrowLeft/>2019 plan</a>
+    <span className="eyebrow">{entry.code} · {entry.optional?'Optional vine':'Proposed planting'}</span>
+    <h2>{entry.name}</h2><i>{entry.latin}</i>
+    <p>Planned quantity · {entry.quantity??(entry.unclear?'Unclear':'Unspecified')}</p>
+    <p>{entry.spec}</p>
+    {entry.profile&&<a className="inline-link" target="_blank" rel="noreferrer" href={entry.profile}>Species profile <ArrowUpRight/></a>}
+    <h3>On the drawing</h3>
+    {related(entry.code).length?[...new Set(related(entry.code).map(g=>g.zone))].map(id=>id==='P'?<p key={id}>{areaName(id)}</p>:<a className="pin-row" key={id} href={mapPath(id)}>{areaName(id)} <ChevronRight/></a>):<p>No position was marked for this entry.</p>}
+  </div>
+  if(area)return <div className="side-content">
+    <a className="inline-link back" href="#map"><ArrowLeft/>All areas</a>
+    <img className="area-cover" src={photo(covers[area.id])} alt=""/>
+    <h2>{area.name}</h2><p>{area.text}</p><a className="btn" href={tourPath(area.id)}><PawPrint/>Visit in 3D</a>
+    <h3>Plants</h3><PinList list={records.filter(p=>p.zone===area.id)}/>
+    <h3>Garden features</h3><PinList list={features.filter(p=>p.zone===area.id)}/>
+  </div>
+  const legend=plants.filter(p=>matches(q,p.name,p.latin,p.code))
+  return <div className="side-content">
+    <h2>{archive?'2019 plan':'Garden map'}</h2>
+    <p>{archive?'The original drawing and planting schedule. Locations and quantities are design estimates.':'Choose an area to see the plants and garden features recorded on the two walks.'}</p>
+    <label className="search"><Search/><input aria-label="Search map" type="search" value={q} onChange={e=>search(e.target.value)} placeholder={archive?'Plant name or code':'Area, plant or feature'}/></label>
+    {archive?legend.map(p=><a key={p.code} className="pin-row" href={planPath(p.code)}><b>{p.code}</b>{p.name}<ChevronRight/></a>):
+      <>
+        {active.map(a=><a className="pin-row" key={a.id} href={mapPath(a.id)}>
+          <img src={photo(covers[a.id])} alt=""/><span>{a.name}<small>{records.filter(p=>p.zone===a.id).length} plant records</small></span><ChevronRight/></a>)}
+        {q&&<><PinList list={field}/><PinList list={built}/></>}
+      </>}
+    {!(archive?legend.length:active.length+field.length+built.length)&&<p>No matches found.</p>}
+    <small className="map-note">Locations are approximate. The garden drawing supplies the building footprints and scale.</small>
+  </div>
+}
+
+export function Atlas({section,pin}:{section:string,pin:string}){
+  const [expanded,expand]=useState(false)
+  const [layer,setLayer]=useState('all')
+  const [routes,showRoutes]=useState(false)
+  const [layers,open]=useState(false)
+  const archive=section==='plan'
+  const spec=archive?findPlant(safeCode(pin)):undefined
+  const selected=archive?undefined:findItem(pin)
+  const host=useRef<HTMLDivElement>(null)
+  const [size,setSize]=useState({w:0,h:0})
+  const [custom,adjust]=useState<{key:string,value:typeof fitAll}>()
+  const {w,h}=size, portrait=w<h*.92
+  const unit=Math.max(.01,Math.min((w-18)/(portrait?833:1370),(h-124)/(portrait?1350:805)))
+  function fit(){
+    const area=plan.zones.find(z=>z.id===section)
+    let b=area?.bounds
+    if(spec){
+      const pts=related(spec.code).flatMap(g=>g.points)
+      const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
+      if(pts.length)b=[Math.min(...xs)-55,Math.min(...ys)-55,Math.max(...xs)+55,Math.max(...ys)+55]
+    }
+    if(selected)b=[selected.x-78,selected.y-78,selected.x+78,selected.y+78]
+    if(!b || !w)return fitAll
+    const [x,y,x2,y2]=b
+    const k=Math.min((w-48)/(portrait?x2-x:y2-y),(h-133)/(portrait?y2-y:x2-x))/unit
+    return {x:(x+x2)/2,y:(y+y2)/2,k:clamp(k,1.15,7)}
+  }
+  const key=[section,pin,w,h].join('/')
+  const view=custom?.key===key?custom.value:fit()
+  function setView(value:typeof fitAll){adjust({key,value})}
+  const scale=unit*view.k
+  const point=(x:number,y:number)=>portrait?{x:x-100,y:y+125}:{x:1400-y,y:x-100}
+  const center=point(view.x,view.y)
+  const position=(x:number,y:number)=>{
+    const a=point(x,y)
+    return {left:w/2+(a.x-center.x)*scale,top:h/2+(a.y-center.y)*scale}
+  }
+  const move=(dx:number,dy:number,k:number)=>setView({
+    x:clamp(view.x+(portrait?dx:dy),125,930),
+    y:clamp(view.y+(portrait?dy:-dx),-95,1300),k
+  })
+  const zoom=(by:number,x=0,y=0)=>{
+    const k=clamp(view.k*by,.8,13)
+    const diff=1/scale-1/(unit*k)
+    move(x*diff,y*diff,k)
+  }
+  const gestures=useRef(new Map<number,Point>())
+  function down(e:PE<HTMLDivElement>){
+    open(false)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    gestures.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  }
+  function drag(e:PE){
+    const points=gestures.current, prev=points.get(e.pointerId)
+    if(!prev)return
+    const other=[...points.values()].find(p=>p!==prev)
+    if(other){
+      const rect=host.current!.getBoundingClientRect()
+      zoom(Math.hypot(e.clientX-other.x,e.clientY-other.y)/Math.max(1,Math.hypot(prev.x-other.x,prev.y-other.y)),
+        (e.clientX+other.x-w)/2-rect.left,(e.clientY+other.y-h)/2-rect.top)
+    }else move((prev.x-e.clientX)/scale,(prev.y-e.clientY)/scale,view.k)
+    points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  }
+  useLayoutEffect(()=>{
+    const el=host.current!
+    const observer=new ResizeObserver(()=>setSize({w:el.clientWidth,h:el.clientHeight}))
+    observer.observe(el)
+    return ()=>observer.disconnect()
+  },[])
+  useEffect(()=>{
+    const el=host.current!
+    function wheel(e:WheelEvent){
+      if((e.target as Element).closest('.layer-menu'))return
+      e.preventDefault()
+      const r=el.getBoundingClientRect()
+      zoom(Math.exp(-clamp(e.deltaY,-140,140)*.003),e.clientX-r.left-w/2,e.clientY-r.top-h/2)
+    }
+    function key(e:KeyboardEvent){
+      if(e.key==='Escape'){open(false);expand(false)}
+    }
+    el.addEventListener('wheel',wheel,{passive:false})
+    document.addEventListener('keydown',key)
+    return ()=>{el.removeEventListener('wheel',wheel);document.removeEventListener('keydown',key)}
+  })
+  const transform='translate('+(w/2-center.x*scale)+'px,'+(h/2-center.y*scale)+'px) scale('+scale+')'+(portrait?' translateY(1525px) rotate(-90deg)':'')
+  const showAreas=!archive&&!selected&&!section&&view.k<1.65&&layer==='all'
+  const visible=items.filter(p=>p.id===selected?.id||((layer==='all'||layer===(isPlant(p)?'plants':'features'))&&(!section||section===p.zone)))
+  const clusters=showAreas||archive?[]:selected||view.k>=13?visible.map(pin=>[pin]):pinGroups(visible,scale)
+  const feet=[100,50,20,10,5,2,1].find(n=>n*4.9*scale<90)??1
+  return <div className={'map-page'+(expanded?' expanded':'')}>
+    <section className="atlas" aria-label="Interactive garden map" ref={host}>
+      <div className="surface" tabIndex={0} aria-label="Drag to pan. Use plus or minus to zoom, arrows to move, Home to reset."
+        onPointerDown={down} onPointerMove={drag} onLostPointerCapture={e=>gestures.current.delete(e.pointerId)}
+        onKeyDown={e=>{
+          if(e.key==='+'||e.key==='=')zoom(1.4)
+          if(e.key==='-')zoom(.71)
+          if(e.key==='Home')setView(fitAll)
+          if(e.key.startsWith('Arrow')){
+            e.preventDefault()
+            move((e.key==='ArrowRight'?60:e.key==='ArrowLeft'?-60:0)/scale,(e.key==='ArrowDown'?60:e.key==='ArrowUp'?-60:0)/scale,view.k)
+          }
+        }}>
+        <div className="world" style={{transform,visibility:w?'visible':'hidden'}}>
+          {archive?<img src="./drawing.webp" className="trace" alt="Hortus Oasis plan from 2019"/>:<>
+            <img className="plane" src="./base.webp" alt="Overhead garden plan, street at the left and lake at the right"/>
+            <img className="plane" src="./current.webp" alt="Current planting groups, paths and garden features"/>
+          </>}
+          <svg className="plane" viewBox="0 0 1525 900" aria-hidden="true"><g transform="translate(1400 -100) rotate(90)">
+            {plan.zones.map(a=>(section===a.id||routes&&!archive)&&<path key={a.id} d={a.path} fill={a.color} fillOpacity=".08" stroke={a.color} strokeWidth={2/scale}/>)}
+            {!archive&&routes&&[front,loop].map((walk,i)=><polyline key={i} points={walk.route.map(p=>p.join(',')).join(' ')} fill="none" stroke={i?'#114e48':'#9f4822'} strokeWidth={3/scale} strokeDasharray={6/scale} strokeLinecap="round"/>)}
+            {archive&&groups.filter(g=>!spec||g.code===spec.code).map(g=>g.points.map(([x,y],i)=><circle key={g.id+i} cx={x} cy={y} r={Math.max(g.r,5/scale)} fill="#e5c442" fillOpacity=".3" stroke="#285941" strokeWidth={1.5/scale}/>))}
+          </g></svg>
+        </div>
+      </div>
+      {showAreas?areas.map(a=><a key={a.id} style={position(...(a.at as [number,number]))} href={mapPath(a.id)} className="map-label" aria-label={a.name}>
+        <b>{a.id}</b>{w>=780&&a.name}</a>):!archive&&clusters.map(cluster=>{
+        const item=cluster[0]
+        if(cluster.length>1){
+          const names=cluster.map(p=>p.name).join(', ')
+          return <button key={item.id} style={position(item.x,item.y)}
+            className="map-marker clustered" title={names} aria-label={'Zoom to '+names}
+            onClick={()=>setView({x:item.x,y:item.y,k:Math.min(13,view.k*2.3)})}>{cluster.length}</button>
+        }
+        return (
+        <a key={item.id} title={item.name} aria-label={item.name} href={mapPath(item.zone,item.id)} style={position(item.x,item.y)}
+          onClick={()=>expand(false)} className={'map-marker '+(isPlant(item)?'':'built ')+(selected?.id===item.id?'chosen':selected?'dim':'')}>
+          {isPlant(item)?<Leaf/>:<Landmark/>}<span>{item.name}</span></a>)
+      })}
+      {archive&&view.k>1.5&&!spec&&groups.map(g=><a key={g.id} onClick={()=>expand(false)} className="plan-code" href={planPath(g.code)} style={position(g.points[0][0],g.points[0][1])}>{g.code}</a>)}
+      <div className="map-top">
+        <div className="map-toggle float"><a href="#map" aria-current={!archive} onClick={()=>{setView(fitAll);setLayer('all');open(false)}}>Garden today</a><a href="#map/plan" aria-current={archive} onClick={()=>{setView(fitAll);open(false);showRoutes(false)}}>2019 plan</a></div>
+        {!archive&&<button className="float" aria-label="Layers" aria-expanded={layers} onClick={()=>open(!layers)}><Layers/></button>}
+        <button className="float" aria-label={expanded?'Exit full map':'Full map'} onClick={()=>expand(!expanded)}>{expanded?<Minimize2/>:<Maximize2/>}</button>
+      </div>
+      {layers&&!archive&&<div className="layer-menu float">
+        {['all','plants','features'].map((key,i)=><button key={key} aria-pressed={layer===key} onClick={()=>{setLayer(key);open(false)}}>{['All layers','Plants','Garden features'][i]}</button>)}
+        <label><input type="checkbox" checked={routes} onChange={e=>showRoutes(e.target.checked)}/>Approximate walks</label>
+        {routes&&<small>Brown · Front walk<br/>Green · Garden loop</small>}
+      </div>}
+      <div className="map-bottom">{!archive&&!showAreas&&<span><Flower2/>Plants <Landmark/>Features</span>}
+        <small><i style={{width:feet*scale*4.9}}/>≈ {feet} ft</small>
+      </div>
+      <div className="zoom float"><button aria-label="Zoom in" onClick={()=>zoom(1.45)}><Plus/></button><button aria-label="Zoom out" onClick={()=>zoom(1/1.45)}><Minus/></button>
+        <a aria-label="Fit garden" href={archive?'#map/plan':'#map'} onClick={()=>{setView(fitAll);setLayer('all')}}><Scan/></a></div>
+    </section>
+    <aside className="side-panel" key={section+pin}><Sidebar section={section} pin={pin}/></aside>
+  </div>
+}
