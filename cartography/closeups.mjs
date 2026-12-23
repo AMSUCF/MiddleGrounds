@@ -19,7 +19,9 @@ const crops=[
   ['planter-face','garden-photos-2026-12-22/PXL_20261222_191536377.jpg',0.5,0.438,0.966,1.1],
   ['white-rabbit','garden-photos-2026-12-22/PXL_20261222_191759800.jpg',0.476,0.501,0.836,1.03],
   ['lion-whorls','garden-photos-2026-12-22/PXL_20261222_191545458.jpg',0.49,0.42,0.91,0.95],
-  ['white-spire','garden-photos-2026-12-22/PXL_20261222_191746192.jpg',0.5,0.54,0.6,0.58],
+  ['white-spire','garden-photos-2026-12-22/PXL_20261222_191746192.jpg',0.48,0.358,0.85,0.819],
+  ['porterweed','garden-photos-2026-12-22/PXL_20261222_191752907.jpg',0.606,0.457,0.657,0.826],
+  ['rouge','garden-photos-2026-12-22/PXL_20261222_191635843.MP.jpg',0.499,0.461,0.52,0.478],
   ['lavender-buds','garden-photos-2026-12-22/PXL_20261222_191655952.jpg',0.42,0.45,0.52,0.58],
   ['coral-cup','garden-photos-2026-12-22/PXL_20261222_191706242.jpg',0.633,0.762,0.608,0.61],
   ['scarlet-stars','garden-photos-2026-12-22/PXL_20261222_191725230.jpg',0.51,0.475,0.636,0.646],
@@ -31,6 +33,7 @@ const crops=[
   ['tray-hooks','yard-birds/PXL_20240427_161315031.jpg',0.52,0.388,0.948,0.95],
 ]
 for(const [id,input,x,y,w,h] of crops){
+  if(process.argv.length>2&&!process.argv.slice(2).includes(id))continue
   const original=sharp(input)
   const {width,height}=(await original.metadata()).autoOrient
   const dx=Math.round(w*width),dy=Math.round(h*width)

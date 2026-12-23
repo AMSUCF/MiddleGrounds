@@ -4,16 +4,27 @@ import type {Feature,Specimen} from './model'
 // Positions interpolate between visible landmarks, never camera coordinates.
 const walk='Garden photo'
 export const closePlants:Specimen[]=[
-  {id:'bath-pepper',zone:'H',x:434,y:548,walk,name:'Upright red fruit',latin:'Capsicum sp.',status:'Likely',
-    note:'Small glossy fruits point upward beside the blue birdbath. The photograph shows smooth, pointed leaves and several fruits at different stages.'},
-  {id:'lavender-buds',zone:'H',x:403,y:630,walk,name:'Lavender buds',latin:'',status:'Open',
-    note:'Pale purple buds hang on short stems in a loose circle among long, narrow leaves. Most of the flowers were still closed.'},
-  {id:'coral-cup',zone:'H',x:413,y:667,walk,name:'Coral cup flower',latin:'',status:'Open',
-    note:'On the approach to the leaf bin, a coral-colored cup surrounds a golden center. A ribbed green bud sits just above it.'},
-  {id:'cream-pink',zone:'H',x:365,y:691,walk,name:'Pink flower clusters',latin:'Lantana sp.',status:'Likely',
-    note:'Small pink flowers with gold throats form round clusters above textured opposite leaves. The close-up leaves the species open.'},
-  {id:'white-spire',zone:'H',x:366,y:779,walk,name:'White flower spikes',latin:'',status:'Open',
-    note:'A narrow spike carries tiny white flowers above deeply textured green leaves near the stepping stones. The buds at the tip are still closed.'}
+  {id:'bath-pepper',zone:'H',x:434,y:548,walk,name:'Upright red pepper',latin:'Capsicum sp.',status:'Seen',
+    source:'https://gardeningsolutions.ifas.ufl.edu/plants/edibles/vegetables/peppers/',
+    note:'The short, conical peppers stand upright by the blue birdbath. Each glossy fruit sits in a tiny green cup where it meets the stalk.'},
+  {id:'rouge',zone:'H',x:424,y:562,walk,name:'Rougeplant',latin:'Rivina humilis',status:'Likely',native:true,
+    source:'https://www.fnps.org/plant/rivina-humilis',
+    note:'A spray of tiny pink buds opens to four pale segments above pointed leaves. Red berries show through the foliage in the wider view, but the photo leaves their connection to the stem unclear.'},
+  {id:'lavender-buds',zone:'H',x:403,y:630,walk,name:'Spiderwort buds',latin:'Tradescantia sp.',status:'Seen',
+    source:'https://plants.ces.ncsu.edu/plants/tradescantia/',
+    note:'A leaf-like bract cradles a cluster of lavender buds on pink stalks. Each unfolding bud shows three green sepals wrapped around the petals.'},
+  {id:'coral-cup',zone:'H',x:413,y:667,walk,name:'Mauve mallow',latin:'Abutilon hulseanum',status:'Likely',native:true,
+    source:'https://www.fnps.org/plant/abutilon-hulseanum',
+    note:'The salmon-colored cup, velvety heart-shaped leaves and wheel of ribbed green fruit point to a native Indian mallow. A mature capsule would help confirm the species.'},
+  {id:'cream-pink',zone:'H',x:365,y:691,walk,name:'Pink lantana',latin:'Lantana sp.',status:'Seen',
+    source:'https://gardeningsolutions.ifas.ufl.edu/plants/ornamentals/lantana/',
+    note:'Tiny pink tubes with gold throats pack into round flower heads above textured pairs of leaves. Several species and garden hybrids have this form.'},
+  {id:'white-spire',zone:'H',x:366,y:779,walk,name:'Scorpionstail',latin:'Heliotropium angiospermum',status:'Likely',native:true,
+    source:'https://www.flawildflowers.org/flower-friday-heliotropium-angiospermum/',
+    note:'Follow the small white flowers to the bend at the tip of the stalk. The curved row of buds and deeply veined leaves suggest scorpionstail. A sharp view of the fruit would help confirm it.'},
+  {id:'porterweed',zone:'H',x:358,y:797,walk,name:'Porterweed',latin:'Stachytarpheta sp.',status:'Seen',
+    source:'https://www.floridamuseum.ufl.edu/wildflowers/flowers/blue-porterweed/',
+    note:'Just a few violet flowers open at a time along each long, slender green spike. The leaves have deep veins and sharp teeth. The full growth habit would help distinguish Florida’s native porterweed from introduced relatives.'}
 ]
 export const closeFeatures:Feature[]=[
   {id:'planter-face',zone:'H',x:480,y:323,walk,name:'Terracotta face planter',

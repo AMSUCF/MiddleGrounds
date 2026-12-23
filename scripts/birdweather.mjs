@@ -5,8 +5,9 @@ import {setTimeout as pause} from 'node:timers/promises'
 
 const id = '14976'
 const timeZone = 'America/New_York'
-// The owner confirmed these species at Middle Grounds, not individual sound clips.
-const confirmed = ['carwre','norcar','fiscro','rebwoo','blujay','tuftit','reshaw']
+// Match the species with portraits in the field guide. Detections are acoustic evidence only.
+const featured = ['carwre','norcar','fiscro','rebwoo','blujay','tuftit','reshaw',
+  'sancra','brdowl','rocpig','moudov','libher','comgra','dowwoo','bnhcow']
 async function station(fields) {
   const response = await fetch('https://app.birdweather.com/graphql', {
     method: 'POST', headers: {'Content-Type':'application/json'},
@@ -36,10 +37,11 @@ function totals(key,from,to,detail=false) {
     '{count species{ebirdCode '+(detail?'commonName scientificName classification':'')+'}}'
 }
 const {history} = await station(totals('history',start,end,true))
-const birds = history.filter(row=>row.species.classification==='avian' && confirmed.includes(row.species.ebirdCode))
+assert.ok(history.length<200,'Total ranking might be truncated')
+const birds = history.filter(row=>row.species.classification==='avian' && featured.includes(row.species.ebirdCode))
   .map(({count,species:{ebirdCode:code,commonName:name,scientificName:scientific}})=>({code,name,scientific,count,monthly:[]}))
   .sort((a,b)=>b.count-a.count)
-assert.deepEqual(birds.map(b=>b.code).sort(),[...confirmed].sort())
+assert.deepEqual(birds.map(b=>b.code).sort(),[...featured].sort())
 const months = []
 const queries = []
 const emptyMonths = []

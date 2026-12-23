@@ -1,20 +1,15 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-const {zones,groups,places,plants}=JSON.parse(fs.readFileSync('app/garden.json'))
-for(const [rows,key] of [[zones,'id'],[groups,'id'],[places,'id'],[plants,'code']]){
- assert.equal(new Set(rows.map(r=>r[key])).size,rows.length)
-}
+import {albumPlants} from '../app/album-plants.ts'
+import {seasonalPlants,seasonalFeatures} from '../app/album.ts'
+import {closePlants,closeFeatures,details} from '../app/closeups.ts'
+const geometry=JSON.parse(fs.readFileSync('app/garden.json'))
+const {zones,crs}=geometry
+assert.deepEqual(Object.keys(geometry).sort(),['crs','deck','drive','edge','house','patio','pool','version','zones'])
 assert.deepEqual(zones.map(z=>z.id).sort(),['F','H','J','L','M','T','W'])
-const objects=[]
-for(const g of groups){
- assert.ok(plants.some(p=>p.code===g.code))
- assert.ok(g.zone==='P'||zones.some(z=>z.id===g.zone))
- for(const [i,[x,y]] of g.points.entries()){
-   assert.ok(100<=x&&x<=1000&&y>=-125&&y<=1400)
-   objects.push(g.id+'-'+(i+1))
- }
-}
-assert.equal(objects.length,new Set(objects).size)
+assert.ok(crs.unitsPerFoot>0)
+assert.ok(zones.every(z=>z.path&&z.color))
+for(const outline of ['deck','drive','edge','house','patio','pool'])assert.ok(geometry[outline]?.length,outline)
 for(const f of ['base','current'])assert.ok(fs.statSync('public/'+f+'.webp').size>0)
 assert.ok(!fs.existsSync('public/drawing.webp'),'Retired diagram in site files')
 const walk=JSON.parse(fs.readFileSync('app/front-walk.json'))
@@ -25,13 +20,28 @@ for(const entry of [walk,loop]){
   for (const p of [...entry.features,...entry.plants]) {
     assert.ok(fs.statSync('public/field/'+(p.photo??p.id)+'.webp').size>0,p.id)
     assert.ok(p.note&&p.name,p.id)
-    if(p.source)assert.ok(new URL(p.source).protocol==='https:',p.id)
+    if(p.crop){
+      const {crop,width=1080,height=810,cropX=0}=p
+      assert.ok(crop>=0&&crop<=1&&width>0&&height>0&&cropX>=0&&cropX+width<=1080&&height<=1920,p.id)
+    }
   }
 }
 for(const key of ['areas','plants','features']) walk[key].push(...loop[key])
 assert.deepEqual(walk.areas.map(a=>a.id).sort(),zones.map(a=>a.id).sort())
-const markers=[...walk.features,...walk.plants]
-assert.equal(new Set(markers.map(p=>p.id)).size, markers.length)
+const mappedPlants=[...walk.plants,...seasonalPlants,...closePlants]
+const plants=[...mappedPlants,...albumPlants]
+const features=[...walk.features,...seasonalFeatures,...closeFeatures]
+const markers=[...features,...mappedPlants]
+const catalog=[...features,...plants]
+assert.equal(new Set(catalog.map(p=>p.id)).size,catalog.length)
+for(const p of albumPlants){
+  assert.ok(!('zone' in p||'x' in p||'y' in p||'time' in p),p.id)
+  assert.ok(p.walk&&p.name&&p.note&&fs.statSync('public/field/'+p.id+'.webp').size>0,p.id)
+}
+for(const [id,detail] of Object.entries(details)){
+  assert.ok(markers.some(p=>p.id===id),id)
+  assert.ok(fs.statSync('public/field/'+detail+'.webp').size>0,id)
+}
 for (const a of walk.areas) {
  assert.ok(zones.some(z=>z.id===a.id))
  assert.ok(walk.plants.some(p=>p.zone===a.id))
@@ -39,17 +49,22 @@ for (const a of walk.areas) {
 for (const p of markers) {
  assert.ok(walk.areas.some(a=>a.id===p.zone))
  assert.ok(p.x>=190 && p.x<=920 && p.y>=0 && p.y<=1270)
- assert.ok(p.time>=0 && p.time<(loop.plants.includes(p)||loop.features.includes(p)?1207:392))
+ if(p.time===undefined)assert.ok(p.walk,p.id)
+ else assert.ok(p.time>=0 && p.time<(loop.plants.includes(p)||loop.features.includes(p)?1207:392))
+ assert.ok(p.note&&p.name&&fs.statSync('public/field/'+(p.photo??p.id)+'.webp').size>0,p.id)
+ assert.doesNotMatch(p.note,/original design|2019 (?:list|plan)|owner[- ]verified/i,p.id)
 }
-for (const p of walk.plants) {
- if(p.native)assert.ok(p.status!=='Open' && p.latin && (p.source || p.plan),p.id)
+for (const p of plants) {
+ if(p.status!=='Open')assert.ok(p.latin&&p.source&&new URL(p.source).protocol==='https:',p.id)
+ else assert.ok(!p.native&&!p.latin,p.id)
+ if(p.native)assert.ok(p.status!=='Open' && p.latin && p.source,p.id)
  assert.ok(['Seen','Likely','Open'].includes(p.status))
- if(p.plan)assert.ok(groups.some(g=>g.zone===p.zone && g.code===p.plan))
+ assert.ok(!('plan' in p),p.id)
 }
 // Validate the published snapshot offline, including months without station data.
 const {id,start,end,birds,months,emptyMonths}=JSON.parse(fs.readFileSync('app/birds/station.json'))
 assert.equal(id,'14976')
-assert.deepEqual(birds.map(b=>b.code).sort(),['blujay','carwre','fiscro','norcar','rebwoo','reshaw','tuftit'])
+assert.deepEqual(birds.map(b=>b.code).sort(),['blujay','carwre','fiscro','norcar','rebwoo','reshaw','tuftit','sancra','brdowl','rocpig','moudov','libher','comgra','dowwoo','bnhcow'].sort())
 const dates=[]
 for(const d=new Date(start.slice(0,7)+'-01');d<=new Date(end);d.setUTCMonth(d.getUTCMonth()+1))
   dates.push(d.toISOString().slice(0,7))
@@ -66,7 +81,7 @@ const clips=JSON.parse(fs.readFileSync('app/birds/recordings.json'))
 assert.deepEqual(Object.keys(clips).sort(),birds.map(b=>b.code).sort())
 assert.equal(new Set(Object.values(clips).map(c=>c.source)).size,birds.length)
 for(const [code,clip] of Object.entries(clips)){
-  assert.match(clip.source,/^https:\/\/media\.birdweather\.com\/soundscapes\/14976\/14976-\d{8}-\d{6}\.flac$/)
+  assert.match(clip.source,/^https:\/\/media\.birdweather\.com\/soundscapes\/(?:14976\/14976-\d{8}-\d{6}\.flac|[a-f0-9]{32})$/)
   assert.ok(Number.isFinite(Date.parse(clip.detectedAt))&&/^\d+$/.test(clip.detection),code)
   assert.ok(clip.start>=0&&clip.start<clip.end&&clip.end<=9,code)
   assert.match(clip.levels,/^\d*9\d*$/)
@@ -75,5 +90,6 @@ for(const [code,clip] of Object.entries(clips)){
   assert.ok(mp3.length>12000&&mp3.toString('ascii',0,3)==='ID3',code)
 }
 console.log({station:id,birds:birds.length,months:months.length,calls:Object.keys(clips).length})
-console.log({areas:walk.areas.length, fieldRecords:walk.plants.length, landmarks:walk.features.length})
-console.log({zones:zones.length,plantRecords:plants.length,vines:plants.filter(p=>p.optional).length,mapped:new Set(groups.map(g=>g.code)).size,groups:groups.length,objects:objects.length,features:places.length})
+console.log({areas:walk.areas.length, mapped:mappedPlants.length, album:albumPlants.length, fieldRecords:plants.length, landmarks:features.length})
+console.log({identified:plants.filter(p=>p.status==='Seen').length,likely:plants.filter(p=>p.status==='Likely').length,
+  open:plants.filter(p=>p.status==='Open').length,referenced:plants.filter(p=>p.source).length})

@@ -2,7 +2,7 @@
 
 ## Sources
 
-The December 2019 Hortus Oasis drawing supplies the house, pool, deck, shed, dock, driveway, lot outline and graphic scale. The annotated sketch names seven areas. The map displays the current garden illustration. The plant guide retains the historical schedule as the **2019 list**. The earlier illustration and source photographs are preserved under [reference](reference/) outside the published files.
+The current garden illustration supplies the house, pool, deck, shed, dock, driveway, lot outline and graphic scale. The map and 3D tour use the same seven areas. The earlier drawings and source photographs are preserved under [reference](reference/) outside the published files.
 
 Two portrait videos from December 22, 2026 establish the current walking routes.
 
@@ -15,21 +15,21 @@ Times in records are elapsed seconds in these files. The still may show a detail
 
 ## Interpreting the map
 
-Counts include the walks, [December close-ups](../app/closeups.ts) and [dated album views](../app/album.ts). The album adds seven plant observations and seven features. A date records when something was photographed. The tour combines seasons, so flowers and fruit visible together in 3D may have appeared months apart.
+Counts include the walks, [December close-ups](../app/closeups.ts) and [dated album views](../app/album.ts). The album supplies eight mapped plant observations and seven features. The rest of the [plant photographs and labels](../app/album-plants.ts) add 19 guide records with no assigned coordinates. They are excluded from this table. A date records when something was photographed. The tour combines seasons, so flowers and fruit visible together in 3D may have appeared months apart.
 
 | Area | Plants | Features | Landmarks used for placement |
 | --- | ---: | ---: | --- |
 | Japanese Garden | 7 | 8 | Front door, curve of the drive, heron, birdbath, square stones |
-| Meadow | 10 | 4 | Sidewalk, oak verge, copper-colored beds |
+| Meadow | 11 | 4 | Sidewalk, oak verge, copper-colored beds |
 | Trellis Garden | 13 | 13 | Pocket planters, paving, pale bed, steel trellis and side door |
-| Habitat Garden | 16 | 13 | Fence, house windows, leaf bin, blue basin, grate and pool screen |
+| Habitat Garden | 18 | 13 | Fence, house windows, leaf bin, blue basin, grate and pool screen |
 | Lakeside | 11 | 12 | Bench, deck stairs, landing, boardwalk, covered slip and ladder |
 | Woodland | 11 | 11 | Boundary fence, pump, pole, blue line and rear corner of the pool screen |
 | Food Forest | 8 | 5 | Nursery shelves, shed, banana, star fruit and vine arch |
 
-A plant record describes a visible plant or group at a location. Repeated observations can share a name. **Identified** means the visible features or spoken identification support the displayed level, sometimes only a genus. **Likely ID** is tentative. **ID open** keeps a recognizable plant in the guide without assigning an unsupported botanical name. Native labels refer to the indicated species, including candidates where marked. An unmarked record carries no conclusion about origin.
+A plant record describes a visible plant or group at a location. Repeated observations can share a name. **Identified** means visible features, a nursery label or the spoken identification support the displayed level, sometimes only a family or genus. **Likely ID** is tentative. **ID open** keeps a recognizable plant in the guide without assigning an unsupported botanical name. Native labels refer to the indicated species, including candidates where marked. An unmarked record carries no conclusion about origin.
 
-The model uses the recorded sequence and positions relative to structures. A walking video does not determine individual stem counts, underground routes, exact heights or construction dimensions. The 2019 schedule includes proposals and optional vines. A plan match is supporting context. The current map shows a bench where a swing was proposed and puts the visible copper-colored beds by the Meadow. See the [infrastructure register](infrastructure.md) for what is known about water, light and drainage.
+The model uses the recorded sequence and positions relative to structures. A walking video does not determine individual stem counts, underground routes, exact heights or construction dimensions. The map follows the bench visible on the lakeside walk and places the copper-colored beds by the Meadow. See the [infrastructure register](infrastructure.md) for what is known about water, light and drainage.
 
 ## Geometry
 
@@ -48,17 +48,17 @@ These are source times in the original recordings. Front refers to the 6:32 walk
 
 | Area | Footage | Details used for the model |
 | --- | --- | --- |
-| Japanese Garden | Front 0:00–2:11, Loop 19:34–20:05 | Lawn edging and canes below the heron, coontie and blue-green clumps, brick wall, mixed pavers, gravel joints and worn square stones |
+| Japanese Garden | Front 0:00–2:11, Loop 19:34–20:05 | Lawn edging and canes below the heron, paired coontie leaflets, blue-green clumps, the seated figure at 0:28, the carving against blue brick at 1:12, paired windows and offset gables at Loop 19:46, mixed pavers, gravel joints and worn square stones |
 | Meadow | Front 2:19–4:07 | Groundcover on the street side of the sidewalk, moss at the oak, grass plumes, ginger and rounded metal beds with mesh and irrigation |
 | Trellis Garden | Front 4:08–6:30, Loop 0:00–0:54 | Offset planting pockets, loose hose across paving, trailing canopy, shoots in the pale elbow, flared steel frame and red trays at the side entry |
 | Habitat Garden | Loop 0:54–4:42 | Nursery trays along the vinyl fence, open leaf bin, ferns, equipment, pale blue basin on a hoop base, silver fans and orange flower whorls |
 | Lakeside | Loop 4:43–10:14 | Lattice seat, screen, raised deck and cable rails, threshold and lower boards, bend and single handrail, lift cables, swim ladder and corner bench |
 | Woodland | Loop 10:15–15:18 | Bark and pine straw, low markers, flat hose beside the pots, pole guard, ti foliage, pump, metal fence and coils by the water |
-| Food Forest | Loop 15:15–19:31 | Nursery racks, stacked pots, boards and soil bags at the shed, banana bract, fruit along branches, bare vines on the arch, rabbit and blueberries |
+| Food Forest | Loop 15:15–19:31 | Nursery racks, stacked pots, boards and soil bags at the shed, banana bract, fruit along branches, the Grumichama nursery tag at 17:08, bare vines on the arch, rabbit and blueberries |
 
-The plan constrains the house, water and walking area. The recordings show relative placement, foliage and visible surfaces. They do not supply a height survey, exact plant counts or a complete drainage diagram. The hose between glimpses is interpolated. Its purpose and endpoints are unconfirmed. Small plants, leaf litter and colors vary within repeatable groups.
+The garden outline constrains the house, water and walking area. The recordings show relative placement, foliage and visible surfaces. They do not supply a height survey, exact plant counts or a complete drainage diagram. The hose between glimpses is interpolated. Its purpose and endpoints are unconfirmed. Small plants, leaf litter and colors vary within repeatable groups.
 
-[Front structures](../app/tour/front.ts), [edible plants](../app/tour/edible.ts), [lakeside structures](../app/tour/lakeside.ts) and [dock and water](../app/tour/lake.ts) contain the section-specific details. The background across the lake, bark and turf are sampled from the walks. The nearby cards use the original frames listed in the observation records.
+[Front structures](../app/tour/front.ts), [window bed](../app/tour/window-bed.ts), [front wall](../app/tour/facade.ts), [carvings](../app/tour/stone.ts), [edible plants](../app/tour/edible.ts), [lakeside structures](../app/tour/lakeside.ts) and [dock and water](../app/tour/lake.ts) contain the section-specific details. The background across the lake, bark and turf are sampled from the walks. The nearby cards use the original frames listed in the observation records.
 
 ## Rebuilding
 
@@ -70,8 +70,8 @@ Run these from the project root. Ordinary builds use the checked-in media.
 | `node cartography/film.mjs` | Rebuild the silent highlights with FFmpeg. |
 | `node cartography/register.mjs` | Rebuild the infrastructure register from the walk data. |
 | `node cartography/draw.mjs --current` | Repaint the current overlay with Sharp. |
-| `node cartography/draw.mjs --data` | Rebuild the historical schedule and groups from legend.txt and plot.mjs. |
+| `node cartography/draw.mjs --data` | Export just the site geometry and area boundaries used by the map and tour. |
 | `node cartography/draw.mjs` | Rebuild the data, base and current art. A combined preview goes to outputs/v2. |
-| `npm run check` | Check types, IDs, coordinates, image presence, planting schedule links and the register. |
+| `npm run check` | Check types, IDs, coordinates, image presence, botanical references, station data, recordings and the register. |
 
 Review any new photos and film cuts for people, addresses, signs and private information before adding them to the public directory. Use the local route check described in the [project README](../README.md) after geometry changes.

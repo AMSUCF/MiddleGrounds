@@ -1,131 +1,155 @@
 import * as T from 'three'
+import {vest} from './harness'
+import {sculpt,type Sculpt} from '../birds/shape'
+import {cord,cream,fawn,finish,headSculpt,honey,section,smooth,tau,tint,toast,upright,type Point,type Profile} from './coat'
 
-// Local forward is -Z. Proportions and the harness are based on the side and
-// overhead views at 3:50 and 9:21 of the garden loop.
+const {sin,cos,PI,abs,max,min}=Math
+
+function torso(s:Sculpt){
+  const ribs:Profile=[
+    [-2.06,2.984,.046,.066],[-1.94,2.847,.419,.677],[-1.698,2.77,.738,.955],
+    [-1.31,2.76,.84,1.016],[-.804,2.744,.885,1.083],[-.23,2.765,.855,.926],
+    [.276,2.839,.763,.793],[.796,2.892,.666,.634],[1.306,2.863,.746,.721],
+    [1.658,2.779,.783,.794],[1.98,2.684,.621,.691],[2.182,2.648,.347,.471],[2.256,2.676,.016,.054]
+  ]
+  s.surface(70,63,(t,u,v)=>{
+    const [z,y,w,h]=section(ribs,t)
+    return [u*w,y+v*h,z]
+  },(t,u,v)=>{
+    const belly=smooth((-.25-v)*1.52),spine=Math.exp(-u*u*8)*max(v,0)
+    let color=tint(fawn,toast,v*.46+spine*.187+.18*t)
+    color=tint(color,cream,belly*.76+smooth((t-.72)*3.36)*.35)
+    return color
+  },{count:11100,width:.0098,length:.102,lift:.29})
+  upright(s,[[2.611,-1.444,.493,.539],[3.144,-1.433,.729,.742],[3.538,-1.59,.697,.742],
+    [3.886,-1.803,.623,.705],[4.398,-2.059,.644,.569],[4.651,-2.098,.498,.481]],
+    (t,_u,v)=>tint(tint(honey,fawn,t*.51),cream,smooth((v-.107)*1.5)*.88),
+    {count:3110,length:.103,width:.0087,lift:.35,reverse:true},47)
+}
+function pawPad(s:Sculpt,front:boolean){
+  const w=front?1:.917
+  s.oval([0,.168,-.082],[.217*w,.168,.297],(t,_u,v)=>tint(0xd59e61,0xf2c894,t*.52-v*.237),0,14)
+  s.oval([0,.057,-.073],[.163*w,.046,.126],0x885e4e,0,11)
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.109*w, d=abs(i-1.5)
+    const z=-.303+.064*d
+    s.oval([x,.127,z],[.083*w,.116,.154],(_t,u,v)=>tint(0xeec88f,0xc38a54,(v+.807)*.418+.12*d-.11*u),0,12)
+    cord(s,[[x,.107,z-.107],[x,.092,z-.151],[x,.052,z-.18]],t=>.027*(1-t)+.003,0x77513f,5,6)
+  }
+}
+// Each joint is solved from the contact point. During the supporting part
+// of the stride the foot moves back by the distance the body travels.
+function makeLeg(body:T.Group,fur:T.MeshStandardMaterial,front:boolean,side:number){
+  const hip=new T.Group(),knee=new T.Group(),ankle=new T.Group(),paw=new T.Group()
+  body.add(hip);hip.add(knee);knee.add(ankle);ankle.add(paw)
+  const x=side*(front?.50:.525),z=front?-1.347:1.502,y=front?2.849:2.854
+  hip.position.set(x,y,z)
+  const upper=sculpt(true),lower=sculpt(true),foot=sculpt(true)
+  const a=front?1.055:1.243,b=front?1.209:1.176,c=front?.468:.649
+  knee.position.y=-a;ankle.position.y=-b
+  upright(upper,front?[
+    [-a-.136,0,.134,.179],[-a+.091,0,.194,.233],[-.66,.026,.238,.313],[-.29,.063,.27,.413],
+    [.035,.042,.274,.384],[.316,.084,.226,.272],[.46,.096,.042,.07]
+  ]:[
+    [-a-.122,0,.132,.166],[-a+.1,-.013,.231,.327],[-.824,.078,.307,.42],
+    [-.515,.157,.366,.524],[-.178,.115,.385,.564],[.179,.051,.361,.469],[.476,-.044,.217,.277],[.605,-.075,.018,.039]
+  ],(t,_u,v)=>tint(tint(0xf0c288,honey,smooth(t*1.1)),0xffe1b2,(1-t)*.53+max(-v,0)*.19),
+  {count:1210,length:.082,width:.008,lift:.23,reverse:true})
+  upright(lower,[[-b-.116,.016,.113,.135],[-b+.036,.025,.144,.168],[-b*.773,-.011,.129,.147],
+    [-b*.46,-.028,front?.155:.182,front?.19:.242],[-.134,-.007,.187,.245],[.074,.012,.185,.202],[.196,.014,.103,.116]],
+    (t,u,v)=>tint(0xf1c995,0xc78755,.132+t*.634+.12*u-.189*v),{count:867,length:.075,width:.008,lift:.26,reverse:true},19)
+  upright(foot,[[.103,-.031,.169,.178],[.235,-.021,.181,.199],[.251+c*.362,.022,.154,.175],
+    [.179+c*.727,.04,.137,.154],[.18+c,.031,.144,.17],[.317+c,.003,.082,.107]],
+    (t,_u,v)=>tint(0xf4ca95,0xc58751,.137+.617*t-.127*v),{count:416,length:.058,width:.007,lift:.29,reverse:true},19)
+  pawPad(foot,front)
+  paw.position.y=-c-.169
+  finish(hip,upper,fur);finish(knee,lower,fur);finish(paw,foot,fur)
+  const bend=front?-1:1
+  const stepFoot=(phase:number,stride:number,amount:number,bob:number,run:number,ground:number)=>{
+    const q=(phase+(side===1?.5:0)+(front?0:.5-.104*run))%1
+    const stance=.357-run*.115
+    const swing=max(0,(q-stance)/(1-stance)),flex=sin(PI*swing)
+    const step=q<stance?q/stance-.5:.5-smooth(swing)
+    const back=step*stride*stance*amount
+    const lift=flex*flex*amount*(.507+.318*run)
+    const shift=back*(front?.296:.226)
+    hip.position.z=z+shift
+    const angle=(front?-.21:.13)+back*.31+flex*(front?.652:-.311)*amount
+    const reach=back-shift+(front?-.071:.165)-c*sin(angle)
+    const drop=y+bob-.169-lift-c*cos(angle)-ground
+    const d=min(a+b-.001,Math.hypot(drop,reach))
+    const angleA=Math.acos(min(1,(a*a+d*d-b*b)/(2*a*d)))
+    const angleB=Math.acos(min(1,(b*b+d*d-a*a)/(2*b*d)))
+    hip.rotation.x=-Math.atan2(reach,drop)+bend*angleA
+    knee.rotation.x=-bend*(angleA+angleB)
+    ankle.rotation.x=-angle-hip.rotation.x-knee.rotation.x
+    paw.rotation.x=angle+flex*(front?.552:-.308)*amount
+    paw.position.z=-.169*sin(angle)
+    paw.position.y=-c-.169*cos(angle)
+  }
+  return {stepFoot,paw}
+}
+
 export function figment(){
-  const root=new T.Group(), body=new T.Group()
-  root.add(body)
-  const tan=0xce8547, honey=0xdb9b5d, cream=0xffe9c7, brown=0x904a2d, trim=0x314c3c
-  const sphere=new T.SphereGeometry(1,18,14)
-  const materials=new Map<number,T.MeshStandardMaterial>()
-  function mesh(parent:T.Object3D,geo:T.BufferGeometry,color:number,x:number,y:number,z:number){
-    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.84}))
-    const obj=new T.Mesh(geo,materials.get(color))
-    obj.position.set(x,y,z)
-    parent.add(obj)
-    return obj
+  const root=new T.Group(),body=new T.Group(),head=new T.Group(),tail=new T.Group()
+  const fur=new T.MeshStandardMaterial({roughness:.91,vertexColors:true})
+  const gloss=new T.MeshStandardMaterial({roughness:.22,vertexColors:true})
+  root.add(body);body.add(head,tail)
+  head.position.set(0,4.507,-2.11)
+  head.scale.z=.967
+  tail.position.set(0,3.19,1.977)
+  const main=sculpt(true),curl=sculpt(true)
+  torso(main)
+  finish(body,main,fur)
+  const print=new T.Group(),mesh=new T.Group()
+  body.add(print,mesh)
+  vest(print,fur)
+  vest(mesh,fur,true)
+  mesh.visible=false
+  function harness(purple:boolean){
+    print.visible=!purple
+    mesh.visible=purple
   }
-  function oval(parent:T.Object3D,color:number,x:number,y:number,z:number,a:number,b:number,c:number){
-    const obj=mesh(parent,sphere,color,x,y,z)
-    obj.scale.set(a,b,c)
-    return obj
-  }
-  function limb(parent:T.Object3D,color:number,top:number,bottom:number,height:number,x:number,y:number,z:number){
-    return mesh(parent,new T.CylinderGeometry(top,bottom,height,14),color,x,y,z)
-  }
-  oval(body,tan,0,3.64,.25,1.31,1.43,3.12)
-  oval(body,cream,0,3.38,-1.25,1.24,1.36,1.48)
-  oval(body,honey,0,3.54,1.91,1.29,1.26,1.37)
-  oval(body,cream,0,3.11,2.46,1.01,.93,.78)
-  oval(body,honey,0,4.65,-2.15,1.08,1.77,1.09).rotation.x=-.5
-  // Dark green binding, pale fabric, circular patch and metal clasp.
-  for(const [z,r] of [[-.99,1.48],[-1.96,1.31],[-.12,1.52]]){
-    const jacket=limb(body,z===-.99?0xe4e6b0:trim,r-.05,r,z===-.99?1.92:.19,0,3.65,z)
-    jacket.rotation.x=Math.PI/2
-  }
-  for (const side of [-1,1]){
-    oval(body,trim,side*1.36,3.62,-.94,.12,.55,.55)
-    oval(body,0x97afa1,side*1.44,3.62,-.94,.08,.37,.37)
-    oval(body,0x446060,side*.7,4.88,-.94,.19,.12,.19)
-  }
-  // Pale printed fabric, dark piping and circular patch on the back.
-  for(const side of [-1,1])for(const z of [-1.57,-.55]){
-    const x=side*.96
-    for(const [color,y,r] of [[0x506135,4.79,.26],[0xb8c448,4.84,.19],[0x8b5633,4.89,.1]]){
-      oval(body,color,x,y,z,r,.083,r*1.28).rotation.z=-side*.68
-    }
-  }
-  limb(body,0x234756,.59,.61,.17,0,5.12,-1)
-  limb(body,0x91c7cc,.4,.4,.13,0,5.23,-1)
-  oval(body,0x294551,0,5.31,-1,.31,.05,.3)
-  oval(body,cream,0,5.36,-1,.084,.04,.092)
-  mesh(body,new T.TorusGeometry(.28,.065,7,15),0x68aaaa,0,5.19,-.3)
-  const head=new T.Group()
-  body.add(head)
-  head.position.set(0,5.78,-2.96)
-  const ears:T.Group[]=[]
-  oval(head,honey,0,.02,0,1.53,1.39,1.47)
-  oval(head,cream,0,-.56,-.5,1.28,.81,1.16)
-  oval(head,cream,0,-.36,-1.4,.82,.61,.91)
-  oval(head,0x271c1a,0,-.15,-2.16,.41,.26,.25)
-  oval(head,0x62473e,0,-.69,-2.03,.43,.049,.1)
-  for(const side of [-1,1]){
-    oval(head,0x392019,side*.9,.17,-1.13,.325,.375,.28)
-    oval(head,0x171718,side*.91,.18,-1.22,.274,.31,.224)
-    oval(head,0xffffff,side*.91-.078,.3,-1.42,.075,.074,.046)
-    oval(head,cream,side*.85,.71,-1,.31,.15,.16)
-    const ear=new T.Group()
-    ear.position.set(side*.9,.75,0)
-    ear.rotation.z=-side*.75
-    ears.push(ear)
-    ear.rotation.x=.18
-    head.add(ear)
-    const cone=limb(ear,tan,.11,.96,2.25,0,.72,0)
-    cone.scale.z=.5
-    const inner=limb(ear,0xc77963,.02,.66,1.78,0,.75,-.21)
-    inner.scale.z=.46
-    oval(ear,brown,0,.18,-.31,.47,.46,.08)
-  }
-  const tail=new T.Group()
-  tail.position.set(0,4.16,2.81)
-  body.add(tail)
-  const path=new T.CatmullRomCurve3([[0,0,0],[.45,.64,.63],[1.1,1.13,.32],
-    [1.34,1.22,-.53],[1.11,1.03,-1.5],[.64,.78,-2.05]].map(p=>new T.Vector3(...p)))
-  const curl=new T.TubeGeometry(path,32,1,10,false)
-  const pos=curl.getAttribute('position'),colors=[],v=new T.Vector3()
-  for(let i=0;i<pos.count;i++){
-    const t=Math.floor(i/11)/32,p=path.getPointAt(t)
-    v.fromBufferAttribute(pos,i).sub(p).multiplyScalar(.35-.22*t**3).add(p)
-    pos.setXYZ(i,v.x,v.y,v.z)
-    const color=new T.Color(tan).lerp(new T.Color(cream),Math.min(1,t*2.9))
-    colors.push(color.r,color.g,color.b)
-  }
-  curl.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  curl.computeVertexNormals()
-  tail.add(new T.Mesh(curl,new T.MeshStandardMaterial({vertexColors:true})))
-  const tip=path.getPoint(1)
-  oval(tail,cream,tip.x,tip.y,tip.z,.13,.13,.13)
-  const legs:{thigh:T.Group,ankle:T.Group,front:boolean,offset:number}[]=[]
-  for(const front of [true,false])for(const side of [-1,1]){
-    const thigh=new T.Group()
-    body.add(thigh)
-    thigh.position.set(side*.86,3.54,front?-1.65:1.93)
-    oval(thigh,honey,0,-.43,0,.55,1,.65)
-    limb(thigh,tan,.46,.32,1.48,0,-1,front?.14:-.1).rotation.x=front?-.15:.1
-    const ankle=new T.Group()
-    thigh.add(ankle)
-    ankle.position.set(0,-1.63,front?.19:-.17)
-    limb(ankle,honey,.32,.21,1.52,0,-.78,0)
-    oval(ankle,cream,0,-1.59,-.18,.345,.3,.5)
-    legs.push({thigh,ankle,front,offset:side*(front?1:-1)})
-  }
-  let phase=0
-  function animate(t:number,speed:number,dt:number){
-    const amount=Math.min(1,Math.abs(speed)/27)
-    phase+=speed*dt*(Math.abs(speed)>45?.49:.68)
-    body.position.y=.052*Math.sin(t*3)+amount*(.12-.13*Math.cos(phase*2))
-    tail.rotation.y=.23*Math.sin(t*(6+amount*4))
-    tail.rotation.x=.14*Math.cos(t*5)
+  const {lids,ears,pant}=headSculpt(head,fur,gloss)
+  const arc:Point[]=[[0,-.117,-.15],[.074,.312,.313],[.338,.816,.398],
+    [.664,1.063,.128],[.878,1.066,-.341],[.94,.943,-.785],[.834,.757,-1.119],[.63,.586,-1.245]]
+  cord(curl,arc,t=>(.158+.051*sin(t*PI))*(1-.985*t**5),
+    (t,u)=>tint(0xcf884b,0xffe7bd,smooth((t+.138*u-.163)*1.84)),52,27,
+    {count:2570,width:.0098,length:.179,lift:.42})
+  finish(tail,curl,fur)
+  const legs=[true,false].flatMap(front=>[-1,1].map(side=>makeLeg(body,fur,front,side)))
+  let phase=0,amount=0,breath=0
+  function animate(t:number,speed:number,dt:number,slope=0,portrait=false,azimuth=0,tilt=0){
+    const look=portrait?1:0
+    const run=smooth((abs(speed)-38)/34),stride=7.94+run*5.408
+    amount+=(min(1,abs(speed)/22)-amount)*(1-Math.exp(-dt*19))
+    phase=(phase+speed*dt/stride+1)%1
+    const step=phase*tau,beat=sin(step*2)
+    const bob=amount*(.021+(.093+.074*run)*cos(step*2+.44))+.017*sin(t*2.631)
+    body.position.y=bob
+    body.rotation.x=slope
+    body.rotation.z=.008*sin(t*2.53)+.019*amount*cos(step)
+    for(const leg of legs)leg.stepFoot(phase,stride,amount,bob,run,0)
+    const idle=1-amount
+    const sniff=idle*max(0,sin(t*1.024-.423))**5*(1-look)
+    const excited=max(amount*(.537+.463*run),look*smooth(.63+.746*cos(.775*t)))
+    breath+=(excited-breath)*(1-Math.exp(-dt*6.36))
+    pant(breath*(.956+.042*sin(8.901*t)),t)
+    head.position.y=4.507-.203*sniff-.146*amount
+    head.rotation.order='YXZ'
+    head.rotation.y=idle*(.217*sin(t*1.498)+.176*sin(t*.759))*(1-look*.8)-.035*amount*sin(step)-look*.45*sin(azimuth)
+    head.rotation.x=.016-.348*sniff+idle*.048*sin(t*2.093)+.05*amount*beat+look*min(.82,-.135+tilt*.811)
+    head.rotation.z=.052*idle*cos(t*1.22)+.083*look
+    tail.rotation.y=.078+.137*sin(t*5.01)+.034*sin(t*9.31)+.111*amount*sin(step)
+    tail.rotation.x=.073*cos(t*3.11)+.12*amount*beat
+    const blink=Math.max(0,Math.cos(t*1.722-.871+.215*sin(t*1.314)))**146
     for(const [i,ear] of ears.entries()){
-      ear.rotation.z=(1-i*2)*(.76+.057*Math.sin(2*phase)*amount+.14*Math.sin(3*t+i)**11)
-    }
-    head.rotation.y=(1-amount)*(.33*Math.sin(t*1.5)+.1*Math.sin(t*3))
-    head.rotation.x=-.12-.17*(1-amount)*Math.sin(t*1.6)+.054*amount*Math.sin(2*phase)
-    for(const {thigh,ankle,front,offset} of legs){
-      const flex=amount*Math.max(0,offset*Math.cos(phase))
-      thigh.rotation.x=amount*offset*.57*Math.sin(phase)+(front?.41:-.4)*flex
-      ankle.rotation.x=(front?-.95:.9)*flex
+      const side=i*2-1
+      ear.rotation.z=-side*(.56+.062*amount*beat+.071*sin(t*2.69+i)+.147*max(0,sin(t*2.235+i))**13+.021*look)
+      ear.rotation.x=.093+.165*amount+.078*sin(t*1.76+i)-.19*look
+      lids[i].scale.y=1-.903*blink
     }
   }
-  return {root,animate}
+  animate(0,0,0)
+  return {root,animate,harness,head,paws:legs.map(leg=>leg.paw)}
 }

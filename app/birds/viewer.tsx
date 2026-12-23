@@ -6,9 +6,24 @@ import {callLevel} from './calls'
 import {sculpt} from './shape'
 import {isButterfly,isInsect,type Animal} from '../wildlife/records'
 
-function support(wood:boolean){
+function groundShade(){
+  const art=document.createElement('canvas')
+  art.width=art.height=96
+  const brush=art.getContext('2d')!
+  const fade=brush.createRadialGradient(48,48,0,48,48,48)
+  fade.addColorStop(0,'#2b302047');fade.addColorStop(1,'#26352800')
+  brush.fillStyle=fade;brush.fillRect(0,0,96,96)
+  const shade=new T.Mesh(new T.PlaneGeometry(4.73,2.42),new T.MeshBasicMaterial({
+    transparent:true,map:new T.CanvasTexture(art),depthWrite:false,side:T.DoubleSide
+  }))
+  shade.rotation.x=-Math.PI/2
+  shade.position.y=-.039
+  return shade
+}
+
+function support(code:string){
   const branch=sculpt(true)
-  if(wood){
+  if(code==='rebwoo'){
     branch.taper([.59,-6,0],[.44,6,0],.61,.433,0x675443)
     for(let i=0;i<18;i++){
       const a=i*Math.PI/9
@@ -20,16 +35,37 @@ function support(wood:boolean){
       }
     }
   }else{
-    branch.taper([-5.8,-1.46,-4],[-.072,-.28,-.386],.387,.293,0x62442f)
-    branch.taper([-.072,-.28,-.386],[.139,-.274,.39],.296,.29,0x65452e)
-    branch.taper([.139,-.274,.39],[5.45,-.726,4],.283,.157,0x795134)
-    branch.oval([-.072,-.28,-.386],[.304,.287,.302],0x60412c)
-    branch.oval([.139,-.274,.39],[.296,.289,.311],0x6c462b)
-    branch.taper([1.57,-.39,1.39],[2.44,-1.19,1.56],.123,.047,0x76442b)
-    branch.taper([-1.92,-.64,-1.55],[-2.82,-.303,-1.03],.111,.04,0x623f28)
-    branch.feather([-2.62,-.36,-1.12],[-3.67,.08,-1.49],.168,.078,0x64794a,0,.13)
-    branch.feather([-2.81,-.3,-1.03],[-3.81,-.52,-.79],.166,.09,0x40613f,0,.12)
-    branch.feather([2.24,-1.01,1.39],[2.97,-1.85,1.64],.19,.09,0x536e3c,0,.06)
+    // Keep the cut ends outside the default portrait, particularly in
+    // the nearly front-on view of the wren. The toes rest on the crook.
+    const wren=code==='carwre'
+    const trunk=new T.CatmullRomCurve3((wren
+      ?[[-6.12,-1.571,2.718],[-2.51,-.803,.508],[-1.11,-.447,-.124],[-.084,-.279,-.368],
+        [.108,-.286,.341],[.924,-.409,-.132],[2.12,-.553,-1.232],[6.439,-1.672,-4.431]]
+      :[[-6.812,-1.92,-4.267],[-2.11,-.67,-1.626],[-.481,-.331,-.815],[-.072,-.28,-.386],
+        [.139,-.274,.39],[.741,-.293,.86],[1.932,-.422,1.521],[6.93,-.917,3.873]]).map(p=>new T.Vector3(...p)))
+    const n=159,stem=trunk.getSpacedPoints(n),{normals,binormals}=trunk.computeFrenetFrames(n,false)
+    branch.surface(n,52,(t,u,v)=>{
+      const a=Math.atan2(u,v),i=Math.round(n*t)
+      const chink=.017*Math.cos(a*14+3*Math.sin(t*5))+.009*Math.sin(a*32-16*t)+.007*Math.cos(18*a+117*t)
+      const r=.404-.225*t+chink
+      return stem[i].clone().addScaledVector(normals[i],r*u).addScaledVector(binormals[i],r*v).toArray()
+    },(t,u,v,x,y,z)=>{
+      const a=Math.atan2(u,v)
+      const ridges=Math.cos(a*14+3*Math.sin(t*5))+.723*Math.sin(18*a-41*t)+.36*Math.sin(137*y-38*x)
+      const spot=Math.cos(13*y-21*z)+Math.sin(24*x+19*z)+Math.sin(13*z+7*x)
+      if(spot>1.966)return ridges>.5?0xa39a84:0x7a7961
+      return ridges<-.78?0x49352b:ridges>.94?0x967457:ridges<.21?0x664834:0x795841
+    })
+    for(const dir of [-1,1]){
+      const base=stem[Math.round(n*(.514+dir*.173))]
+      const a=base.clone().add(new T.Vector3(dir*.824,dir>0?-.634:.385,-.316*dir))
+      branch.taper(base.toArray(),a.toArray(),.113,.037,0x654432)
+      for(let i=0;i<3;i++){
+        const end=a.clone().add(new T.Vector3(.897*dir,.409-.431*i,dir*(i*.56-.266)))
+        branch.feather(a.toArray(),end.toArray(),.192,.051,[0x58743d,0x385936,0x537042][i],.037,.194)
+        branch.feather(a.toArray(),end.toArray(),.012,.008,0x7b8a49,.082,.194)
+      }
+    }
   }
   const mesh=branch.mesh(new T.MeshStandardMaterial({vertexColors:true}))
   mesh.receiveShadow=true
@@ -39,13 +75,14 @@ function support(wood:boolean){
 function dispose(group:T.Object3D){
   const materials=new Set<T.Material>()
   group.traverse(part=>{
+    if(part instanceof T.SkinnedMesh)part.skeleton.dispose()
     if(part instanceof T.Mesh){
       part.geometry.dispose()
       materials.add(part.material)
     }
   })
   materials.forEach(material=>{
-    if(material instanceof T.MeshStandardMaterial)material.map?.dispose()
+    if(material instanceof T.MeshStandardMaterial||material instanceof T.MeshBasicMaterial)material.map?.dispose()
     material.dispose()
   })
 }
@@ -54,29 +91,31 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
   renderer.shadowMap.enabled=true
   const scene=new T.Scene()
-  const key=new T.DirectionalLight(0xfff6dc,2.21)
+  const key=new T.DirectionalLight(0xfff3da,2.37)
   key.position.set(3,5,4)
   key.castShadow=true
   key.shadow.mapSize.set(1024,1024)
   key.shadow.normalBias=.016
-  const rim=new T.DirectionalLight(0xfff8ed,1.55)
+  const rim=new T.DirectionalLight(0xfff8ed,1.79)
   rim.position.set(-3,3,-4)
-  scene.add(key,rim,new T.HemisphereLight(0xfffcf1,0xe7e1d8,1.81))
+  scene.add(key,rim,new T.HemisphereLight(0xf2f8ff,0xe0dbcb,1.67))
   const camera=new T.OrthographicCamera(-4,4,3,-3,.1,40)
   const center=new T.Vector3()
   const media=matchMedia('(prefers-reduced-motion: reduce)')
-  let displayed:Animal,folded=false
+  let displayed:Animal,folded=false,goldCup=false
   let bird:ReturnType<typeof modelFor>,yaw=0,pitch=0,azimuth=0,elevation=0
   let branch:T.Object3D,raf=0,visible=true,width=6,height=4
   function reset(){
     azimuth=displayed.code==='banded'?-.27:displayed.code==='bumble'?-.21:displayed.code==='sandhill'?-.33:displayed.code==='heron'?2.85:.26
     elevation=isInsect(displayed)&&displayed.code!=='banded'?displayed.code==='pair'?.852:1.1:.098
     if(isButterfly(displayed)){
-      azimuth=folded?.17:-1.54
+      azimuth=folded?goldCup?-.561:.17:-1.54
       elevation=folded?.18:1.293
     }
-    if(displayed.code==='owl')azimuth=-2.349
-    if(displayed.code==='pigeon')azimuth=1.966
+    if(displayed.code==='owl'){azimuth=-2.349;elevation=.152}
+    if(displayed.code==='carwre'){azimuth=1.031;elevation=-.102}
+    if(displayed.code==='norcar'){azimuth=-.19;elevation=-.036}
+    if(displayed.code==='pigeon'){azimuth=1.79;elevation=.204}
     yaw=azimuth;pitch=elevation
   }
   function resize(){
@@ -92,22 +131,22 @@ function viewer(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,player:React.
   function pose(value:boolean,instant=false){
     if(!bird||!('fold' in bird)||typeof bird.fold!=='function')return
     folded=value
-    center.y=value?1.78:.48
-    center.x=value?-.93:-.33
+    center.y=value?goldCup?.597:1.78:.48
+    center.x=value?goldCup?-.544:-.93:-.33
     bird.fold(value,instant||media.matches)
-    azimuth=value?.17:-1.54
+    azimuth=value?goldCup?-.561:.17:-1.54
     elevation=value?.18:1.293
     if(instant)reset()
     resize()
   }
-  function show(species:Animal){
+  function show(species:Animal,frame?:string){
     if(bird){
       scene.remove(bird.root,branch)
       dispose(bird.root);dispose(branch)
     }
-    displayed=species
-    bird=modelFor(species,true)
-    branch=isInsect(species)||['sandhill','heron','owl','pigeon'].includes(species.code)?new T.Group():support(species.code==='rebwoo')
+    displayed=species;goldCup=frame==='gulf-yellow'
+    bird=modelFor(species,true,frame)
+    branch=isInsect(species)?new T.Group():['sandhill','heron','owl','pigeon'].includes(species.code)?groundShade():support(species.code)
     bird.bounds.getCenter(center)
     const size=bird.bounds.getSize(new T.Vector3())
     width=Math.max(size.x,size.y*.98,size.z)
@@ -174,11 +213,11 @@ export function Viewer({bird,player,frame}:{bird:Animal,frame?:string,player:Rea
     display.current=view
     return ()=>{canvas.removeEventListener('webglcontextlost',lost);view.stop();display.current=null}
   },[player])
-  const initial=['monarch','monarch-pink','zebra','gulf-silver','spicebush-side','tiger','tiger-side'].includes(frame??'')
+  const initial=['monarch','monarch-pink','zebra','gulf-yellow','gulf-silver','spicebush-side','tiger','tiger-side'].includes(frame??'')
   const [setting,fold]=useState<{image?:string,closed:boolean}>()
   const folded=setting?.image===frame&&setting?setting.closed:initial
   const current=useRef<string|undefined>(undefined)
-  useEffect(()=>{display.current?.show(bird)},[bird])
+  useEffect(()=>{display.current?.show(bird,frame)},[bird,frame])
   useEffect(()=>{
     display.current?.pose(folded,current.current!==frame)
     current.current=frame

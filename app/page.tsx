@@ -1,7 +1,8 @@
 import {lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore} from 'react'
-import {ArrowLeft, ArrowRight, ArrowUpRight, Bird, ChevronLeft, ChevronRight, CirclePlay, Flower2, Map as MapIcon, MapPin, Menu, PawPrint, Play, Sprout, X} from 'lucide-react'
-import {areaName, covers, mapPath, photo, tourOrder, tourPath, zone} from './model'
+import {ArrowLeft, ArrowRight, ArrowUpRight, Bird, Box, ChevronLeft, ChevronRight, CirclePlay, Flower2, Map as MapIcon, MapPin, Menu, PawPrint, Play, Sprout, X} from 'lucide-react'
+import {areaName, covers, findItem, mapPath, photo, tourOrder, tourPath, zone} from './model'
 import {Modal} from './modal'
+import {Entrance} from './entrance'
 import {Guide} from './guide'
 import {Atlas} from './atlas'
 
@@ -24,12 +25,13 @@ function Header({page}:{page:string}) {
 }
 
 const slides=[
-  ['back','L','The wooden boardwalk over the lily pads'],
+  ['yard-gulf-yellow','gulf','The silver-spotted underside of a Gulf Fritillary feeding on a yellow flower'],
   ['walk','H','Figment, a tan Chihuahua in a green harness, following the mulched path'],
   ['heron','J','The metal heron between flowers and the front border'],
   ['beds','M','Copper-colored raised beds below Spanish moss'],
   ['carambola','F','Star fruit ripening beside the house'],
-  ['lakeside','L','Palmettos and cypress at the water’s edge']
+  ['lakeside','L','Palmettos and cypress at the water’s edge'],
+  ['back','L','The wooden boardwalk over the lily pads']
 ]
 function Home({film}:{film:()=>void}){
   const [slide,setSlide]=useState(0)
@@ -57,7 +59,9 @@ function Home({film}:{film:()=>void}){
           </div>
         </div>
         <div className="slides">
-          <a href={mapPath(id)} aria-live="polite"><MapPin/>{areaName(id)}</a>
+          <a href={id==='gulf'?'#pollinators/gulf/gulf-yellow':mapPath(id)} aria-live="polite">
+            {id==='gulf'?<><Flower2/>Gulf Fritillary</>:<><MapPin/>{areaName(id)}</>}
+          </a>
           <button className="circle" aria-label="Previous photograph" onClick={()=>setSlide((slide+slides.length-1)%slides.length)}><ChevronLeft/></button>
           <button className="circle" aria-label="Next photograph" onClick={()=>setSlide((slide+1)%slides.length)}><ChevronRight/></button>
         </div>
@@ -77,25 +81,40 @@ function Home({film}:{film:()=>void}){
       <a className="small-map inline-link" href="#map"><MapIcon/>View full map</a>
       <section className="spotlight">
         <div><span className="eyebrow">Plant guide</span><h2>What’s growing here?</h2>
-          <p>Find a plant by its leaves, flowers or fruit. Each record pairs a garden photograph with its location on the map.</p>
+          <p>Find a plant by its leaves, flowers or fruit. Explore mapped plants and dated photographs from the garden album.</p>
           <a className="inline-link" href="#plants">Browse the guide <ArrowRight/></a>
         </div>
-        {['coontie','princess','banana'].map(key=><a key={key} href={'#plants/'+key}><img src={photo(key)} alt={key==='princess'?'Purple princess flower':key} loading="lazy"/></a>)}
+        {['coontie','princess','banana'].map(id=>{
+          const item=findItem(id)!
+          return <a className="plant-intro" key={id} href={tourPath(item.zone,id)} aria-label={'3D close-up of '+item.name}>
+            <img src={photo(id)} alt="" loading="lazy"/><span><Box/>{item.name}</span>
+          </a>
+        })}
       </section>
-      <a className="home-birds" href="#birds"><Bird/><div><h2>Birds of Middle Grounds</h2><p>Hear calls from the garden’s BirdWeather station and meet the birds in our yard photographs.</p></div><ArrowRight/></a>
-      <a className="home-birds" href="#pollinators"><Flower2/><div><h2>Garden pollinators</h2><p>Turn a butterfly to see both sides of its wings, or watch bees feed across a flower head.</p></div><ArrowRight/></a>
+      <div className="home-guides">
+        <a href="#birds">
+          <img loading="lazy" src={photo('yard-cranes-beds')} alt="Two Sandhill Cranes beside a raised garden bed"/>
+          <div><h2>Birds</h2><p>Listen to calls recorded here and follow the cranes through the Meadow.</p>
+            <span className="inline-link"><Bird/>Bird guide <ArrowRight/></span></div>
+        </a>
+        <a href="#pollinators">
+          <img loading="lazy" src={photo('yard-gulf')} alt="A Gulf Fritillary on a bright pink zinnia"/>
+          <div><h2>Pollinators</h2><p>Turn a butterfly to see both sides of its wings or watch a bee feed.</p>
+            <span className="inline-link"><Flower2/>Pollinator guide <ArrowRight/></span></div>
+        </a>
+      </div>
     </section>
   </>
 }
 function About({film}:{film:()=>void}){
   return <article className="wrap about">
     <div><span className="eyebrow">About the garden</span><h1>Middle Grounds</h1>
-      <p>Middle Grounds is a lakeside garden in Florida. Native plants grow alongside ornamentals, kitchen herbs and fruit trees. Figment, the tan Chihuahua in the green harness, knows these paths well.</p>
+      <p>Middle Grounds is a lakeside garden in Florida. Native plants grow alongside ornamentals, kitchen herbs and fruit trees. <a href="#tour/H/figment">Meet Figment</a>, the 5½-pound Chihuahua in the avocado-print harness. She knows these paths well.</p>
       <p>Two walks on December 22, 2026 take us from the street to the dock and back. The walks, flower close-ups and photographs of the garden on the same day inform this tour. The <a href="#birds">bird</a> and <a href="#pollinators">pollinator</a> guides also draw on photographs from earlier years.</p>
       <button className="inline-link" onClick={film}><CirclePlay/>Watch the walk · 52 seconds</button>
       <h2>Reading the garden</h2>
       <p>The <a href="#map">garden map</a> and <a href="#tour">3D tour</a> share a drawing of seven areas from the street to the lake. The walks establish the layout. Earlier photographs add seasonal flowers, fruit and visits from wildlife. The slopes, distances and positions of individual plants are estimates.</p>
-      <p>The <a href="#plants">plant guide</a> distinguishes identifications, likely matches and open questions. The 2019 list preserves proposed names and quantities separately. A native species label describes the species, without establishing a cultivar’s origin.</p>
+      <p>The <a href="#plants">plant guide</a> distinguishes identifications, likely matches and open questions. Dated album entries without a known planting spot stay off the map. Follow the links in individual records to compare the garden photographs with descriptions from the Florida Native Plant Society and university extension guides. A Florida native label applies to the species. The origins of individual garden plants can vary.</p>
     </div>
     <figure><img src={photo('dock-dog')} alt="Figment standing beside the dock bench"/><figcaption>Figment on the dock · Garden loop, 9:22</figcaption></figure>
   </article>
@@ -109,13 +128,13 @@ export default function Garden(){
     document.title=(page==='home'?'':page==='tour'?'3D tour with Figment · ':sections.find(([id])=>id===page)![1]+' · ')+'Middle Grounds'
     window.scrollTo(0,0)
   },[page])
-  if(page==='tour')return <Suspense fallback={<div className="loader">Opening the garden…</div>}>
+  if(page==='tour')return <Suspense fallback={<Entrance area={zone(section)??tourOrder[0]}/>}>
     <Tour area={zone(section)??tourOrder[0]} target={pin}/>
   </Suspense>
   return <><Header page={page} key={page}/><main>
-    {page==='map'?<Atlas section={section==='plan'?'':section} pin={pin}/>:
-      page==='plants'?<Guide selected={section} pin={pin}/>:
-      page==='birds'||page==='pollinators'?<Suspense fallback={<div className="loader">Opening the wildlife guide…</div>}><Birds selected={section} insects={page==='pollinators'}/></Suspense>:
+    {page==='map'?<Atlas section={zone(section)?.id??''} pin={pin}/>:
+      page==='plants'?<Guide selected={section}/>:
+      page==='birds'||page==='pollinators'?<Suspense fallback={<div className="loader">Opening the wildlife guide…</div>}><Birds selected={section} chosen={pin} insects={page==='pollinators'}/></Suspense>:
       page==='about'?<About film={()=>setFilm(true)}/>:<Home film={()=>setFilm(true)}/>}
     {film&&<Modal label="Garden walk highlights" film close={()=>setFilm(false)}>
       <video src="./walk.mp4" controls autoPlay muted playsInline aria-label="Silent highlights of both garden walks"/>

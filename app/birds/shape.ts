@@ -1,7 +1,9 @@
 import * as T from 'three'
 
 type Point=[number,number,number]
-type Paint=number|((t:number,u:number,v:number,x:number,y:number)=>number)
+type Paint=number|((t:number,u:number,v:number,x:number,y:number,z:number)=>number)
+// Fine hairs follow the surface from the first ring to the last.
+type Fibers={count:number,length:number,width:number,lift:number,reverse?:boolean}
 type Ring=[number,number,number,number] // center x and y, vertical radius, half width
 
 // A single indexed surface batch for each moving part. Paint in surface coordinates
@@ -9,15 +11,17 @@ type Ring=[number,number,number,number] // center x and y, vertical radius, half
 export function sculpt(fine:boolean){
   const points:number[]=[],colors:number[]=[],index:number[]=[]
   const pigment=new T.Color()
-  function surface(length:number,sides:number,shape:(t:number,u:number,v:number)=>Point,paint:Paint){
+  const coats:{base:number,length:number,sides:number,fibers:Fibers}[]=[]
+  function surface(length:number,sides:number,shape:(t:number,u:number,v:number)=>Point,paint:Paint,fibers?:Fibers){
     const base=points.length/3
+    if(fibers)coats.push({base,length,sides,fibers})
     for(let i=0;i<=length;i++){
       const t=i/length
       for(let j=0;j<sides;j++){
         const a=j*2*Math.PI/sides,u=Math.cos(a),v=Math.sin(a)
         const [x,y,z]=shape(t,u,v)
         points.push(x,y,z)
-        pigment.setHex(typeof paint==='number'?paint:paint(t,u,v,x,y))
+        pigment.setHex(typeof paint==='number'?paint:paint(t,u,v,x,y,z))
         // Break up solid patches along the grain of the contour feathers.
         if(length>32&&sides>24){
           const grain=Math.sin(172*z+56*y+15*x)*.044+Math.sin(114*y-6*x+42*z)*.048
@@ -30,16 +34,16 @@ export function sculpt(fine:boolean){
       }
     }
   }
-  function oval([x,y,z]:Point,[rx,ry,rz]:Point,paint:Paint,tilt=0,n=12){
+  function oval([x,y,z]:Point,[rx,ry,rz]:Point,paint:Paint,tilt=0,n=12,plumage?:Fibers){
     const a=Math.cos(tilt),b=Math.sin(tilt)
     surface(fine?n:Math.max(6,Math.round(n*.58)),fine?n*2:n,(t,u,v)=>{
       const d=Math.PI*(t-.5),r=Math.cos(d),h=Math.sin(d)*rx,k=r*u*ry
       return [x+h*a-k*b,y+k*a+h*b,z+r*v*rz]
-    },paint)
+    },paint,plumage)
   }
   // Cross sections run from tail to bill. Catmull-Rom interpolation rounds
   // the breast and tapers the transition into the neck.
-  function loft(profile:Ring[],paint:Paint,sides=36,steps=5,half:0|-1|1=0){
+  function loft(profile:Ring[],paint:Paint,sides=36,steps=5,half:0|-1|1=0,plumage?:Fibers){
     const last=profile.length-1
     surface(last*(fine?steps:Math.max(2,Math.round(steps*.55))),fine?sides:sides/2,(t,u,v)=>{
       const i=Math.min(last-1,Math.floor(t*last)),p=t*last-i
@@ -49,17 +53,28 @@ export function sculpt(fine:boolean){
       })
       const h=half?half*Math.max(0,half*u):u
       return [ring[0],ring[1]+h*ring[2],v*ring[3]]
-    },paint)
+    },paint,plumage)
   }
   // Rachis extends from a to b. Bow the vane along the back of the wing.
   function feather(a:Point,b:Point,width:number,depth:number,paint:Paint,bow=0,curve=0){
     const angle=Math.atan2(b[1]-a[1],b[0]-a[0])
     const c=Math.cos(angle),s=Math.sin(angle)
-    surface(typeof paint==='number'?(fine?12:7):(fine?44:27),fine?16:12,(t,u,v)=>{
-      const r=Math.pow(Math.sin(t*Math.PI),.38)*(1.1-.24*t),arc=4*t*(1-t)
+    const start=colors.length
+    const length=typeof paint==='number'?(fine?18:7):(fine?45:23),sides=fine?20:12
+    surface(length,sides,(t,u,v)=>{
+      const r=Math.pow(Math.sin(t*Math.PI),.377)*(1.074-.19*t)*(1+.07*u),arc=4*t*(1-t)
       return [a[0]+(b[0]-a[0])*t-s*u*width*r,a[1]+(b[1]-a[1])*t+c*u*width*r+arc*curve,
-        a[2]+(b[2]-a[2])*t+v*depth*r*(1-.22*Math.abs(u))+arc*bow]
+        a[2]+(b[2]-a[2])*t+v*depth*r*(1-.39*Math.abs(u))+arc*bow]
     },paint)
+    // Rachis, overlapping vanes, and barbs angled back towards the tip.
+    // Use local coordinates so a pale wing bar continues across the shaft.
+    for(let i=0;i<=length;i++)for(let j=0;j<sides;j++){
+      const t=i/length,u=Math.abs(Math.cos(j*2*Math.PI/sides))
+      const barb=Math.cos(i*2.73-u*(6.19+4*t)+a[0]*27)
+      const k=start+3*(i*sides+j)
+      const light=1-.215*u*u+.067*barb+.15*(t-.5)+(u<.04?.075:0)
+      for(let c=0;c<3;c++)colors[k+c]*=light
+    }
   }
   function taper(a:Point,b:Point,r:number,end:number,paint:number){
     const axis=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize()
@@ -74,16 +89,64 @@ export function sculpt(fine:boolean){
         a[2]+t*(b[2]-a[2])+w*(u*p.z+v*q.z)]
     },paint)
   }
-  function mesh(material:T.Material){
+  function geometry(){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     g.setIndex(index)
     g.computeVertexNormals()
-    const part=new T.Mesh(g,material)
+    if(coats.length){
+      // Interpolate the root and normal on the same triangles as the skin.
+      // A tapered tip follows the local grain, even around a curl or shoulder.
+      const normals=Array.from(g.getAttribute('normal').array)
+      let seed=31791
+      const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+      const n=new T.Vector3(),along=new T.Vector3(),side=new T.Vector3()
+      const pos=new T.Vector3(),c=new T.Color()
+      for(const {base,length,sides,fibers:f} of coats){
+        for(let i=0;i<f.count;i++){
+          const a=rand()*length,b=rand()*sides,s=a%1,t=b%1
+          const k=base+Math.floor(a)*sides,l=k+Math.floor(b),r=k+(Math.floor(b)+1)%sides
+          const blend=(v:number[],j:number)=>s+t<1?
+            (1-s-t)*v[l*3+j]+t*v[r*3+j]+s*v[(l+sides)*3+j]:
+            (s+t-1)*v[(r+sides)*3+j]+(1-s)*v[r*3+j]+(1-t)*v[(l+sides)*3+j]
+          for(let j=0;j<3;j++){
+            pos.setComponent(j,blend(points,j))
+            along.setComponent(j,points[(l+sides)*3+j]-points[l*3+j])
+            n.setComponent(j,blend(normals,j))
+          }
+          n.normalize()
+          along.addScaledVector(n,-along.dot(n)).normalize()
+          if(f.reverse)along.negate()
+          side.crossVectors(along,n).normalize()
+          along.addScaledVector(side,(rand()-.5)*.56)
+          const w=f.width*(.45+.72*rand()),h=f.length*(.45+.76*rand())
+          const v=points.length/3
+          pos.addScaledVector(n,-w*.12)
+          points.push(pos.x-side.x*w,pos.y-side.y*w,pos.z-side.z*w,
+            pos.x+side.x*w,pos.y+side.y*w,pos.z+side.z*w)
+          pos.addScaledVector(along,h).addScaledVector(n,h*f.lift*(.58+rand()*.9))
+          points.push(pos.x,pos.y,pos.z)
+          c.setRGB(blend(colors,0),blend(colors,1),blend(colors,2)).multiplyScalar(.64+.62*rand())
+          for(const scale of [.89,.92,1.16]){
+            normals.push(n.x,n.y,n.z)
+            colors.push(c.r*scale,c.g*scale,c.b*scale)
+          }
+          index.push(v,v+1,v+2)
+        }
+      }
+      g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+      g.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+      g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+      g.setIndex(index)
+    }
+    return g
+  }
+  function mesh(material:T.Material){
+    const part=new T.Mesh(geometry(),material)
     part.castShadow=true
     return part
   }
-  return {mesh,oval,loft,feather,taper,surface}
+  return {geometry,mesh,oval,loft,feather,taper,surface}
 }
 export type Sculpt=ReturnType<typeof sculpt>

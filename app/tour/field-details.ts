@@ -1,0 +1,151 @@
+import * as T from 'three'
+import {sculpt} from '../birds/shape'
+import type {Parts, XYZ} from './batch'
+
+// A strip of yellow vinyl bends back on itself round the twig. Keep the
+// reverse unprinted. Lettering is redrawn from the 17:08 garden-loop label.
+function plantLabel(){
+  const page=document.createElement('canvas')
+  page.width=1024;page.height=192
+  const ctx=page.getContext('2d')!
+  ctx.fillStyle='#f7c54f';ctx.fillRect(0,0,page.width,page.height)
+  ctx.fillStyle='#34251a';ctx.font='bold 43px Arial'
+  ctx.fillText('Grumichama / Brazilian Black Cherry',26,62,799)
+  ctx.font='italic 34px Georgia';ctx.fillText('Eugenia brasiliensis',26,114)
+  const map=new T.CanvasTexture(page)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  const shape=new T.BufferGeometry(),p=[],uv=[],indices=[]
+  const path=(i:number)=>{
+    const t=i/28
+    if(i<=28)return [-4.29+4.31*t,.603*(1-t),.293+.181*Math.sin(Math.PI*t)]
+    const a=Math.PI*(i-28)/18
+    return [.02+Math.sin(a)*.311,0,.293*Math.cos(a)]
+  }
+  for(let i=0;i<=46;i++){
+    const [x,y,z]=path(i),j=2*i
+    const a=i/28
+    for(const s of [-1,1]){
+      p.push(x,y+s*.373,z-s*.112*Math.cos(a*Math.PI))
+      uv.push(Math.min(a,.981),s<0?0:1)
+    }
+    if(i)indices.push(j-2,j,j+1,j+1,j-1,j-2)
+  }
+  shape.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  shape.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  shape.setIndex(indices);shape.computeVertexNormals()
+  shape.addGroup(0,indices.length,0);shape.addGroup(0,indices.length,1)
+  return new T.Mesh(shape,[new T.MeshStandardMaterial({map,roughness:.6}),
+    new T.MeshStandardMaterial({side:T.BackSide,color:0xe2ab31})])
+}
+
+function grumichama({frame,part,bar,beam,leaf,rand,place}:Parts){
+  const x=814,z=782
+  // The dark support is just behind a mottled, paler fork. Teal tape
+  // passes behind both and knots on the viewer's right.
+  beam(0x724938,[x-1.9,0,z-.38],[x+.74,17.18,z-.38],.373,.451)
+  const trunk=(h:number):XYZ=>[x-.97+(h-7)*.197+.113*Math.sin(h*1.14),h,z]
+  for(let k=0;k<19;k++){
+    const a=trunk(k),b=trunk(k+1)
+    bar(k<8?0x715238:0x877358,a,b,.331-k*.0091)
+    for(let i=0;i<6;i++){
+      const [u,y,v]=trunk(k+rand())
+      part('petal',i%2?0x788145:0xb3aa89,u+(rand()-.5)*.27,y,v+.266-.008*k,.116,.163,.041,0,.31,rand())
+    }
+  }
+  for(const h of [5.1,10.8]){
+    const [a,b,c]=trunk(h)
+    for(let i=0;i<14;i++){
+      const p=(j:number):XYZ=>[a+.432*Math.sin(j*Math.PI/7),b+.079*Math.cos(j*Math.PI/7),c-.186+.61*Math.cos(j*Math.PI/7)]
+      beam(0x0a9797,p(i),p(i+1),.082,.218)
+    }
+    part('bud',0x118683,a+.408,b,c+.117,.182,.143,.126)
+    beam(0x09aeab,[a+.408,b,c+.117],[a+1.35,b-.775,c+.6],.264,.05)
+    beam(0x0d7f75,[a+.408,b,c+.117],[a+.926,b+.429,c+.34],.19,.055)
+  }
+  const hues=[0x477121,0x66822e,0x618527,0x345815,0x87a429]
+  for(let j=0;j<16;j++){
+    const h=3.21+j*.919,dir=h>6.1&&h<13.9?1.73+(2.4*j)%2.92:j*2.4,[u,y,v]=trunk(h)
+    const r=3.25+1.87*rand()
+    const node=(t:number):XYZ=>[u+Math.sin(dir)*r*t,y+t*(1.62+2.31*t),v+Math.cos(dir)*r*t]
+    for(let i=1;i<=7;i++){
+      const p=node(i/7)
+      bar(i<4?0x775c39:0x63432a,node((i-1)/7),p,.164-i*.012,true)
+      if(i<2||p[2]>780.7&&p[1]>9.8&&p[1]<13.02&&p[0]<815)continue
+      for(const s of [-1,1]){
+        const a=dir+s*(1.274+.21*Math.cos(i*3.11)),len=2.33+1.145*rand()
+        leaf(hues[(j+i)%5],...p,len*.468,len,a,1.933-i*.184,'herb')
+      }
+    }
+  }
+  const [u,y,v]=trunk(11.836)
+  place(plantLabel(),u,y,v)
+  frame('cherry',u-1.952,y+.144,v,6.74,-.066,.143,.624)
+}
+
+function beans({bar,leaf,part,rand,frame,place}:Parts){
+  // Terrace bed, front walk 5:36. A long petiole ends in three leaflets.
+  const center=302,z=893
+  const colors=[0x7ba42e,0x518121,0x749434,0x9cb840,0x528939]
+  for(let i=0;i<29;i++){
+    const a=2.4*i,r=7.9*Math.sqrt(i/29)
+    const x=center+r*Math.sin(a),v=z+r*Math.cos(a),h=2.2+rand()*3.48
+    const at=(t:number):XYZ=>[x+1.43*Math.sin(a+t*2.71)*t,h*t,v+t*1.53*Math.cos(a+t*2.71)]
+    for(let j=0;j<5;j++){
+      const t=(j+1)/5,p=at(t),dir=a+2.88*j
+      bar(0x71913a,at(j/5),p,.056)
+      const end:XYZ=[p[0]+1.26*Math.sin(dir),p[1]+.761,p[2]+1.26*Math.cos(dir)]
+      bar(0x74a136,p,end,.051)
+      for(const s of [-1,0,1]){
+        const len=(s?1.614:2.27)*(.926+rand()*.38)
+        leaf(colors[(i+j)%5],...end,len*.761,len,dir+s*1.426,1.61-.432*t+rand()*.662,'herb')
+      }
+    }
+  }
+  for(const s of [-1,1]){
+    const x=center+(s<0?-2.163:.34),y=s<0?6.87:7.14,v=z+(s<0?-1.1:.381)
+    bar(0x829339,[x-.73,y-4.23,v],[x,y,v],.078,true)
+    part('bud',0xc77580,x,y,v,.13,.089,.134)
+    const pod=sculpt(true)
+    // A tapered, slightly squashed cross-section sweeps over the seeds.
+    // The purple seam follows one continuous edge right up to the beak.
+    pod.surface(86,28,(t,u,w)=>{
+      const bulge=.091+.041*(.5-.5*Math.cos(t*54))
+      const r=bulge*Math.min(1,Math.sqrt(t*11),((1-t)*6)**.85)
+      return [t*3.23-.33*r*w,.435*Math.sin(t*3.66)-1.754*t*t+r*u,t*1.324+r*w*.829]
+    },(t,u,w)=>{
+      const seam=.57*u+.82*w
+      const sun=.47+.34*Math.sin(12*t+u*3.872)+.15*Math.cos(t*73)
+      if(t>.953||seam>.986)return 0x62332d
+      if(seam>.841+sun*.132)return 0x8c4b37
+      return s>0?sun<.23?0xb88752:0xa5ac61:sun>.63?0xe3c875:0xb8b462
+    })
+    place(pod.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.588,side:T.DoubleSide})),x,y,v)
+  }
+  frame('trailing',center+.436,6.88,z+.943,7.16,.039,.73)
+}
+
+function redStems({part,bar,leaf,frame,rand}:Parts){
+  const x=779,z=549
+  part('pot',0xc8bdae,x,2.24,z,2.931,4.48,2.931)
+  part('disc',0x403329,x,4.032,z,2.562,.212,2.562)
+  bar(0x917456,[x,4,z],[x-.084,13,z-.95],.186)
+  for(let i=0;i<12;i++){
+    const a=i*2.395,h=i<3?19+rand()*4:6+rand()*7
+    const at=(t:number):XYZ=>[x+Math.sin(a)*(t*5+.51)+.233*Math.sin(t*7),4.07+h*t,z+Math.cos(a)*(t*4+.67)]
+    for(let k=1;k<=10;k++){
+      const p=at(k/10)
+      bar(k<3?0x7a573a:0x9c5050,at((k-1)/10),p,.108-.0047*k)
+      for(const b of [-1,1]){
+        const tone=i===2&&k>=8?0xc7ac34:k>7?0x99ba38:0x568121
+        leaf(tone,...p,.701+rand()*.48,2.445+rand()*.698,a+k*1.54+b*1.539,k===10?.628:1.435)
+      }
+    }
+  }
+  frame('yellow-heads',x,16.27,z,21.17,.559,.173)
+}
+export function fieldDetails(parts:Parts){
+  parts.seeded(102889,()=>grumichama(parts))
+  parts.seeded(336,()=>beans(parts))
+  parts.seeded(896,()=>redStems(parts))
+}

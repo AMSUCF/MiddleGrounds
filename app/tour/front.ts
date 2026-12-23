@@ -1,21 +1,19 @@
+import {raisedBed,sprays} from './copper'
+import {stoneBases} from './stone'
 import {front} from '../model'
 import type {Parts,XYZ} from './batch'
 
 // Front walk 0:02–2:05, then the reverse view in garden loop 19:41–20:02.
-export function frontBorder({part,bar,ball,box,leaf,rand,beam}:Parts){
-  const bronze=0x434344,steel=0x888985,red=0xbd2c36,white=0xf3edde,pi=Math.PI
+export function frontBorder(parts:Parts){
+  const {part,bar,ball,beam,frame}=parts
+  parts.seeded(728,()=>stoneBases(parts))
+  const bronze=0x434344,red=0xbd2c36,white=0xf3edde,pi=Math.PI
   part('petal',0xb09873,573,2,962,7,5,6,.6,.18,.09)
   for(let i=0;i<132;i++){
     const a=i*2.4,h=Math.abs(Math.sin(i*527)),d=Math.sqrt(1-h*h)
     part('petal',i%3?0x90835c:0x6a6147,573+6.64*d*Math.sin(a),2+4.71*h,962+5.71*d*Math.cos(a),.412,.226,.27,a)
   }
   for(const x of [566,580])bar(bronze,[x,0,966],[x+(573-x)*.31,2,964],.85)
-  box(0xaa946f,702,6,863,4.3,12,4.3)
-  for(const y of [1,4,10,13,15])part('disc',0x978467,702,y,863,2.77,.81,2.77)
-  ball(0xab9778,702,13,863,2.4,3,2.3)
-  part('pot',0xa46240,705,1.44,867,2.86,2.9,2.86)
-  part('disc',0x61472c,705,2.92,867,2.42,.2,2.42)
-
   // Low seasonal figures and spot lights beside the boulder.
   for(const [i,x] of [567,572,577,582].entries()){
     const c=[0x977449,0x8e9371,0xab7c4b,0xe4c990][i]
@@ -49,25 +47,13 @@ export function frontBorder({part,bar,ball,box,leaf,rand,beam}:Parts){
   part('disc',0x627579,695,10.96,924,5.45,.14,5.45)
   // Long black neck, layered metal wing feathers, pointed bill.
   for(const x of [731,733])bar(bronze,[x,0,935],[x,11,935],.24)
-  ball(0x515562,732,12,935,4.55,2.87,3)
-  for(const s of [-1,1])for(let j=0;j<5;j++)for(let k=0;k<5;k++){
-    const x=734.92-j*1.13,y=14.6-k*1.05
-    leaf([0x858483,0x53545a,0x6d6971][(k+j)%3],x,y,935+s*(2.2+.32*Math.sin(k)),
-      1.24,2.7+rand(),-pi/2+s*.17,1.87+.04*j)
-  }
-  const neck:XYZ[]=[[734,12,935],[736,14,935],[736.7,16,935],[736,18.2,935],
-    [735.8,20.7,935],[736.65,22.28,935],[738,22.9,935]]
-  for(let j=1;j<neck.length;j++)bar(bronze,neck[j-1],neck[j],1.11-j*.094)
-  ball(bronze,738,22.9,935,1.62,1,1)
-  ball(0xc79f5f,738.4,23,935.93,.24)
-  bar(bronze,[739,22.9,935],[742,23.25,935],.58,true)
-  bar(0x675643,[742,23.25,935],[744.5,23.62,935],.32,true)
-  // Small seated stone figure.
-  ball(steel,623,2,940,3.6,2.4);ball(steel,623,5,940,2.2,2.8);ball(steel,623,8,940,1.65)
-  for(const s of [-1,1])bar(steel,[623+s*1.69,6,940],[623+s*1.64,3,941.9],.75)
+  part('iron',0xffffff,732,0,935,1,1,1,.083)
+  frame('heron',734.6,14.875,935,31.74,.354,.077)
 }
 
-export function kitchenBeds({part,bar,ball,box,leaf,rand}:Parts){
+export function kitchenBeds(parts:Parts){
+  const {part,bar,ball,box,leaf,rand}=parts
+  parts.seeded(170206,()=>sprays(parts))
   const rail=0x32332e,white=0xe8e4d9,pi=Math.PI
   // A sunken perforated insert and four feet on the terracotta trough.
   box(0x452e24,367,.82,1020,6.6,.57,19.6)
@@ -92,9 +78,11 @@ export function kitchenBeds({part,bar,ball,box,leaf,rand}:Parts){
       for(const i of [-1,1])for(const k of [-1,1])
         part('disc',c,x+i*(w/2-4.75),y,z+k*(d/2-4.75),r,h,r)
     }
-    layer(light?0xaca99b:0x975535,4,8,.47)
-    for(let j=0;j<5;j++)layer(light?white:0xc47b4d,.74+j*1.55,1.06,0)
-    layer(light?0xd4d3c4:0xb8aba0,8.02,.42,-.12)
+    if(light){
+      layer(0xaca99b,4,8,.47)
+      for(let j=0;j<5;j++)layer(white,.74+j*1.55,1.06,0)
+      layer(0xd4d3c4,8.02,.42,-.12)
+    }else parts.seeded(x+z,()=>raisedBed(parts,x,z,w,d))
     layer(0x493327,8.27,.16,.53)
     for(let j=0;j<125;j++)ball(j%2?0x36281e:0x805841,a+3+rand()*(w-6),8.33,b+3+rand()*(d-6),.24,.14,.29)
     if(bed.kind==='tray'){
@@ -131,10 +119,10 @@ export function kitchenBeds({part,bar,ball,box,leaf,rand}:Parts){
         part('disc',0x35271c,u,y+3.61,v,2.12,.1,2.12)
         if(n<2&&rand()>.4)continue
         for(let k=0;k<3;k++){
-          const yaw=a+(k-1)*1.17,h=n===6?3.2:1.15
-          const tip:XYZ=[u+Math.sin(yaw)*2.65,y+3.55+rand()*h,v+Math.cos(yaw)*2.65]
+          const yaw=a+(k-1)*1.17,h=n===6?3.7:1.88
+          const tip:XYZ=[u+Math.sin(yaw)*3.02,y+3.55+rand()*h,v+Math.cos(yaw)*3.02]
           bar(0x607939,[u,y+3.53,v],tip,.076,true)
-          for(let l=-1;l<=1;l++)leaf([0x668b32,0x6d9c3f,0x8fa245][l+1],...tip,1.43,2.15,yaw+l,1.31+rand()*.95)
+          for(let l=-1;l<=1;l++)leaf([0x3e682e,0x4a762e,0x779238][l+1],...tip,l?1.611:1.924,l?2.15:2.48,yaw+1.137*l,1.02+rand()*1.18,'strawberry')
         }
       }
     }

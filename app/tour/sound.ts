@@ -5,16 +5,26 @@ export type SoundMode='ready'|'on'|'muted'|'error'
 let muted=false // Remember a visitor’s choice across guide and tour navigation.
 export const hearingRadius=68 // about fourteen feet on the drawing
 
-export function listenAt(x:number,z:number,yaw:number,watching?:Species){
+type Position={x:number,z:number}
+export function listenAt(x:number,z:number,yaw:number,watching?:Species,
+  cranes:Position[]=[],current?:Species){
   if(watching)return {bird:watching,volume:1,pan:0}
-  let distance=hearingRadius,bird:Species|undefined
+  let distance=hearingRadius,best=hearingRadius,dx=0,dz=0,bird:Species|undefined
   for(const candidate of birds){
-    const d=Math.hypot(candidate.at[0]-x,candidate.at[2]-z)
-    if(d<distance){bird=candidate;distance=d}
+    // A small preference for the current voice prevents rapid switching
+    // between neighboring feeder perches and passing cranes.
+    const bias=candidate===current?2.6:0
+    const moving=candidate.code==='sandhill'&&cranes.length
+    for(let i=0;i<(moving||1);i++){
+      const a=(moving?cranes[i].x:candidate.at[0])-x
+      const b=(moving?cranes[i].z:candidate.at[2])-z
+      const d=Math.hypot(a,b)
+      if(d<hearingRadius&&d-bias<best){
+        distance=d;best=d-bias;dx=a;dz=b;bird=candidate
+      }
+    }
   }
   if(!bird)return
-  const dx=bird.at[0]-x,dz=bird.at[2]-z
-  // The listener follows Figment, even when the camera is behind him.
   const pan=.72*(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(distance,8)
   const t=Math.min(1,(hearingRadius-distance)/(hearingRadius-16))
   return {bird,volume:t*t*(3-2*t),pan}
@@ -78,9 +88,9 @@ export function tourAudio(report:(mode:SoundMode)=>void,playing:(bird?:Species)=
       if(current===bird)unavailable()
     }finally{pending.delete(bird.code)}
   }
-  function update(x:number,z:number,yaw:number,watching?:Species){
+  function update(x:number,z:number,yaw:number,watching?:Species,cranes?:Position[]){
     if(!ctx||ctx.state!=='running'||muted||failed)return
-    const heard=listenAt(x,z,yaw,watching)
+    const heard=listenAt(x,z,yaw,watching,cranes,current)
     if(heard?.bird!==current)stop()
     if(!heard)return
     const {bird,volume,pan}=heard

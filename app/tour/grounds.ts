@@ -133,14 +133,14 @@ export function nearest(x:number,z:number,all:Item[]=items) {
 // Each entry sets a camera stop on the plan, separate from the observation.
 // The optional third number raises the sightline for a taller subject.
 const views:Record<string,number[]>={
-  'fruit-truss':[271,1114,7],'ripe-berry':[352,1051,5],'white-cluster':[490,343,5],
+  'sunshine-mimosa':[317,1157,-2.2],'fruit-truss':[271,1114,7],'ripe-berry':[352,1051,5],'white-cluster':[490,343,5],
   'purple-fans':[700,276,6],'water-lily':[734,111,-5],'moon-orchid':[718,308,11],
   'orange-rays':[829,559,5],'loop-edge':[350,987],'oak-feeder':[395,824,10],
   'stone-cluster':[415,551,-2.6],frog:[494,331,2],'screen-pots':[680,302,5],
   'switch-post':[737,267,4],'pot-circle':[824,541,2],
   'planter-face':[495,330,1],'white-rabbit':[420,823],'tray-hooks':[811,513,8],
-  'bath-pepper':[416,550], buddha:[427,584], 'lavender-buds':[418,626,1],
-  'coral-cup':[400,676,2], 'cream-pink':[356,704,2], 'white-spire':[384,774],
+  'bath-pepper':[416,550],rouge:[416,550],buddha:[427,584], 'lavender-buds':[418,626,1],
+  'coral-cup':[400,676,2], 'cream-pink':[356,704,2], 'white-spire':[384,774],porterweed:[384,794],
   pentas:[352,708,3],
   heron:[734,984,4],bowl:[665,920],coontie:[702,973],camellia:[610,922],
   'stone-post':[686,873],figure:[597,920],rock:[548,965],

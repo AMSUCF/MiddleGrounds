@@ -5,10 +5,10 @@ Middle Grounds is a public, read-only tour of a Florida native landscape. Visito
 ## Visit
 
 - **Garden map** opens the seven areas. Select an area or zoom in for plant and structure pins. Use Layers to show either group or trace the two walks.
-- **Plant guide** contains 76 plant observations and 66 garden features. The **2019 list** keeps proposed plantings separate. Records from the filmed walks have timestamps. Still photographs are marked separately. Several records let you switch between the close-up and the wider view from the walk.
-- **Birds** has 15 interactive 3D models. **Station birds** covers seven owner-confirmed species. **Yard photos** pairs 11 portraits with garden photographs, including the Barred Owl and banded Rock Pigeon. The cardinal, wren and titmouse appear in both guides. The Sandhill Crane gallery includes the front lawn, sidewalk and copper beds. Three cranes walk and forage on the Meadow side of the garden.
+- **Plant guide** has 98 plant records and 66 garden features. 79 plants have map pins. Another 19 dated photographs and plant labels have no reliable placement. The guide separates identified, likely and open records. Each name is as specific as the available evidence allows. Open a photograph to zoom in or follow a botanical reference.
+- **Birds** brings together 15 interactive models, station recordings and dated yard photographs of 11 species or possible matches. The Sandhill Crane gallery includes the front lawn, sidewalk and copper beds. Three cranes wander and forage on the Meadow side of the garden.
 - **Pollinators** shows six butterflies and four bees across nine flower visits. Open and fold the wings, rotate the model and compare additional views where available. The three bee visits retain their original identification notes. Choose **Find with Figment** to enter a close-up and **Walk with Figment** to return to the path.
-- **3D tour** uses WebGL 2. Walk and turn with the arrow keys, WASD or the paw control. Hold Shift or toggle Run. Drag to orbit Figment, scroll to zoom, and use E or the nearby card to inspect a record. The area menu jumps to any garden. The miniature map opens the full plan.
+- **3D tour** uses WebGL 2. Walk and turn with the arrow keys, WASD or the paw control. Hold Shift or toggle Run. Drag to orbit, scroll or pinch to zoom, and use E or the nearby card to inspect a record. F opens Figment’s portrait with a choice of her two photographed harnesses. Select **Close-ups** for 47 detailed views of plants and garden objects. The area menu jumps to any garden. The miniature map opens the full map.
 - **Watch the walk** plays a 52-second silent edit from the two original recordings.
 
 The land and building outlines follow the garden drawing. The footage supplies current features, path order and planting groups. The tour combines several seasons. The [dated album records](app/album.ts) distinguish earlier flowers, fruit and structures from what was visible in December. Tree sizes, positions, elevations, routes and Figment’s proportions are approximate. The model simplifies leaves and architecture. The stills provide the source detail.
@@ -25,21 +25,23 @@ For the additional album photographs, compare stills across all source folders b
 
 Identification references include the [University of Florida bumble bee guide](https://ask.ifas.ufl.edu/publication/IN207) and Cornell Lab accounts for the [Barred Owl](https://www.allaboutbirds.org/guide/Barred_Owl/id), [Rock Pigeon](https://www.allaboutbirds.org/guide/Rock_Pigeon/id/), [Sandhill Crane](https://www.allaboutbirds.org/guide/Sandhill_Crane/id), [Little Blue Heron](https://www.allaboutbirds.org/guide/Little_Blue_Heron/id), [Mourning Dove](https://www.allaboutbirds.org/guide/mourning_dove/id/), [Common Grackle](https://www.allaboutbirds.org/guide/Common_Grackle/id), [Downy Woodpecker](https://www.allaboutbirds.org/guide/Downy_woodpecker/id) and [Brown-headed Cowbird](https://www.allaboutbirds.org/guide/brown-headed_cowbird/id). The last three are comparison species. All yard images come from the supplied photographs.
 
+The [botanical review](app/album-plants.ts) uses photographed nursery labels, visible features, spoken names and comparative references, including the [Florida Native Plant Society](https://www.fnps.org/plants), [UF/IFAS](https://gardeningsolutions.ifas.ufl.edu/) and [NC State Extension](https://plants.ces.ncsu.edu/). A label records the plant’s name on that date. It does not prove later establishment in a particular bed. Native origin is recorded separately from certainty of identification.
+
 The [wing patterns](app/wildlife/wings.ts) follow the garden photographs. Identification checks used the Florida Museum accounts for the [Monarch](https://www.floridamuseum.ufl.edu/wildflowers/butterfly/monarch/), [Zebra Longwing](https://www.floridamuseum.ufl.edu/100-years/object/zebra-longwing/), [Gulf Fritillary](https://www.floridamuseum.ufl.edu/wildflowers/butterfly/gulf-fritillary/) and [Eastern Tiger Swallowtail](https://www.floridamuseum.ufl.edu/wildflowers/butterfly/tiger-swallowtail-eastern/), the UF/IFAS [Spicebush Swallowtail guide](https://ask.ifas.ufl.edu/publication/IN1107) and the [White Peacock account](https://www.butterfliesandmoths.org/node/5541) in Butterflies and Moths of North America.
 
 ## Birds and station records
 
-The garden owner confirmed the seven most frequently detected species at [MiddleGrounds station 14976](https://app.birdweather.com/stations/14976). Confirmation applies to the species' presence in the garden. The sound detection totals come from automated identifications and can count one individual repeatedly. A month with no station records is marked as a gap. Bird activity, microphone uptime and changes to the surrounding soundscape can all affect these counts.
+[MiddleGrounds station 14976](https://app.birdweather.com/stations/14976) has acoustic detections for all 15 birds. Each detection is an automated suggestion. Multiple detections can come from one individual. A month with no station records is marked as a gap. Bird activity, microphone uptime and changes to the surrounding soundscape can all affect these counts. A sound match supports the presence of a species in the vicinity. It cannot authenticate a photograph, locate a particular bird or identify the individual in the picture. The Rock Pigeon and Little Blue Heron clips have particularly sparse support and are marked tentative.
 
-The saved [history](app/birds/station.json) covers June 15, 2025 through December 21, 2026 in America/New_York. To rebuild it with the [public BirdWeather API](https://app.birdweather.com/api/index.html), run `npm run birds:refresh` for the last completed day or `npm run birds:refresh -- 2026-12-21` for that cutoff. The script checks identity, limits records to the owner-confirmed list, and compares all monthly counts with the period totals before writing. Review changes and commit the JSON to update the Pages build. No account, recordings, microphone coordinates or API keys are needed. Only the **Last 24 hours** control contacts BirdWeather from the browser. It ranks just these seven species and leaves the saved history intact.
+The saved [history](app/birds/station.json) covers June 15, 2025 through December 21, 2026 in America/New_York. To rebuild it with the [public BirdWeather API](https://app.birdweather.com/api/index.html), run `npm run birds:refresh` for the last completed day or `npm run birds:refresh -- 2026-12-21` for that cutoff. The script checks identity, matches the 15 gallery species by their station codes, and compares all monthly counts with the period totals before writing. Review changes and commit the JSON to update the Pages build. No account, recordings, microphone coordinates or API keys are needed. Only the **Last 24 hours** control contacts BirdWeather from the browser. It ranks the 15 species in the guide and leaves the saved history intact.
 
 [Bird models](app/birds/model.ts) share the same plumage and postures in both views. Their reference links lead to the Cornell Lab's All About Birds identification guides. The small movements, individual plumages and [perches](app/birds/records.ts) illustrate each species. The station cannot locate a bird in the garden or identify its sex. Tour sizes use representative lengths and the plan's estimated scale. Portraits are enlarged individually.
 
 ### Hearing the garden
 
-The seven [station recordings](public/calls) are short excerpts from BirdWeather station 14976. The [recording notes](app/birds/recordings.json) give the detection ID, local detection time, original soundscape URL and start and end offsets in seconds. Each excerpt was auditioned, filtered to reduce rumble and steady background noise, faded at the edges and levelled before encoding as mono MP3. Timing and pitch are preserved. Other wildlife can still be heard in the background. A detection is an automated species match. The individual heard in the recording may differ from the one illustrated.
+The 15 [station recordings](public/calls) are short excerpts from BirdWeather station 14976. The [recording notes](app/birds/recordings.json) give the detection ID, local detection time, original soundscape URL and start and end offsets in seconds. Each excerpt was auditioned, filtered to reduce rumble and steady background noise, faded at the edges and levelled before encoding as mono MP3. Timing and pitch are preserved. Other wildlife can still be heard in the background. A detection is an automated species match. The individual heard in the recording may differ from the one illustrated.
 
-The tour loads clips as Figment approaches the perches. Calls become audible within about 13 feet in plan view. The stereo balance follows the view, and close-ups center the sound. Use the speaker to turn calls on or off. If the browser requires interaction, walk or select **Enable sound**. **Listen** plays the current bird on demand. The guide also offers a standalone player. The models use the clip’s amplitude sampled every 25 milliseconds to approximate bill movements. Reduced motion leaves the birds still.
+The tour loads clips as Figment approaches the perches. Calls become audible within about 14 feet in plan view. The stereo balance follows the view, and close-ups center the sound. Use the speaker to turn calls on or off. If the browser requires interaction, walk or select **Enable sound**. **Listen** plays the current bird on demand. The guide also offers a standalone player. The models use the clip’s amplitude sampled every 25 milliseconds to approximate bill movements. Reduced motion leaves the birds still.
 
 ## Run locally
 
@@ -50,7 +52,11 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. During development, open `/cartography/verify.html` on that server to check route clearance and connectivity using the browser's own path geometry.
+Open the local URL printed by Vite. During development, use these pages on that server. They stay outside the public build.
+
+- `/cartography/verify.html` checks walking routes, photo URLs, perch audio, moving cranes and connected stops.
+- `/cartography/models.html` checks model geometry, camera positions, guide links and render cost by area.
+- `/cartography/portraits.html` shows the character poses and both harnesses for side-by-side inspection.
 
 ## Check and build
 
@@ -61,7 +67,7 @@ npm run build
 npm start -- --base /MiddleGrounds/
 ```
 
-The last command previews the production files under the project path. Shareable links such as `#map/H/dish`, `#plants/coontie`, `#birds/sandhill`, `#tour/M/bird-sandhill`, `#pollinators/tiger`, `#birds/owl`, `#pollinators/pair` and `#tour/L/bird-fiscro` use hash navigation. Three.js loads when the tour or either wildlife guide opens. The public build is the contents of `dist/`.
+The last command previews the production files under the project path. Shareable links such as `#map/H/dish`, `#plants/coontie`, `#tour/H/figment`, `#pollinators/gulf/gulf-yellow`, `#birds/sandhill`, `#tour/M/bird-sandhill`, `#pollinators/tiger`, `#birds/owl`, `#pollinators/pair` and `#tour/L/bird-fiscro` use hash navigation. Three.js loads when the tour or either wildlife guide opens. The public build is the contents of `dist/`.
 
 ## GitHub Pages
 

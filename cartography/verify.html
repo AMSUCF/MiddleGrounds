@@ -8,9 +8,10 @@
 import {allowed, spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
 import {callLevel,recording} from '../app/birds/calls.ts'
 import {hearingRadius,listenAt} from '../app/tour/sound.ts'
-import {photoBirds,pollinators,photographed,photoFrames} from '../app/wildlife/records.ts'
+import {pollinators,photographed,photoFrames} from '../app/wildlife/records.ts'
 import {craneTrails,cranePoint} from '../app/tour/birds.ts'
 import {birds} from '../app/birds/records.ts'
+import {albumPlants} from '../app/album-plants.ts'
 import {items, tourOrder, zone, front, loop, imageFor} from '../app/model.ts'
 
 const messages=[]
@@ -52,9 +53,9 @@ for(const x of [483,532,581,602,817,855]){
 if(grade(833,489)>=grade(798,570)||grade(686,300)!==0||grade(585,690)!==0)
   messages.push('Woodland depression or hard surface height changed.')
 for(const area of tourOrder)check(area)
-for(const bird of [...photoBirds,...pollinators])check(zone(bird.area),undefined,bird)
+for(const bird of pollinators)check(zone(bird.area),undefined,bird)
 const images=[...photographed,...pollinators].flatMap(animal=>photoFrames(animal).map(([id])=>'./field/yard-'+id+'.webp'))
-images.push('./field/yard-crane-pair.webp','./field/yard-cranes-beds.webp',...items.map(imageFor))
+images.push('./field/yard-crane-pair.webp','./field/yard-cranes-beds.webp',...items.map(imageFor),...albumPlants.map(imageFor))
 for(const path of new Set(images)){
   const image=new Image()
   image.src='.'+path
@@ -71,10 +72,16 @@ const decoder=new OfflineAudioContext(1,44100,44100)
 for(const bird of birds){
   check(zone(bird.area),undefined,bird)
   const [x,,z]=bird.at
-  const left=listenAt(x+45,z,0),right=listenAt(x-45,z,0),near=listenAt(...bird.start,0)
-  if(near?.bird!==bird||left?.bird!==bird||right?.bird!==bird||left.pan>=0||right.pan<=0||
-    left.volume>=near.volume||listenAt(x+hearingRadius,z,0)?.bird===bird||
-    listenAt(x,z,0,bird)?.volume!==1)messages.push('Check the listening distance for '+bird.name)
+  const near=listenAt(x,z,0),close=listenAt(...bird.start,0,bird)
+  const left=listenAt(x+.25,z,0),right=listenAt(x-.25,z,0)
+  if(near?.bird!==bird||close?.bird!==bird||close?.volume!==1||close.pan!==0||
+    left?.bird!==bird||right?.bird!==bird||left.pan>=0||right.pan<=0||
+    listenAt(x+hearingRadius,z,0)?.bird===bird)messages.push('Check the listening distance for '+bird.name)
+  if(bird.code==='sandhill'){
+    const wandering=[cranePoint(1,1.24)]
+    if(listenAt(wandering[0].x,wandering[0].z,0,undefined,wandering)?.bird!==bird)
+      messages.push('Moving cranes have lost their call')
+  }
   try{
     const {src,levels}=recording(bird)
     const decoded=await decoder.decodeAudioData(await (await fetch('../'+src)).arrayBuffer())
@@ -96,6 +103,6 @@ for(const [name,walk] of [['Front',front],['Loop',loop]]){
     }
   }
 }
-document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' bird recordings, '+photoBirds.length+' additional birds, '+craneTrails.length+' crane paths, '+pollinators.length+' flower visits, '+items.length+' stops, '+(front.route.length+loop.route.length-2)+' trail segments.',
+document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' bird recordings, '+photographed.length+' photographed species, '+craneTrails.length+' crane paths, '+pollinators.length+' flower visits, '+items.length+' mapped stops, '+albumPlants.length+' album entries, '+(front.route.length+loop.route.length-2)+' trail segments.',
   messages.length?messages.join('\n'):'All locations connected and both walks clear.'].join('\n')
 </script></html>

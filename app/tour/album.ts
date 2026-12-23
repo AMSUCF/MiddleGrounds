@@ -32,7 +32,15 @@ export function albumDetails(p:Parts){
       const u=x+d*Math.sin(a),v=z+d*Math.cos(a),k=h*(.52+rand()*.62)
       bar(stem,[x+d*.72*Math.sin(a),0,z+d*.72*Math.cos(a)],[u,k,v],.083,true)
       for(let i=0;i<6;i++)leaf(green[i%4],u,k*(.19+i*.11),v,Math.min(k*.141,2.25),Math.min(k*.324,4.8),a+i*2.4,1.24+jitter(.37))
-      flower(u,k,v,r,c,12,0x733714,c===0xff651a?2:1)
+      if(c===0xff651a){
+        if(!j)p.frame('orange-rays',u,k,v,7.92,.74,.72)
+        for(let n=0;n<14;n++)part('spoon',n%3?0xfd641a:0xfb781e,u,k,v,r*.537,.61,r,n*tau/14,.236+jitter(.114))
+        part('bud',0xde6b19,u,k+.111,v,.57,.262,.57)
+        for(let n=0;n<35;n++){
+          const angle=n*2.4,d=.523*Math.sqrt(n/35)
+          part('petal',0xffb72b,u+d*Math.sin(angle),k+.374-.58*d*d,v+d*Math.cos(angle),.058,.127,.06)
+        }
+      }else flower(u,k,v,r,c,12,0x733714)
     }
   }
   function pot(x:number,y:number,z:number,r:number,c:number){
@@ -53,14 +61,20 @@ export function albumDetails(p:Parts){
   level(0,()=>{
     for(const [x,z] of [[720,108],[714,116],[692,102],[663,131],[619,174],[642,152],[705,27],[737,42],[648,90],[611,159],[577,154],[672,105],[711,172],[700,184],[756,30],[813,188]]){
       if(onDock(x,z)||!onWater(x,z))continue
+      if(x===720&&z===108)p.frame('water-lily',x,waterY+.609,z,7.98,.827,.431)
       const y=waterY+.164,r=1.48+rand()*.61
-      for(let i=0;i<3;i++)for(let j=0;j<9;j++){
-        const a=j*tau/9+i*.365
-        part('ray',i===0?0xf1e7c7:0xfffdf0,x,y+i*.1,z,r*.48,r*.7,r*(1.05-.121*i),a,-.462*i,-.08)
+      for(let i=0;i<4;i++)for(let j=0;j<9;j++){
+        const a=j*tau/9+i*.38
+        const length=r*(1.107-.16*i)
+        part(i<2?'lily':'spoon',[0xece7bd,0xfffff7,0xfffdf9,0xfff9dc][i],x,y+.061*i,z,r*(.46-.029*i),r*.38,length,a,.103-.349*i,-.077)
       }
-      for(let i=0;i<19;i++){
-        const u=.286*Math.sin(i*2.4),v=.286*Math.cos(i*2.4)
-        bar(0xf0b524,[x+u,y+.24,z+v],[x+u*1.38,y+.95+jitter(.22),z+v*1.38],.064,true)
+      for(let i=0;i<31;i++){
+        const a=i*2.4,f=Math.sqrt(i/31),u=.382*f*Math.sin(a),v=.382*f*Math.cos(a)
+        const tip:XYZ=[x+u*1.57,y+r*(.624-.109*f+jitter(.049)),z+v*1.57]
+        const bent:XYZ=[x+u*1.12,tip[1]-.231,z+v*1.12]
+        bar(0xf9b425,[x+u,y+.113,z+v],bent,.064)
+        bar(0xffd743,bent,tip,.058,true)
+        part('petal',0xffc329,...tip,.061,.102,.072,a,-.428)
       }
       if(onWater(x-4,z+3)&&!onDock(x-4,z+3))
         part('pad',rand()<.3?0x996634:0x8b9c4c,x-4,waterY+.116,z+3,2.74,1,2.51,rand()*tau)
@@ -80,16 +94,28 @@ export function albumDetails(p:Parts){
   }
   // Purple flowers in two ranks of broad leaves left of the dock.
   for(let j=0;j<8;j++){
-    const x=691+jitter(5.71),z=257+jitter(3.46),h=14.12+rand()*4.3
-    tuft(x,0,z,h*.755,23,.099)
-    bar(stem,[x,0,z],[x,h,z],.123,true)
-    for(let k=0;k<3;k++){
-      const a=k*tau/3+j
-      part('ray',0xb18afb,x,h,z,1.35,.78,1.54,a,.635)
-      part('ray',0x6c42a1,x,h,z,.68,.43,1.13,a+.88,-.828)
-      for(let m=0;m<4;m++)part('ray',0xf9e2d3,x,h+.05,z,.103,.24,.72,a+.73+m*.107,-.974)
+    const a=j*2.4,d=j?3.31+rand()*2.81:0
+    const x=690.1+Math.sin(a)*d,z=257+Math.cos(a)*d,h=14.12+rand()*4.3
+    if(!j)p.frame('purple-fans',x,h+.23,z,5.91,.413,.402)
+    // Flat overlapping blades emerge in two ranks from a common base.
+    for(let i=-8;i<=8;i++){
+      const dir=i<0?Math.PI:0
+      const length=h*(.95-.029*Math.abs(i)+jitter(.109))
+      part('lance',[0x557844,0x4d753a,0x669544,0x446345,0x4d7549][(i+8)%5],x,.1,z,1.38,length,length*.54,
+        a+dir+jitter(.171),.106*Math.abs(i)-.11,jitter(.064))
     }
-    part('petal',0x9a441c,x,h+.087,z,.391,.2,.334)
+    bar(stem,[x,0,z],[x,h,z],.088,true)
+    leaf(0x5a8042,x,h-2,z,.559,2.21,a,.29)
+    const next:XYZ=[x+.774,h-.286,z-.218]
+    bar(stem,[x,h-2.32,z],next,.06,true)
+    part('bud',0x66548c,...next,.216,.607,.227,a,.411)
+    for(let k=0;k<3;k++){
+      const dir=k*tau/3+j
+      part('fall',0xffffff,x,h,z,1.248,.629,1.698,dir,.401,.032)
+      part('standard',0xffffff,x,h+.078,z,.842,.733,1.048,dir+.868,-.871,.119)
+      part('lily',0xf1cbb5,x,h+.074,z,.234,.285,.785,dir,-.72,.034)
+    }
+    part('bud',0xedc883,x,h+.107,z,.193,.211,.194)
   }
   // Timber-mounted metal box to the right of the dock. The taller,
   // pale green cabinet by the boundary fence is a separate object.
@@ -134,11 +160,12 @@ export function albumDetails(p:Parts){
       bar(stem,[x,19,z],[u,h,v],.066)
       for(let k=0;k<5;k++){
         const a=k*tau/5,dx=Math.sin(a),dy=Math.cos(a)
-        part('petal',gold?0xffad37:0xffefeb,u+dx*.78,h+dy*.78,v,.77,1.02,.332,0,.082,-a)
-        if(gold)for(let i=0;i<14;i++)part('petal',0x933120,u+dx*.78+jitter(.46),h+dy*.78+jitter(.46),v-.32,.045,.052,.034)
+        if(gold)part('orchid',0xffffff,u,h,v-.069*k,k%2?1.16:.926,1,1,0,.164,-a)
+        else part('bud',0xffefeb,u+dx*.78,h+dy*.78,v,.77,1.02,.332,0,.082,-a)
+        if(x===722&&j===5&&k===0)p.frame('moon-orchid',u,h,v-.239,8.43,3.026,.249)
       }
-      part('petal',gold?0xac4223:0xc1276a,u,h-.37,v-.52,.44,.608,.511)
-      part('petal',0xffc547,u,h,v-.79,.231,.227,.172)
+      part('spoon',gold?0xaf3e22:0xc1276a,u,h-.045,v-.19,.728,1.74,1.325,Math.PI,.967)
+      part('bud',0xffc547,u,h,v-.486,.231,.223,.34)
     }
   }
 
@@ -172,14 +199,26 @@ function habitatDetails(p:Parts,flower:Flower,tuft:Tuft){
     for(let j=0;j<5;j++){
       const u=x+jitter(3.22),y=h+jitter(2),v=z+jitter(3)
       bar(0x785c48,[x,h,z],[u,y,v],.136,true)
-      for(let k=0;k<7;k++)leaf(k%2?0x436638:0x6b8b4a,u,y,v,2.02,2.54,k*2.4,.59+rand())
-      if(j%3===1)for(let k=0;k<15;k++){
-        const theta=k*2.4
-        part('petal',k%4?0xffffeb:0xdce1b9,u+Math.sin(theta)*.917,y+1.433+rand()*.64,v+Math.cos(theta)*.916,.38,.386,.347)
+      for(let k=0;k<4;k++)for(const side of [0,Math.PI]){
+        const t=k/4
+        leaf(k%2?0x497052:0x64865c,x+(u-x)*t,h+(y-h)*t,z+(v-z)*t,2.18,3.94,k*1.496+side,.87+rand()*.53,'herb')
+      }
+      if(j%3===1)for(let k=0;k<11;k++){
+        const theta=k*2.4,d=Math.sqrt(k/11)*1.283
+        const tip:XYZ=[u+Math.sin(theta)*d,y+1.869-d*.481,v+Math.cos(theta)*d]
+        bar(0x7d945a,[u,y,v],tip,.056,true)
+        if(i===1&&j===1&&!k)p.frame('white-cluster',...tip,6.78,1.327,.604)
+        if(k%5===2)part('bud',0xeeeacf,...tip,.263,.393,.261)
+        else for(let m=0;m<5;m++){
+          const a=m*tau/5+theta
+          part('star',0xfffcfa,...tip,.58,.547,.616,a,.418)
+          part('spoon',0xf4f3e4,...tip,.156,.531,.311,a+.14,-1.036)
+        }
       }
     }
   }
   // Seated, cross-legged stone frog. Front is toward the trail.
+  p.frame('frog',511,4.43,325,15.46,-1.963,.125)
   const sand=0xb4a17a
   p.level(grade(511,325),()=>{
     const oval=(x:number,y:number,z:number,w:number,h:number,d:number,roll=0,c=sand)=>
@@ -272,16 +311,13 @@ function frontDetails(p:Parts,flower:Flower,tuft:Tuft){
     const along=(t:number,d:number,h:number):XYZ=>[x+t*Math.cos(a)+d*Math.sin(a),y+h,z+d*Math.cos(a)-t*Math.sin(a)]
     for(const t of [-1,1]){
       const d=t<0?1.32:2.04,h=t<0?-.48:-2.18,r=t<0?.423:.787
+      if(t===1&&a===0&&x===362)p.frame('ripe-berry',...along(.23,d,-2.12),6.84,-.134,.216)
+      if(t===1&&a===0&&x===323)p.frame('tower-berries',...along(0,d,-2.612),12.2,-.08,.187)
       const end=along(t,d,h),c=t<0?0xb6c548:0xe12328
       bar(stem,along(0,-1,.12),along(t,.84,.56),.073,true)
       bar(stem,along(t,.84,.56),end,.048)
-      part('petal',c,...along(t,d,h-.57*r),r,.774*r,r)
-      part('cone',c,...along(t,d,h-1.24*r),r*.907,1.54*r,r*.907,0,Math.PI)
-      for(let j=0;j<7;j++)leaf(stem,...end,.347,.87,j*tau/7,1.79)
-      for(let j=0;j<37;j++){
-        const f=j/37,q=j*2.39996,w=r*(1-f*.65)
-        part('petal',0xe3b958,end[0]+w*Math.cos(q),end[1]-r*(.43+1.46*f),end[2]+w*Math.sin(q),.046,.077,.046)
-      }
+      part('berry',t<0?c:0xc61331,...end,r,r,r)
+      for(let j=0;j<9;j++)leaf(0x608034,...end,.426*r,1.037*r,j*tau/9,1.23+.26*Math.sin(j*7))
     }
   }
   // Upright tomato grid, ties, trailing branches and unevenly ripening fruit.
@@ -297,12 +333,34 @@ function frontDetails(p:Parts,flower:Flower,tuft:Tuft){
       bar(stem,end,u,.113,true)
       for(let k=0;k<6;k++)leaf(green[k%4],u[0]-Math.sin(a)*k*.66,u[1]-k*.174,u[2]-Math.cos(a)*k*.66,1.144,2.08,a+(k%2?1:-1),1.76)
       if(j%3!==2)continue
+      const across=([.14,.75,.88,1.22,1.91,2.17])[i]
+      const joint:XYZ=[261.34,h-.28,z+across]
+      bar(stem,end,joint,.12,true)
+      const tie:XYZ=[259.041,h-.411,z]
+      bar(0x337577,[258.71,tie[1],z-.39],[259.63,tie[1],z+.43],.084)
+      let previous=joint
       for(let k=0;k<5;k++){
-        const t:XYZ=[261.56+Math.cos(k*2.4),h-.81-k*.69,z+Math.sin(k*2.4)+1.6]
-        bar(0x6d8741,end,t,.058)
-        const c=[0x91a83a,0x90a436,0xc2c34d,0xe89117,0xf33c16,0xcf2811][Math.min(5,Math.floor(j*.54+rand()*1.5))]
-        part('petal',c,...t,.711,.815,.713)
-        for(let l=0;l<4;l++)leaf(0x4b6829,t[0],t[1]+.671,t[2],.162,.577,l*1.57,1.61)
+        const s=k%2?1:-1
+        const node:XYZ=[joint[0]+.332*Math.sin(k),h-.38-.961*k,z+across+.136*k]
+        const t:XYZ=[node[0]+.5+.129*k,node[1]-.866,node[2]+s*(.792+.148*k)]
+        if(!i&&j===8&&k===2)p.frame('fruit-truss',...t,10.7,1.399,.612)
+        bar(0x6c8932,previous,node,.079)
+        previous=node
+        const top:XYZ=[t[0],t[1]+.763,t[2]]
+        bar(0x69812d,node,top,.073,true)
+        const stage=Math.min(5,Math.round(j*.542+rand()*1.43-k*.337))
+        const c=[0x80a233,0x98b447,0xc8c536,0xe99415,0xf33c16,0xd4270e][stage]
+        part('tomato',c,...t,.719,.76,.711,2.399*k)
+        for(let l=0;l<5;l++)leaf(0x617234,...top,.219,.712,l*tau/5,1.336+.141*Math.sin(l*9))
+      }
+      for(let n=0;n<4;n++){
+        const s=n%2?1:-1,tip:XYZ=[end[0]-.76-n*.617,end[1]+1.14-.81*n,end[2]+3.61*s]
+        bar(0x6d8631,end,tip,.085,true)
+        for(let k=0;k<7;k++){
+          const f=(k+1)/7
+          leaf(green[k%4],end[0]+f*(tip[0]-end[0]),end[1]+f*(tip[1]-end[1]),end[2]+f*(tip[2]-end[2]),
+            1.281,k===6?2.65:1.856,s*1.32+k*Math.PI,1.031+jitter(.441),'strawberry')
+        }
       }
     }
   }
@@ -333,14 +391,25 @@ function frontDetails(p:Parts,flower:Flower,tuft:Tuft){
   // Repeated forked twigs on the sidewalk verge, with paired rows of
   // tiny leaflets and spherical, pink powderpuff flowers near the owl.
   for(let i=0;i<26;i++){
-    const x=294+rand()*46,z=1190-(x-294)*.522+jitter(4),h=2.5+rand()*2.29
-    const end:XYZ=[x+jitter(1),h,z+jitter(1)]
-    bar(stem,[x,0,z],end,.046)
-    for(let j=0;j<11;j++)for(const s of [-1,1])
-      leaf(green[j%4],x+j*.183,.8,z,.296,.85,s*1.14,1.32)
-    for(let j=0;j<20;j++){
-      const a=j*2.399,u=Math.sqrt(j/20)
-      bar(j%2?0xf9aacf:0xe173a4,end,[end[0]+Math.sin(a)*u*.8,h+1.04-u*u*.816,end[2]+Math.cos(a)*u*.8],.058,true)
+    const x=i?294+rand()*46:321,z=i?1190-(x-294)*.522+jitter(4):1176,h=2.5+rand()*2.29
+    if(i&&Math.hypot(x-321,z-1176)<3.1)continue
+    const end:XYZ=[x+jitter(.52),h,z+jitter(.52)]
+    if(!i)p.frame('sunshine-mimosa',...end,4.66,1.12,.342)
+    bar(stem,[x,0,z],end,.036)
+    for(const yaw of [0,2.21,4.43]){
+      const along=(d:number):XYZ=>[x+d*Math.sin(yaw),.32+.24*d,z+d*Math.cos(yaw)]
+      bar(stem,along(0),along(3.112),.034,true)
+      for(let j=0;j<11;j++)for(const s of [-1,1])
+        leaf(green[j%4],...along(.621+j*.238),.227,.719,yaw+s*1.19,1.32)
+    }
+    const n=i?76:374
+    for(let j=0;j<n;j++){
+      const a=j*2.399,hair=1.72*j/n-.721,u=Math.sqrt(1-hair*hair),r=.77+jitter(.087)
+      const tip:XYZ=[end[0]+Math.sin(a)*u*r,h+hair*r,end[2]+Math.cos(a)*u*r]
+      const bend:XYZ=[end[0]+.626*(tip[0]-end[0])+jitter(.061),h+.59*(tip[1]-h)+.065,end[2]+.608*(tip[2]-end[2])+jitter(.054)]
+      bar(j%2?0xe05491:0xe579ae,end,bend,i?.025:.017)
+      bar(j%2?0xffb3db:0xf094ba,bend,tip,i?.024:.014,true)
+      part('petal',0xffdfcd,...tip,.018,.029,.022)
     }
   }
   // Warm, dark-eyed flowers and white and magenta clusters by the

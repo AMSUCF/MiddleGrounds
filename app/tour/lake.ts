@@ -1,27 +1,39 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {boards,dockY,waterY,shoreline,grade,onDock,onWater} from './grounds'
+import {sunlight} from './surfaces'
 import type {Parts} from './batch'
 
-export function lake(scene:T.Scene,{part,rand,box}:Parts){
+export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
   const outline=new T.Shape(boards.slice(0,-1).map(([x,z])=>new T.Vector2(x,-Math.min(260,z))))
   // Open water runs through the middle of the covered slip.
   outline.holes.push(new T.Path([new T.Vector2(764,-64),new T.Vector2(806,-64),
     new T.Vector2(806,-146),new T.Vector2(764,-146)]))
-  const timber=new T.MeshLambertMaterial({color:0xdcc9b5})
+  const timber=new T.MeshLambertMaterial({color:0xd1bfb5})
   timber.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec2 board;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n board=position.xy;')
-    shader.fragmentShader='varying vec2 board;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.uniforms.grain={value:grain}
+    shader.uniforms.breeze=wind
+    shader.fragmentShader=sunlight+'varying vec2 board;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p = board.y > -96. ? board.yx : board;
-      vec2 tile = p / vec2(14.,2.32);
+      vec2 tile = p / vec2(13.86,2.32);
       float row=floor(tile.y);
       float edge=abs(fract(tile.y)-.5);
-      float grain=sin(p.y*25.+sin(p.x*.37+row));
-      float shading=.93+.12*fract(row*.618)+grain*.018;
-      float seam=smoothstep(.47-fwidth(tile.y)*.5,.49+fwidth(tile.y)*.5,edge);
-      float bolt=length((fract(tile)-.5)*vec2(14.,2.32));
-      diffuseColor.rgb *= shading*(1.-.77*seam)*(.48+.52*smoothstep(.055,.105,bolt));
+      vec4 fleck=texture2D(grain,p*vec2(.016,.141)+vec2(.11*row,0.));
+      vec4 streak=texture2D(grain,p*vec2(.0082,.328)+vec2(0.,.013*fleck.g));
+      float timberGrain=sin(p.y*28.+.78*sin(p.x*.231+row)+11.*fleck.r);
+      float groove=smoothstep(.624,.802,streak.b*.88+.24*fleck.g);
+      float shading=.764+.135*fract(row*.618)+timberGrain*.023+.168*fleck.g+.102*fleck.a-.238*groove;
+      float aa=min(.079,fwidth(tile.y)*.5);
+      float seam=smoothstep(.471-aa,.492+aa,edge);
+      float highlight=.164*(1.-smoothstep(.0,.029+aa,abs(.455-edge)));
+      vec2 local=abs(fract(tile)-.5)*vec2(13.86,2.32);
+      float bolt=length(local-vec2(0.,.684));
+      float rim=1.-smoothstep(.02,.043,abs(bolt-.088));
+      float metal=.318+.682*smoothstep(.06,.083+fwidth(bolt)*.43,bolt);
+      diffuseColor.rgb *= (shading+highlight+.18*rim)*(1.-.836*seam)*metal;
+      diffuseColor.rgb *= mix(1.,shadeAt(vec3(board.x,0.,-board.y)),.48);
     `)
   }
   const planks=new T.Mesh(new T.ShapeGeometry(outline),timber)
@@ -50,7 +62,7 @@ export function lake(scene:T.Scene,{part,rand,box}:Parts){
     textureWidth:512,textureHeight:384,multisample:0,
     shader:{
       name:'Lake',
-      uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},clock:{value:0}},
+      uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},clock:wind,textureGrain:{value:null}},
       vertexShader:`
         uniform mat4 textureMatrix;
         varying vec4 reflected;
@@ -61,25 +73,35 @@ export function lake(scene:T.Scene,{part,rand,box}:Parts){
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`
-        uniform sampler2D tDiffuse;
+        uniform sampler2D tDiffuse, textureGrain;
         uniform float clock;
         varying vec4 reflected;
         varying vec3 world;
         void main(){
           vec2 p=world.xz;
+          vec4 swells=texture2D(textureGrain,p*vec2(.009,.037)+vec2(.005,-.011)*clock);
+          vec4 wakes=texture2D(textureGrain,p*vec2(-.018,.081)+vec2(-.012,.013)*clock);
           vec2 undulation=sin(p*vec2(.65,2.4)+clock*.7+sin(p.yx*vec2(.42,.21)+clock));
+          vec2 d=undulation*.44+3.*(swells.gb-.5)+1.98*(wakes.gb-.5);
           vec2 uv=reflected.xy/reflected.w;
-          vec3 sky=texture2D(tDiffuse,clamp(uv+undulation*vec2(.0014,.0022),0.,1.)).rgb;
-          float distant=1.-abs(normalize(cameraPosition-world).y);
-          float blue=1.-smoothstep(-80.,130.,p.y);
-          vec3 base=mix(vec3(.021,.035,.023),vec3(.13,.28,.4),blue);
-          float fresnel=.21+.57*pow(distant,3.);
-          gl_FragColor=vec4(mix(base,sky,fresnel)+.008*undulation.y,1.);
+          vec3 sky=texture2D(tDiffuse,clamp(uv+d*vec2(.0026,.0054),0.,1.)).rgb;
+          vec3 view=normalize(cameraPosition-world);
+          float distant=1.-abs(view.y);
+          float blue=1.-smoothstep(-30.,198.,p.y);
+          vec3 base=mix(vec3(.022,.037,.025),vec3(.154,.298,.423),blue);
+          float fresnel=.235+.509*pow(distant,2.75);
+          vec3 normal=normalize(vec3(.107*d.x,1.,.14*d.y));
+          vec3 sun=normalize(vec3(-.326,1.,.389));
+          float glint=pow(max(0.,dot(reflect(-view,normal),sun)),118.);
+          gl_FragColor=vec4(mix(base,sky,fresnel)+.015*d.y+vec3(.85,.76,.63)*glint,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`
     }
   })
+  const waterMaterial=surface.material as T.ShaderMaterial
+  waterMaterial.uniforms.textureGrain.value=grain
+  waterMaterial.uniforms.clock=wind
   surface.getRenderTarget().texture.type=T.UnsignedByteType
   surface.rotation.x=-Math.PI/2
   surface.position.set(560,waterY,70)
@@ -92,8 +114,6 @@ export function lake(scene:T.Scene,{part,rand,box}:Parts){
     const now=performance.now()
     if(now-last<90)return
     last=now
-    const material=surface.material as T.ShaderMaterial
-    material.uniforms.clock.value=now*.001
     reflect(...args)
   }
   for(let i=0;i<152;i++){

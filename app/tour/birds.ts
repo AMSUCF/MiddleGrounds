@@ -19,10 +19,13 @@ export function cranePoint(i:number,t:number){
 }
 
 export function gardenBirds(scene:T.Scene,shadow:T.Mesh){
+  const subject=new T.Vector3()
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const leader=wildlife.find(b=>b.code==='sandhill')!
-  const flock=wildlife.filter(b=>b!==leader).map((bird,i)=>{
-    const {root,animate,length,bounds}=modelFor(bird)
+  // Build wildlife at the approach to its actual part of the garden.
+  // Use the detailed guide model for a close-up, even on a return visit.
+  function create(bird:Animal,fine:boolean){
+    const {root,animate,length,bounds}=modelFor(bird,fine)
     const scale=bird.length/(100*meters*length)
     root.position.set(...bird.at)
     // The dock rail already uses absolute heights.
@@ -53,38 +56,87 @@ export function gardenBirds(scene:T.Scene,shadow:T.Mesh){
     function closeup(camera:T.PerspectiveCamera){
       const span=wings?Math.max(width*1.24/camera.aspect,height*1.28):Math.max(width*1.59/camera.aspect,height*2.15,width*1.11)
       camera.position.copy(target).addScaledVector(eye,span*scale/(2*Math.tan(camera.fov*Math.PI/360)))
+      subject.copy(target)
       camera.lookAt(target)
     }
-    return {root,bird,animate,closeup,i}
+    // Moving animals must not leave silhouettes in the static shadow map.
+    root.traverse(child=>{child.castShadow=false})
+    function remove(){
+      scene.remove(root)
+      const assets=new Set<T.Material|T.BufferGeometry|T.Texture>()
+      root.traverse(obj=>{
+        if(obj instanceof T.SkinnedMesh)obj.skeleton.dispose()
+        if(!(obj instanceof T.Mesh)||obj.material===shadow.material)return
+        assets.add(obj.geometry)
+        for(const m of [obj.material].flat()){
+          assets.add(m)
+          if(m.map)assets.add(m.map)
+        }
+      })
+      assets.forEach(asset=>asset.dispose())
+    }
+    return {root,animate,closeup,fine,remove}
+  }
+  const flock=wildlife.filter(b=>b!==leader).map((bird,i)=>{
+    let model:ReturnType<typeof create>|undefined
+    function approach(x:number,z:number,focus:boolean){
+      const distance=Math.hypot(x-bird.at[0],z-bird.at[2])
+      if(!focus&&distance>(isInsect(bird)?68:110)){
+        if(model){
+          model.root.visible=false
+          if(distance>239){model.remove();model=undefined}
+        }
+        return
+      }
+      if(focus&&model&&!model.fine){model.remove();model=undefined}
+      model??=create(bird,focus)
+      model.root.visible=true
+      return model
+    }
+    return {bird,i,approach}
   })
-  const cranes=craneTrails.map((_,i)=>{
-    const model=wader(true)
-    const size=(leader.length/(100*meters*model.length))*[1,.98,.937][i]
-    model.root.scale.setScalar(size)
-    scene.add(model.root)
-    return {...model,size,distance:0,phase:[2.78,3.8,.66][i]}
+  const phases=[2.78,3.8,.66]
+  const cranePositions=craneTrails.map((_,i)=>{
+    const {x,z}=cranePoint(i,phases[i])
+    return new T.Vector3(x,elevation(x,z),z)
   })
-  // Use the actual moving positions for both discovery and the follow camera.
+  function trio(){
+    return craneTrails.map((_,i)=>{
+      const model=wader(true,i===0)
+      const size=(leader.length/(100*meters*model.length))*[1,.98,.937][i]
+      model.root.scale.setScalar(size)
+      model.root.traverse(obj=>{obj.castShadow=false})
+      const patch=shadow.clone()
+      patch.position.set(.344,.058,0)
+      patch.scale.set(1.05,.256,1)
+      model.root.add(patch)
+      scene.add(model.root)
+      return {...model,size,distance:0,phase:phases[i]}
+    })
+  }
+  let cranes:ReturnType<typeof trio>|undefined
+  // Use the actual moving positions for discovery and the follow camera.
   function nearest(x:number,z:number){
     let radius=hearingRadius-6,best:Animal|undefined
-    function consider(root:T.Group,bird:Animal){
-      const d=Math.hypot(root.position.x-x,root.position.z-z)
+    function consider(u:number,v:number,bird:Animal){
+      const d=Math.hypot(u-x,v-z)
       if(d<radius){radius=d;best=bird}
     }
-    for(const {root,bird} of flock)consider(root,bird)
-    for(const crane of cranes)consider(crane.root,leader)
+    for(const {bird} of flock)consider(bird.at[0],bird.at[2],bird)
+    for(const position of cranePositions)consider(position.x,position.z,leader)
     return best
   }
   const craneFocus=new T.Vector3(),side=new T.Vector3()
   function show(camera:T.PerspectiveCamera,t:number,dt:number,x:number,z:number,focus?:Animal,call?:{bird:Species,level:number}){
-    for(const {bird,root,animate,closeup,i} of flock){
-      root.visible=focus===bird||Math.hypot(x-root.position.x,z-root.position.z)<110
-      if(!root.visible)continue
-      if(!motion.matches)animate(t+i*2,call?.bird===bird?call.level:0)
-      if(focus===bird)closeup(camera)
+    for(const {bird,approach,i} of flock){
+      const model=approach(x,z,focus===bird)
+      if(!model)continue
+      if(!motion.matches)model.animate(t+i*2,call?.bird===bird?call.level:0)
+      if(focus===bird)model.closeup(camera)
     }
     const following=focus===leader
-    cranes.forEach((crane,i)=>{
+    if(!cranes&&(following||Math.hypot(x-326,z-1116)<160))cranes=trio()
+    cranes?.forEach((crane,i)=>{
       const {root,size}=crane
       root.visible=following||Math.hypot(x-326,z-1116)<160
       if(!root.visible)return
@@ -98,16 +150,18 @@ export function gardenBirds(scene:T.Scene,shadow:T.Mesh){
       crane.distance+=step
       const pos=cranePoint(i,crane.phase)
       root.position.set(pos.x,elevation(pos.x,pos.z),pos.z)
+      cranePositions[i].copy(root.position)
       root.rotation.y=pos.yaw
-      crane.walk(clock+i,crane.distance*2.44/size,pace,probing)
+      crane.walk(clock+i,crane.distance*2.44/size,pace,probing,!i&&call?.bird===leader&&!motion.matches?call.level:0)
       if(following&&!i){
         craneFocus.set(.34,2.89-.51*probing,0)
         root.localToWorld(craneFocus)
         side.set(-.194,.405,1).applyQuaternion(root.quaternion).normalize()
         camera.position.copy(craneFocus).addScaledVector(side,size*Math.max(10.4,7/camera.aspect))
+        subject.copy(craneFocus)
         camera.lookAt(craneFocus)
       }
     })
   }
-  return {show,nearest,craneFocus}
+  return {subject,show,nearest,craneFocus,cranePositions}
 }

@@ -4,13 +4,12 @@ import {writeFileSync,readFileSync} from 'node:fs'
 import * as site from './plot.mjs'
 import { paintWalk } from './front.mjs'
 const {edge,deck,house,drive,pool,patio,trail,walk,zones,places,groups}=site
-const refs=Object.fromEntries(('APA aesculus-pavia|CAM callicarpa-americana|CAF canna-flaccida|CAE crinum-americanum|FS forestiera-segregata|HPA hamelia-patens|HCC hibiscus-coccineus|IV ilex-vomitoria|IVP ilex-vomitoria|IVS ilex-vomitoria|IPA illicium-parviflorum|IHG itea-virginica|MCA muhlenbergia-capillaris|MYFR myrcianthes-fragrans|PNO phyla-nodiflora|RAU rhododendron-austrinum|RC rhododendron-canescens|SREC serenoa-repens|SBA spartina-bakeri|TD taxodium-distichum|TK thelypteris-kunthii|TDA tripsacum-dactyloides|VOBO viburnum-obovatum|ZP zamia-integrifolia|BTB bignonia-capreolata').split('|').map(r=>r.split(' ')))
-const plants=readFileSync('cartography/legend.txt','utf8').trim().split(/\r?\n/).map(line=>{
-const [code,q,name,latin,spec]=line.split('|')
-return {code,name,latin,spec,quantity:Number(q)||null,unclear:q==='?',optional:q==='v',profile:refs[code]?'https://www.fnps.org/plant/'+refs[code]:null}})
-for(const g of groups)if(!plants.some(p=>p.code===g.code)||g.points.some(pt=>!pt.every(Number.isFinite)))throw Error(g.id)
-writeFileSync('app/garden.json',JSON.stringify({version:1,crs:{source:'Upright drawing, origin at top left, x right and y down',unitsPerFoot:4.9,scaleEstimated:true,transform:'For Y-up meters, X=(x-615)*0.3048/4.9, Y=elevation, Z=(y-699)*0.3048/4.9. Unknown elevations and plant dimensions are null.'},...site,plants}))
-console.log(plants.length,plants.filter(p=>p.optional).length)
+// The site needs the footprints, zone outlines and drawing scale only.
+writeFileSync('app/garden.json',JSON.stringify({
+  version:2,crs:{source:'Upright garden drawing, x right and y down',unitsPerFoot:4.9,scaleEstimated:true},
+  edge,deck,house,drive,pool,patio,
+  zones:zones.map(({id,bounds,path,color})=>({id,bounds,path,color}))
+})+'\n')
 if(process.argv.includes('--data'))process.exit()
 let seed=83432
 const u=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296), rnd=(n=1)=>u()*n, vary=(n=1)=>(u()*2-1)*n, pick=a=>a[Math.floor(rnd(a.length))], f=x=>Math.round(x*10)/10, A=Math.PI*2,{cos,sin}=Math

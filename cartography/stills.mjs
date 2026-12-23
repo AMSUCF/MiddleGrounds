@@ -26,15 +26,15 @@ const loopViews = [
   ['potting',924,0.512],['store',1008,0.42],['arch',1056,0.39],['rabbit',1068.9,0.53],['footway',1146,0.57]
 ]
 for(const [file,walk,photos] of [['154520694',front,views],['152443256',loop,loopViews]]) {
-for (const {id, time, crop, width=1080, height=810, x=0, size=720} of [
-  ...walk.plants, ...walk.features.filter(item=>item.crop), ...photos.map(([id,time,crop,width,height,x])=>({id,time,crop,width,height,x,size:width?512:1080}))
+for (const {id, time, crop, width=1080, height=810, cropX=0, size=720} of [
+  ...walk.plants, ...walk.features.filter(item=>item.crop), ...photos.map(([id,time,crop,width,height,x])=>({id,time,crop,width,height,cropX:x,size:width?512:1080}))
 ]) {
   if(process.argv.length>2 && !process.argv.slice(2).includes(id))continue
   const y = Math.max(0,Math.min(1920-height,Math.round(1920 * crop - height/2)))
   const {status, error} = spawnSync('ffmpeg', [
     '-v', 'error', '-ss', String(time), '-noautorotate', '-i', 'PXL_20261222_'+file+'.mp4',
     '-map_metadata', '-1', '-an', '-frames:v', '1',
-    '-vf', `transpose=clock,crop=${width}:${height}:${x}:${y},scale=${size}:-2`,
+    '-vf', `transpose=clock,crop=${width}:${height}:${cropX}:${y},scale=${size}:-2`,
     '-quality', size>720?'90':'83', '-y', 'public/field/' + id + '.webp'
   ], {stdio:'inherit'})
   if (error || status !== 0) throw error ?? new Error(id)

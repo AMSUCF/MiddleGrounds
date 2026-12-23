@@ -1,6 +1,9 @@
 import * as T from 'three'
+import {gardenHeron,strawberry,fleshyFruit,carambola,lionTube,orchidPetal} from './specimens'
+import {coordinates,detailMaterial,grainTexture,planter} from './surfaces'
+import {surfaceVariants} from './distance'
 import {grade} from './grounds'
-import {blade,fan,bananaLeaf,lilyPad,rayPetal} from './leaves'
+import {blade,fan,bananaLeaf,lilyPad,rayPetal,corolla,leafDisk} from './leaves'
 export type XYZ = [number,number,number]
 
 // The oak bases flare around the roots. Broken, overlapping longitudinal
@@ -26,16 +29,23 @@ function trunk(){
 // through foreground foliage keeps the animal visible when turning in place.
 export function gardenParts(scene:T.Scene,player:T.Vector3){
   const shapes={
+    lion:lionTube(),orchid:orchidPetal(),starfruit:carambola(),iron:gardenHeron(),berry:strawberry(),tomato:fleshyFruit(),pepper:fleshyFruit(true),
+    lily:corolla('lily'),fall:corolla('fall'),standard:corolla('standard'),spoon:corolla('spoon'),star:corolla('star'),
+    coin:leafDisk(),heart:leafDisk(true),bud:new T.SphereGeometry(1,13,10),
+    pane:new T.BoxGeometry(),shingle:new T.BoxGeometry(),
     bark:trunk(),ray:rayPetal(),box:new T.BoxGeometry(),petal:new T.SphereGeometry(1,7,4),round:new T.IcosahedronGeometry(1,0),
     pole:new T.CylinderGeometry(1,1,1,8),twig:new T.CylinderGeometry(.58,1,1,5,1,true),
-    pot:new T.CylinderGeometry(1,.72,1,12),grass:blade(true),fan:fan(),banana:bananaLeaf(),pad:lilyPad(),
+    pot:planter(),crown:new T.IcosahedronGeometry(1,1),grass:blade(true),fan:fan(),banana:bananaLeaf(),pad:lilyPad(),
+    pinna:blade(false,'pinna'),lance:blade(false,'lance'),herb:blade(false,'herb'),strawberry:blade(false,'strawberry'),
     cone:new T.ConeGeometry(1,1,9),leaf:blade(),disc:new T.CylinderGeometry(1,1,1,16)
   }
   type Shape=keyof typeof shapes
-  for(const g of Object.values(shapes)){
+  for(const [name,g] of Object.entries(shapes)){
+    coordinates(g,name)
     if(!g.hasAttribute('color'))g.setAttribute('color',new T.BufferAttribute(
       new Float32Array(g.getAttribute('position').count*3).fill(1),3))
   }
+  const {clusters,coarse}=surfaceVariants(shapes)
   const batches=new Map<string,{type:Shape,matrices:T.Matrix4[],colors:T.Color[]}>()
   const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
   const walking={value:true}
@@ -67,6 +77,8 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
         if(fade < fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984))))discard;
       }`)
   }
+  const grain=grainTexture(),wind={value:0}
+  detailMaterial(mat,grain,wind)
   const temp=new T.Object3D(), up=new T.Vector3(0,1,0), d=new T.Vector3()
   let base:number|undefined
   function level<R>(height:number,build:()=>R){
@@ -75,11 +87,26 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
     try{return build()}finally{base=prior}
   }
   const land=(x:number,z:number)=>base??grade(x,z)
+  // One-off curved surfaces (e.g. a printed plant label) share the
+  // terrain datum and are disposed during the scene traversal in walk.
+  function place(mesh:T.Mesh,x:number,y:number,z:number){
+    mesh.position.set(x,land(x,z)+y,z)
+    mesh.castShadow=mesh.receiveShadow=true
+    scene.add(mesh)
+  }
   let seed=61222
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  // A close-up can gain hundreds of leaves without rearranging the rest
+  // of the grounds on the next visit.
+  function seeded(start:number,draw:()=>void){
+    const previous=seed
+    seed=start
+    try{draw()}finally{seed=previous}
+  }
   function part(type:Shape,c:number,x:number,y:number,z:number,w:number,h:number,l:number,
     yaw=0,pitch=0,roll=0,aim?:T.Vector3,absolute=false){
-    const key=type+Math.floor(x/155)+'/'+Math.floor(z/155)
+    const grid=clusters.has(type)?65:coarse[type]?109:155
+    const key=type+Math.floor(x/grid)+'/'+Math.floor(z/grid)
     if(!batches.has(key))batches.set(key,{type,matrices:[],colors:[]})
     const b=batches.get(key)!
     temp.position.set(x,absolute?y:y+land(x,z),z);temp.scale.set(w,h,l)
@@ -92,7 +119,7 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
   const box=(c:number,x:number,y:number,z:number,w:number,h:number,l:number,yaw=0,pitch=0,roll=0)=>
     part('box',c,x,y,z,w,h,l,yaw,pitch,roll)
   const ball=(c:number,x:number,y:number,z:number,r:number,h=r,l=r)=>
-    part('round',c,x,y,z,r,h,l,rand()*6)
+    part(Math.max(r,h,l)>.97?'crown':'round',c,x,y,z,r,h,l,rand()*6)
   function bar(c:number,a:XYZ,b:XYZ,r:number,taper=false){
     const ya=a[1]+land(a[0],a[2]),yb=b[1]+land(b[0],b[2])
     d.set(b[0]-a[0],yb-ya,b[2]-a[2])
@@ -105,29 +132,46 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
     part('box',c,(a[0]+b[0])/2,(ya+yb)/2,(a[2]+b[2])/2,w,h,d.length()+.08,
       Math.atan2(d.x,d.z),-Math.atan2(d.y,Math.hypot(d.x,d.z)),0,undefined,true)
   }
-  function leaf(c:number,x:number,y:number,z:number,w:number,h:number,yaw:number,bend:number){
-    part('leaf',c,x,y,z,w,h,h*.52,yaw,bend)
+  function leaf(c:number,x:number,y:number,z:number,w:number,h:number,yaw:number,bend:number,shape?:'leaf'|'herb'|'lance'|'strawberry'){
+    const profile=shape??(h>3.2*w?'lance':w>.88*h?'herb':'leaf')
+    part(profile,c,x,y,z,w,h,h*.52,yaw,bend)
   }
-  const cells:{mesh:T.InstancedMesh,limit:number}[]=[]
+  // Store the exact world center of a photographed subject as it grows.
+  // The map still marks its bed, independent of the camera's focal point.
+  const details=new Map<string,{center:T.Vector3,span:number,yaw:number,pitch:number,clear:number}>()
+  function frame(id:string,x:number,y:number,z:number,span:number,yaw=0,pitch=.32,clear=.517){
+    details.set(id,{center:new T.Vector3(x,y+land(x,z),z),span,yaw,pitch,clear})
+  }
+  const cells:{mesh:T.InstancedMesh,type:Shape,limit:number,near:number}[]=[]
   function showNearby(x:number,z:number){
-    for(const {mesh,limit} of cells){
+    for(const {mesh,type,limit,near} of cells){
       const {center,radius}=mesh.boundingSphere!
-      mesh.visible=(x-center.x)**2+(z-center.z)**2<(limit+radius)**2
+      const d=(x-center.x)**2+(z-center.z)**2
+      mesh.visible=d<(limit+radius)**2
+      if(!mesh.visible)continue
+      mesh.geometry=coarse[type]&&d>near*near?coarse[type]:shapes[type]
     }
+  }
+  function dispose(){
+    grain.dispose()
+    for(const g of new Set([...Object.values(shapes),...Object.values(coarse)]))g.dispose()
+    mat.dispose()
   }
   function finish(){
     for(const b of batches.values()){
       const m=new T.InstancedMesh(shapes[b.type],mat,b.matrices.length)
       b.matrices.forEach((mx,i)=>{m.setMatrixAt(i,mx);m.setColorAt(i,b.colors[i])})
       m.computeBoundingSphere()
-      const limit=b.type==='petal'||b.type==='ray'?126:b.type==='grass'?133:b.type==='leaf'?195:380
-      cells.push({mesh:m,limit})
+      const limit=['lion','orchid','petal','ray','bud','spoon','lily','fall','standard','star','coin','heart','berry','tomato','pepper'].includes(b.type)?107:
+        b.type==='grass'?116:clusters.has(b.type)?168:b.type==='iron'?151:380
+      const near=clusters.has(b.type)?68:Math.max(62,m.boundingSphere!.radius+19)
+      cells.push({mesh:m,type:b.type,limit,near})
       m.castShadow=b.type!=='pad'
       m.receiveShadow=true
       scene.add(m)
     }
     batches.clear()
   }
-  return {level,part,box,ball,bar,beam,leaf,rand,finish,showNearby,walking,subject,clearRadius}
+  return {dispose,details,frame,place,grain,wind,seeded,level,part,box,ball,bar,beam,leaf,rand,finish,showNearby,walking,subject,clearRadius}
 }
 export type Parts=ReturnType<typeof gardenParts>

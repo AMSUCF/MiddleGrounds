@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Figment · studio checks</title>
+<style>
+body{background:#dddcd4;color:#163126;margin:0;font:14px system-ui}
+canvas{width:100%;max-width:1200px;height:auto}
+</style>
+<canvas width="1200" height="688" aria-label="Figment from the front, side, above and in motion"></canvas>
+<script type="module">
+import * as T from 'three'
+import {figment} from '../app/tour/dog.ts'
+const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true})
+const scene=new T.Scene()
+scene.background=new T.Color(0xe9e8de)
+const sun=new T.DirectionalLight(0xffefd7,2.06)
+sun.position.set(4,12,-5)
+scene.add(new T.HemisphereLight(0xfffffc,0xe7d7b8,1.71),sun)
+const dog=figment()
+scene.add(dog.root)
+renderer.setScissorTest(true)
+function view(i,time,purple,angle,tilt,range,speed,portrait){
+  dog.harness(purple)
+  for(let j=0;j<32;j++)dog.animate(time-(31-j)/60,speed,1/60,0,portrait,angle,tilt)
+  const x=400*(i%3),y=i>2?0:344
+  renderer.setViewport(x,y,400,344)
+  renderer.setScissor(x,y,400,344)
+  const cam=new T.PerspectiveCamera(36,400/344,.03,100)
+  const target=new T.Vector3(0,range<7?4.45:3.126,range<7?-2.54:-.25)
+  cam.position.set(Math.sin(angle)*Math.cos(tilt),Math.sin(tilt),-Math.cos(angle)*Math.cos(tilt))
+  cam.position.multiplyScalar(range).add(target)
+  cam.lookAt(target)
+  renderer.render(scene,cam)
+}
+view(0,3.9,false,0,.01,6.5,0,true)
+view(1,8,false,.19,.08,6.5,0,true)
+view(2,8,false,1.57,0,6.5,0,true)
+view(3,3.92,false,1.13,.15,11.7,0,true)
+view(4,5,true,-.454,.64,11,0,true)
+view(5,2.79,false,1.65,.202,12.4,49,false)
+</script>
+</html>

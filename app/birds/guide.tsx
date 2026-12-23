@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Radio,Camera,Maximize2,Flower2} from 'lucide-react'
+import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Radio,Bird,ChevronDown,Maximize2,Flower2} from 'lucide-react'
 import {areaName,photo} from '../model'
-import {photographed,bees,butterflies,isButterfly,photoFrames,photoGuide,taken,type Animal} from '../wildlife/records'
-import {Modal} from '../modal'
+import {photographed,bees,butterflies,isButterfly,photoFrames,taken,type Animal,type Visitor} from '../wildlife/records'
+import {PhotoView} from '../modal'
 import {birds,count,months,range,stationURL,type Species} from './records'
 import {recent} from './recent'
 import {recording} from './calls'
@@ -19,8 +19,8 @@ function Recording({bird,player}:{bird:Species,player:React.RefObject<HTMLAudioE
     return ()=>{clip.pause();document.removeEventListener('visibilitychange',pause)}
   },[player])
   return <div className="station-recording">
-    <div><AudioLines/><strong>Station recording</strong><small>{date}</small></div>
-    <audio ref={player} aria-label={bird.name+' at Middle Grounds'} controls preload="none"
+    <div><AudioLines/><strong>BirdWeather · 14976</strong><small>{date}</small></div>
+    <audio ref={player} aria-label={bird.name+' at Middle Grounds'} controls preload="metadata"
       src={src} onError={()=>fail(true)}/>
     {error&&<small role="status">This recording couldn’t play. <a href={src}>Open the audio file</a></small>}
   </div>
@@ -49,83 +49,93 @@ function Chart({bird}:{bird:Species}){
   </section>
 }
 
-function BirdTabs({photos=false}:{photos?:boolean}){
-  return <nav aria-label="Bird guides" className="photo-tabs">
-    <a aria-current={!photos?'page':undefined} href="#birds"><AudioLines/>Station birds</a>
-    <a aria-current={photos?'page':undefined} href={photoGuide(photographed[0])}><Camera/>Yard photos</a>
-  </nav>
+
+function Reference({animal,select,frame}:{animal:Animal,select:(id:string)=>void,frame:number}){
+  const [enlarge,zoom]=useState(false)
+  const frames=photoFrames(animal)
+  const [image,caption,alt]=frames[frame]
+  const likely='count' in animal&&animal.tentativePhoto
+  return <>
+    <section className="bird-list reference-photo">
+    <div><h2>{likely?'Possible match':'In the garden'}</h2><small>{caption}</small></div>
+    <button className={'original '+(animal.code==='sandhill'?'crane':isButterfly(animal)||frames.length>1||animal.code==='pigeon'?'full-frame':'')} aria-label={'Enlarge '+(likely?'possible ':'')+animal.name+' photo'} onClick={()=>zoom(true)}>
+      <img src={photo('yard-'+image)} alt={likely?'Possible '+alt:alt}/><span><Maximize2/></span>
+    </button>
+    {frames.length>1&&<div className="frame-picker">{frames.map(([id,,description],i)=>
+      <button key={id} aria-pressed={i===frame} aria-label={description} title={description} onClick={()=>select(id)}>
+      <img src={photo('yard-'+id)} alt=""/>
+      </button>)}</div>}
+    </section>
+
+    {enlarge&&<PhotoView src={photo('yard-'+image)} alt={alt} close={()=>zoom(false)}/>}
+  </>
+}
+function Title({animal,previous,next}:{animal:Animal,previous:Animal,next:Animal}){
+  const section='count' in animal?'bird':'pollinator'
+  return <div className="portrait-title">
+    <div aria-live="polite"><h2>{animal.name}</h2><i>{animal.scientific}</i></div>
+    <a className="circle" href={previous.guide} aria-label={'Previous '+section}><ChevronLeft/></a>
+    <a className="circle" href={next.guide} aria-label={'Next '+section}><ChevronRight/></a>
+  </div>
+}
+function Find({animal}:{animal:Animal}){
+  return <div className="bird-jump">
+    <a className="btn" href={animal.tour}><PawPrint/>Find with Figment</a>
+    <small>{areaName(animal.area)} · {animal.place}<br/>{animal.code==='sandhill'?'Occasional visitors · Illustrative route':'Approximate location in the tour'}</small>
+  </div>
 }
 
-function PhotoGuide({animal,list,insects}:{animal:Animal,list:Animal[],insects:boolean}){
+function Pollinators({animal,list,chosen}:{animal:Visitor,list:Visitor[],chosen:string}){
   const player=useRef<HTMLAudioElement>(null)
-  const [enlarge,zoom]=useState(false)
-  const [chosen,select]=useState('')
   const index=list.indexOf(animal)
   const frames=photoFrames(animal)
   const frame=Math.max(0,frames.findIndex(([id])=>id===chosen))
-  const [image,caption,alt]=frames[frame]
-  const previous=list[(index+list.length-1)%list.length],next=list[(index+1)%list.length]
-  const section=insects?'pollinator':'bird'
+  const wings=isButterfly(animal)
   return <article className="wrap bird-guide">
     <header>
-      <div><span className="eyebrow">{insects?<Flower2/>:<Camera/>}Garden photographs</span>
-        <h1>{insects?'Garden pollinators':'Birds of Middle Grounds'}</h1></div>
-      {insects?<nav className="photo-tabs" aria-label="Pollinator groups">
-        <a href={photoGuide(butterflies[0])} aria-current={isButterfly(animal)?'page':undefined}>Butterflies</a>
-        <a href={photoGuide(bees[0])} aria-current={!isButterfly(animal)?'page':undefined}>Bees</a>
-      </nav>:<BirdTabs photos/>}
+      <h1><Flower2/>Pollinators</h1>
+      <nav className="photo-tabs" aria-label="Pollinator groups">
+        <a href={butterflies[0].guide} aria-current={wings?'page':undefined}>Butterflies</a>
+        <a href={bees[0].guide} aria-current={!wings?'page':undefined}>Bees</a>
+      </nav>
     </header>
-    <div className={'bird-layout photo-layout'+(isButterfly(animal)?' wing-layout':'')}>
+    <div className={'bird-layout photo-layout'+(wings?' wing-layout':'')}>
       <section className="portrait">
-        <div className="portrait-title">
-          <div aria-live="polite"><h2>{animal.name}</h2><i>{animal.scientific}</i></div>
-          <a className="circle" href={photoGuide(previous)} aria-label={'Previous '+section}><ChevronLeft/></a>
-          <a className="circle" href={photoGuide(next)} aria-label={'Next '+section}><ChevronRight/></a>
-        </div>
-        <Viewer bird={animal} player={player} frame={image}/>
+        <Title animal={animal} previous={list[(index+list.length-1)%list.length]} next={list[(index+1)%list.length]}/>
+        <Viewer bird={animal} player={player} frame={frames[frame][0]}/>
       </section>
-      <section className="bird-list reference-photo">
-        <div><h2>In the garden</h2><small>{caption}</small></div>
-        <button className={'original '+(animal.code==='sandhill'?'crane':isButterfly(animal)||frames.length>1||animal.code==='pigeon'?'full-frame':'')} aria-label={'Enlarge photo of '+animal.name} onClick={()=>zoom(true)}>
-          <img src={photo('yard-'+image)} alt={alt}/><span><Maximize2/></span>
-        </button>
-        {frames.length>1&&<div className="frame-picker">{frames.map(([id,,description],i)=>
-          <button key={id} aria-pressed={i===frame} aria-label={description} title={description} onClick={()=>select(id)}>
-            <img src={photo('yard-'+id)} alt=""/>
-          </button>)}</div>}
-      </section>
-      <div className="sighting">
-        <p>{animal.fieldMark} {'count' in animal&&<a className="field-guide" href={animal.guide}>Hear the station recording <AudioLines/></a>}</p>
-        <div className="bird-jump">
-          <a className="btn" href={animal.tour}><PawPrint/>Find with Figment</a>
-          <small>{areaName(animal.area)} · {animal.place}<br/>{animal.code==='sandhill'?'Occasional visitors · Illustrative route':'Illustrative location in the tour'}</small>
-        </div>
-      </div>
+      <Reference animal={animal} select={id=>location.hash=animal.guide+'/'+id} frame={frame}/>
+      <div className="sighting"><p>{animal.fieldMark}</p><Find animal={animal}/></div>
     </div>
     <section className="sightings">
-      <h2>{insects?isButterfly(animal)?'Butterflies':'Bees':'Photographed in the yard'}</h2>
-      <p>{insects?isButterfly(animal)?'Open or fold the wings to compare markings. Select a second photograph where available for a different angle or another visit.':'Four bees, three visits. The models show each visitor with the flowers in the photographs.':'These portraits follow the garden photos. The station guide covers the seven species confirmed by the owner.'}</p>
-      <div className={insects?'visits':''}>{list.map(a=>
-        <a href={photoGuide(a)} key={a.code} aria-current={a===animal?'page':undefined} onClick={()=>window.scrollTo(0,0)}>
+      <h2>{wings?'Butterflies':'Bees'}</h2>
+      <p>{wings?'Open or fold the wings to compare markings. Select another photograph for a different angle or another visit.':'Four bees, three visits. The models show each visitor with the flowers in the photographs.'}</p>
+      <div className="visits">{list.map(a=>
+        <a href={a.guide} key={a.code} aria-current={a===animal?'page':undefined} onClick={()=>window.scrollTo(0,0)}>
           <img src={photo('yard-'+a.code)} alt=""/><span>{a.name}<small>{taken(a)}</small></span>
         </a>)}</div>
     </section>
-    {enlarge&&<Modal label={alt} close={()=>zoom(false)} film>
-      <img className="reference-large" src={photo('yard-'+image)} alt={alt}/>
-    </Modal>}
   </article>
 }
 
-export default function Birds({selected,insects}:{selected:string,insects:boolean}){
-  const list=insects?bees.some(a=>a.code===selected)?bees:butterflies:photographed
-  const animal=insects?(list.find(a=>a.code===selected)??list[0]):list.find(a=>photoGuide(a)==='#birds/'+selected)
-  if(animal)return <PhotoGuide animal={animal} insects={insects} list={list}/>
-  return <Station selected={selected}/>
+export default function Birds({selected,insects,chosen}:{selected:string,insects:boolean,chosen:string}){
+  if(insects){
+    const list=bees.some(a=>a.code===selected)?bees:butterflies
+    const animal=list.find(a=>a.code===selected)??list[0]
+    return <Pollinators key={animal.code} animal={animal} list={list} chosen={chosen}/>
+  }
+  const key=selected.replace(/^photos-/,'')
+  const bird=birds.find(b=>b.code===key||b.stationCode===key)??birds[0]
+  return <Station bird={bird} chosen={chosen}/>
 }
 
-function Station({selected}:{selected:string}){
-  const bird=birds.find(b=>b.code===selected)??birds[0]
+function Station({bird,chosen}:{bird:Species,chosen:string}){
+  const catalog=useRef<HTMLElement>(null)
   const player=useRef<HTMLAudioElement>(null)
+  const frames=photoFrames(bird)
+  const frame=Math.max(0,frames.findIndex(([id])=>id===chosen))
+  const hasPhoto=photographed.includes(bird)
+  const sparse=bird.count<3
   const [day,setDay]=useState<Awaited<ReturnType<typeof recent>>>()
   const [period,choose]=useState<'history'|'loading'|'day'|'error'>('history')
   const current=period==='day'?day:undefined
@@ -143,48 +153,50 @@ function Station({selected}:{selected:string}){
   }
   return <article className="wrap bird-guide">
     <header>
-      <div><span className="eyebrow"><AudioLines/>BirdWeather · Station 14976</span>
-        <h1>Birds of Middle Grounds</h1></div>
-      <BirdTabs/>
+      <h1><Bird/>Birds</h1>
+      <div className="bird-index">
+        <a className="inline-link" href={stationURL} target="_blank" rel="noreferrer">BirdWeather station 14976 <ArrowUpRight/></a>
+        <button className="inline-link" onClick={()=>{catalog.current?.focus({preventScroll:true});catalog.current?.scrollIntoView({block:'start'})}}>All {birds.length} birds <ChevronDown/></button>
+      </div>
     </header>
-    <div className="bird-layout">
+    <div className={'bird-layout bird-profile'+(hasPhoto?' photo-layout':'')}>
       <section className="portrait">
-        <div className="portrait-title">
-          <div aria-live="polite"><h2>{bird.name}</h2><i>{bird.scientific}</i></div>
-          <a className="circle" href={ranking[(index+birds.length-1)%birds.length].guide} aria-label="Previous bird"><ChevronLeft/></a>
-          <a className="circle" href={ranking[(index+1)%birds.length].guide} aria-label="Next bird"><ChevronRight/></a>
-        </div>
+        <Title animal={bird} previous={ranking[(index+ranking.length-1)%ranking.length]} next={ranking[(index+1)%ranking.length]}/>
         <Viewer bird={bird} player={player}/>
-        {photographed.includes(bird)&&<a href={photoGuide(bird)} className="inline-link photo-link"><Camera/>Compare with our yard photo <ArrowUpRight/></a>}
+      </section>
+      {hasPhoto&&<Reference key={bird.code} animal={bird} select={id=>location.hash=bird.guide+'/'+id} frame={frame}/>}
+      <section className="bird-notes">
         <Recording key={bird.code} bird={bird} player={player}/>
         <p>{bird.fieldMark} <a className="field-guide" href={bird.reference} target="_blank" rel="noreferrer">Cornell Lab <ArrowUpRight/></a></p>
-        <div className="bird-jump">
-          <a className="btn" href={bird.tour}><PawPrint/>Find with Figment</a>
-          <small>{areaName(bird.area)} · {bird.place}<br/>Illustrative perch in the 3D tour</small>
-        </div>
+        {sparse&&<p className="rare-note">BirdWeather suggested this species {bird.count===1?'once':'twice'} in the station history. The recording is a tentative sound match.</p>}
+        <Find animal={bird}/>
       </section>
-      <section className="bird-list">
-        <h2>Most often heard</h2>
-        <p>The garden’s owner confirmed all seven species. BirdWeather counts sound detections, so one bird can be counted many times.</p>
+      <section className="bird-activity">
+        <div><strong>{count(bird.count)}</strong> {bird.count===1?'detection':'detections'} at Middle Grounds</div>
+        <Chart key={bird.code} bird={bird}/>
+      </section>
+    </div>
+    <section className="bird-list station-catalog" tabIndex={-1} ref={catalog}>
+      <div className="bird-catalog-head">
+        <h2>Listen to the garden</h2>
         <div className="bird-period">
           <button aria-pressed={!current} disabled={period==='loading'} onClick={()=>choose('history')}>Station history</button>
           <button aria-pressed={!!current} disabled={period==='loading'} onClick={lastDay}><Radio/>Last 24 hours</button>
         </div>
-        <small role="status">{period==='loading'?'Checking BirdWeather…':
-          period==='error'?'BirdWeather is unavailable. Showing the saved history.':
-          current?current.empty?'No station data for the last 24 hours.':
-          'Among these seven · '+new Date(current.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:'America/New_York'}):
-          'Sound detections · '+range}</small>
-        <div className="station-list">
-          {ranking.map((b,i)=><a href={b.guide} key={b.code} aria-current={bird===b?'true':undefined}
-            onClick={()=>{if(matchMedia('(max-width: 800px)').matches)window.scrollTo(0,0)}}>
-            <span style={{background:b.wash,color:b.ink}}>{i+1}</span>
-            {b.name}<strong>{current?.empty?'—':count(b.count)}</strong>
-          </a>)}
-        </div>
-        <Chart key={bird.code} bird={bird}/>
-        <a href={stationURL} className="inline-link" target="_blank" rel="noreferrer">Open BirdWeather <ArrowUpRight/></a>
-      </section>
-    </div>
+      </div>
+      <p role="status">{period==='loading'?'Checking BirdWeather…':
+        period==='error'?'BirdWeather is unavailable. Showing the saved history.':
+        current?current.empty?'No station data for the last 24 hours.':
+        'Updated '+new Date(current.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:'America/New_York'}):
+        'Sound detections · '+range}</p>
+      <div className="station-list">
+        {ranking.map(b=><a href={b.guide} key={b.code} aria-current={bird.code===b.code?'page':undefined}
+          onClick={()=>window.scrollTo(0,0)}>
+          {b.date?<img src={photo('yard-'+b.code)} loading="lazy" alt=""/>:<span style={{background:b.wash,color:b.ink}}><Bird/></span>}
+          <div>{b.name}<small>{b.place}</small></div><strong>{current?.empty?'—':count(b.count)}</strong>
+        </a>)}
+      </div>
+      <p>BirdWeather counts sounds, so the same bird can register many times. Each clip comes from this garden. Photographs and recordings may be from different visits.</p>
+    </section>
   </article>
 }

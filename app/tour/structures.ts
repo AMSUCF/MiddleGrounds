@@ -1,4 +1,5 @@
 import type {Parts} from './batch'
+import {facade} from './facade'
 import {lakeside} from './lakeside'
 import {frontBorder,kitchenBeds} from './front'
 
@@ -9,18 +10,41 @@ export function structures(parts:Parts){
   const post=0x735543, rail=0x393c37, white=0xe5e0d0, steel=0x9b9c95, roof=0x69514a
   const pi=Math.PI
   function pot(x:number,y:number,z:number,r=2,c=0x493e35){
-    part('pot',c,x,y+r*.7,z,r*.97,r*1.4,r*.97)
-    part('disc',c,x,y+r*1.45,z,r,r*.32,r)
-    part('disc',0x392e25,x,y+r*1.62,z,r*.86,.1,r*.86)
-    for(let j=0;j<5;j++)leaf(0x72924b,x,y+r*1.6,z,r*.6,r*(.5+rand()),j*1.24,.7)
+    // Dark, shallow nursery cans. The top dressing is recessed below
+    // a thin rolled rim and mottled with grit, twigs and pale perlite.
+    part('pot',c,x,y+r*.773,z,r,r*1.546,r)
+    part('disc',0x3c2b1c,x,y+r*1.409,z,r*.876,.12,r*.876)
+    parts.seeded(Math.floor(x*1327+z*17),()=>{
+      for(let k=0;k<31;k++){
+        const a=2.4*k,d=r*Math.sqrt(rand())*.756
+        part('petal',[0x76513c,0x573823,0xb0a089,0x483120,0x30241a,0x604733][k%6],
+          x+Math.sin(a)*d,y+r*1.46,z+Math.cos(a)*d,r*.087,.081,r*.055,a)
+      }
+      const h=r*(1.4+rand()*2.7)
+      const reedy=z<570
+      for(let k=0;k<(reedy?14:5);k++){
+        const a=k*2.4,base=y+1.445*r
+        const u=x+.4*r*Math.sin(a),v=z+.4*r*Math.cos(a)
+        const end=h*(.367+.736*rand())
+        if(reedy){
+          part('grass',k%6===0?0x978852:0x587a36,u,base,v,r*.109,end,end*.65,a,rand()*.46)
+        }else{
+          bar(0x6e6741,[x,base,z],[u,base+end,v],.066,true)
+          for(let i=0;i<8;i++){
+            const t=.251+i*.102
+            leaf([0x577d34,0x52742d,0x80994d,0x42702d][i%4],x+t*(u-x),base+end*t,z+t*(v-z),r*.32,r*(.58+.163*rand()),a+2.61*i,1.372-.085*i)
+          }
+        }
+      }
+    })
   }
   function building(x:number,z:number,w:number,d:number,h:number,wall:number,trim:number){
     box(wall,x,h/2,z,w,h,d)
-    const cross=x===613,span=cross?d:w,length=cross?w:d,a=cross?.33:.42
+    const cross=x===613,span=cross?d:w,length=cross?w:d,a=cross?.24:.42
     const rise=span*.5*Math.tan(a),yaw=cross?pi/2:0
     for(const i of [-1,1]){
       const shift=i*(span/4+1)
-      box(roof,x+(cross?0:shift),h+rise*.5,z-(cross?shift:0),(span/2+5)/Math.cos(a),2,length+8,yaw,0,-i*a)
+      part('shingle',roof,x+(cross?0:shift),h+rise*.5,z-(cross?shift:0),(span/2+5)/Math.cos(a),2,length+8,yaw,0,-i*a)
       box(post,x+(cross?0:2*shift),h-1,z-(cross?2*shift:0),1.2,2.4,length+8,yaw)
     }
     const n=Math.ceil(rise/1.75)
@@ -28,24 +52,11 @@ export function structures(parts:Parts){
   }
   building(613,680,274,260,50,0xede6d9,0x779ba9)
   building(525,807,100,144,49,0xe8dfce,0x7696ab)
-  building(705,791,94,108,49,0xefe8db,0x7c98ae)
+  parts.level(0,()=>facade(parts))
   for(let j=0;j<7;j++){
     box(0x8ba7b7,475,38+j*1.6,689,1.9,1.5,282)
     box(0x8ba7b7,751,38+j*1.6,691,1.9,1.5,284)
-    box(0x8caec0,705,38+j*1.6,845,94,1.5,1.9)
   }
-  // Blue painted brick flanks the inset window. Trim and red panel
-  // doors are visible from the porch and the first frames at the side.
-  for(let j=0;j<27;j++){
-    for(const side of [-1,1])for(let i=0;i<8;i++){
-      const x=705+side*(16.95+i*3.89+(j%2)*1.78)
-      box(0x91b5c7,x,.73+j*1.41,845.36,3.79,1.34,.92)
-    }
-  }
-  box(white,642,18,811,22,38,2)
-  box(0x973638,642,18,812,19,36,1.2)
-  part('disc',white,642,21,812.8,5.65,.6,11,0,pi/2)
-  part('disc',0x4b605f,642,21,813.2,5.1,.43,10.5,0,pi/2)
   box(0xa53732,474.54,18,823,1,36,18)
   box(0x374442,473.97,24,823,.5,19,14)
   for(let i=-1;i<=1;i++){
@@ -61,7 +72,7 @@ export function structures(parts:Parts){
   }
   box(0xc3b8a4,525,17,879.1,83,34,1)
   for(let n=0;n<8;n++)box(0xddd5c6,525,2+n*4.2,880,81,3.95,1)
-  for(const [x,z,yaw] of [[597,811,0],[705,846,0],[475,765,1],[475,721,1],[475,667,1],[751,731,1],[751,604,1]]){
+  for(const [x,z,yaw] of [[475,765,1],[475,721,1],[475,667,1],[751,731,1],[751,604,1]]){
     box(white,x,24,z,31,33,1.85,yaw*pi/2)
     box(0x383533,x,24,z,27,29,2,yaw*pi/2)
     for(const s of [-1,1])box(s>0?0x495859:0x363d3c,x,24+s*6.96,z,25,13.12,2.48,yaw*pi/2)
@@ -183,21 +194,37 @@ export function structures(parts:Parts){
   for(const y of [1,15,30])box(white,804,y,622.84,25,1.77,.92)
   box(rail,814,14,622,1.23,1.74,.76)
   for(const x of [782,785,787])beam(0xb49166,[x,.36,615],[x+2,22+rand()*8,624],1.42,.76)
-  for(let j=0;j<6;j++)box([0x466859,0x873739,0xe2d7b3][j%3],819+j%2*3.2,.96+j*1.67,616,12,1.86,7,.083*j)
+  for(let j=0;j<6;j++){
+    const x=819+j%2*1.683,h=.86+j*1.65,c=[0x365947,0x853934,0xd2cdb2][j%3]
+    box(c,x,h,616,11.78,1.53,6.8,.028*j)
+    for(const side of [-1,1])part('petal',c,x+side*5.66,h,616,.916,.786,3.413,.028*j)
+  }
   for(let j=0;j<7;j++){
     for(let n=0;n<j+2;n++)part('pot',j%3?0x393b37:0xb96949,757+j*4,1.9+n*1.24,608,2.11,3.8,2.11)
   }
   box(0x473e33,769,14,603,27,1.5,18)
   for(const x of [757,781])for(const z of [595,611])box(post,x,19,z,1.5,38,1.5)
   for(let i=0;i<3;i++){
-    box(rail,788,2+i*3,603-i*6,14,1,6)
-    for(let j=0;j<3;j++)pot(783+j*5,2.5+i*3,603-i*6)
+    const z=603-i*6,h=2+i*3
+    // Air slots run front to back, with a rail at each edge of the shelf.
+    for(const sign of [-1,1]){
+      box(rail,788,h,z+sign*2.77,14,.754,.42)
+      box(rail,788+sign*6.83,h,z,.384,.754,5.73)
+      for(const dz of [-2.57,2.57])box(rail,788+sign*6.61,h*.49,z+dz,.414,h,.437)
+    }
+    for(let k=0;k<18;k++)box(0x323633,781.527+.762*k,h+.179,z,.469,.43,5.622)
+    for(let j=0;j<3;j++)pot(783+j*5,2.4+i*3,z,1.97,0x30312c)
   }
+  parts.frame('racks',788,7,596,23.86,1.29,.521)
   box(0x756853,769,39,603,32,1,24,0,.09)
   for(let i=0;i<6;i++)pot(759+i*4,15,603,1.8)
-  for(let i=0;i<23;i++)pot(791+rand()*18,0,586+rand()*29,1+rand()*.92)
+  for(let i=0;i<23;i++){
+    const x=798+i%4*3.814,z=589+Math.floor(i/4)*3.816
+    pot(x+rand()*.38,0,z+rand()*.61,1.1+rand()*.671,0x373832)
+  }
+  parts.frame('nursery',799,4,593,13.54,1.05,.691)
   for(let i=0;i<30;i++)pot(777+3.12*(i%6),0,571+Math.floor(i/6)*3.1,1.52,rail)
-  for(let j=0;j<10;j++)pot(830+rand()*7,0,604+rand()*21,2.7,j%3?rail:white)
+  for(let j=0;j<10;j++)pot(830+5.89*(j%2),0,598+Math.floor(j/2)*5.89,2.7,j%3?rail:white)
   // The spring view with the brown rabbit reveals complete double
   // hoops curving inward again at the feet. December adds tangled vines.
   const angle=Math.acos(-16/Math.hypot(14,16))

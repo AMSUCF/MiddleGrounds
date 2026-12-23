@@ -18,7 +18,7 @@ const document=[
   '- **Lighting.** The front discussion around 0:30–1:15 concerns light visibility. The garden loop around 4:15–4:30 mentions a failed light and a possible light by the bench. Additional lighting comes up again around 10:45–11:15. The map records visible fixtures. It leaves replacement lights, transformer connections and buried runs open.',
   '- **Drainage.** A dome at the Habitat bend is visible around 4:19. The low ground and an extension discussed at 14:15–14:32 on the opposite side do not establish a connected drain. Neither an underground route nor the proposed extension is drawn.',
   '- **Water and power.** The exposed pump elbows, blue line, separate coils, utility housing and risers have separate records. Their destinations, power supply, valves and operating condition are unknown.',
-  '- **Hardscape.** The original plan supplies the footprints of the house, pool, shed, deck and dock. The videos show the bench, stair runs, landing and covered slip. Heights and widths are estimates. The indoor space and pool enclosure are outside the walk.',
+  '- **Hardscape.** The garden map locates the footprints of the house, pool, shed, deck and dock. The videos show the bench, stair runs, landing and covered slip. Heights and widths are estimates. The indoor space and pool enclosure are outside the walk.',
   ''
 ]
 for(const area of areas){

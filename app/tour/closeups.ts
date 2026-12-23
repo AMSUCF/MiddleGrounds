@@ -1,4 +1,5 @@
 import type {Parts,XYZ} from './batch'
+import {habitatFlowers} from './flowers'
 import {bees,butterflies} from '../wildlife/records'
 import {meters} from '../model'
 
@@ -28,10 +29,10 @@ function feeders({bar,part,ball,box,leaf,rand}:Parts){
   }
   box(cedar,812,30.1,495,9,1,7.48)
   for(const s of [-1,1]){
-    box(cedar,812,30.66,495+s*3.54,9,1.27,.4)
+    box(cedar,812,30.66,495+s*3.54,9,1.27,.743)
     box(cedar,812+s*4.26,30.66,495,.45,1.27,7.39)
     for(const x of [808,816])ball(steel,x,30.68,495+s*3.77,.103)
-    box(sage,786,26.76,495+s*5,10,.88,.39)
+    box(sage,786,26.76,495+s*5,10,.88,.576)
     box(sage,786+s*4.82,26.76,495,.4,.88,10)
     box(sage,786+s*4.55,30.09,495,.58,7.28,2)
     box(sage,786+s*4.55,33.69,495,.58,1.36,10.41)
@@ -93,75 +94,106 @@ export function photographedDetails(parts:Parts){
   // The orange lion's ear has repeated whorls of curved tubular flowers
   // emerging from green calyces, with long paired leaves between the rings.
   for(let i=0;i<10;i++){
-    const x=495+jitter(5.4),z=356+jitter(8),h=17+rand()*9
+    const x=i?495+jitter(5.4):496,z=i?356+jitter(8):357,h=i?17+rand()*9:26.48
     const lean=jitter(2.5)
     bar(stem,[x,0,z],[x+lean,h+1.6,z],.135)
+    if(!i)parts.frame('tail',x+lean,h-.177,z,9.56,-.633,.422)
     for(let j=0;j<12;j++)for(const s of [0,Math.PI])
       leaf(j%2?0x57743a:0x668e37,x+lean*j/14,h*j/14,z,.67,4.85-j*.216,j*1.44+s,1.33)
     for(let k=0;k<3;k++){
-      const y=h-k*3.89,u=x+lean*y/h
-      part('petal',0x798632,u,y,z,.66,.59,.66)
-      for(let j=0;j<13;j++){
-        const a=j*tau/13+k,dx=Math.cos(a),dz=Math.sin(a)
-        const r=.85+rand()*.55+k*.14
+      const y=h-k*3.89,u=x+lean*y/(h+1.6)
+      part('bud',0x798632,u,y,z,.66,.59,.66)
+      for(let j=0;j<15;j++){
+        const a=j*tau/15+k,dx=Math.sin(a),dz=Math.cos(a)
+        const r=.87+rand()*.55+k*.083
         const p=(l:number,b:number):XYZ=>[u+dx*l,y+b,z+dz*l]
         bar(0x8ea444,p(.29,-.51),p(.58,.42),.11,true)
-        bar(0xe96e0d,p(.45,0),p(.78,.84),.164)
-        bar(0xf87511,p(.78,.84),p(r,1.11),.162)
-        bar(0xff9124,p(r,1.11),p(r+.31,1.023),.156,true)
-        if(j%3===0)ball(0xff8e1a,...p(.71,.62),.24,.365,.242)
+        part('lion',0xffffff,...p(.091,.027),1.13,.856+r*.243,r,a,jitter(.206))
+        if(j%4===0)part('bud',0xf47911,...p(.688,.517),.147,.357,.174,a,.555)
+        if(j%3===0)leaf(0x819542,...p(.387,-.244),.298,1.684,a,.843)
       }
     }
   }
   // Branching and star-shaped red heads, pink clusters with yellow eyes.
   for(const [a,b,y,color] of [[356,724,15,0xce0f30],[365,691,12,0xffbad8],[416,573,8,0xf14921]]){
     for(let i=0;i<10;i++){
-      const x=a+jitter(4.4),z=b+jitter(5.3),h=y*(.64+rand()*.52),red=b===724
-      sprig(x,0,z,h,red?1.99:1.29,red?3.74:2.79)
-      for(let j=0;j<13;j++){
-        const f=Math.sqrt(j/13),d=f*(red?1.32:.83),t=j*2.4
-        const u=x+Math.sin(t)*d,v=z+Math.cos(t)*d,k=h+.91-f*.64
-        bar(color,[x,h-.27,z],[u,k,v],.058)
-        if(b===573&&j%5!==0)part('petal',0xee4c2b,u,k,v,.139,.261,.138)
-        else flower(u,k,v,5,red?.491:.31,color,red?0xf78c6f:0xffb628,.22)
+      const x=a+jitter(4.4),z=b+jitter(5.3),h=y*(i?.64+rand()*.52:1.27),red=b===724,fork=b===573
+      const n=fork?9:red?13:19
+      if(!i)parts.frame(red?'pentas':fork?'buddha':'cream-pink',x,h+.671,z,red?6.09:fork?5.87:4.25,.431,.684)
+      if(!fork)sprig(x,0,z,h,red?2.138:1.571,red?4.03:2.639)
+      else bar(0x8e8f4d,[a,0,b],[x,h,z],.092,true)
+      for(let j=0;j<n;j++){
+        const f=Math.sqrt(j/n),d=f*(red?1.32:fork?1.74:.876),t=j*2.4
+        const u=x+Math.sin(t)*d,v=z+Math.cos(t)*d,k=h+.911-f*.64
+        const node:XYZ=[u,k,v]
+        if(fork){
+          const joint:XYZ=[x+.572*(u-x),h+.038,z+.572*(v-z)]
+          bar(0xc36538,[x,h-.217,z],joint,.067)
+          bar(0xc05339,joint,node,.048)
+        }else bar(color,[x,h-.27,z],node,.054)
+        if(fork&&j%5!==0||red&&j%7===3)part('bud',color,...node,.131,.236,.128,t,.192)
+        else{
+          const r=red?.54:fork?.316:.283
+          for(let q=0;q<5;q++)part(red?'star':'spoon',color,...node,(red?.81:.826)*r,.389*r,r,t+q*tau/5,-.056+jitter(.145))
+          part('petal',red?0xa62439:0xffb628,u,k+.026,v,r*.228,r*.142,r*.228)
+          if(!red)part('petal',0xfff4ae,u,k+.059,v,r*.122,r*.079,r*.122)
+        }
       }
     }
   }
   for(let i=0;i<8;i++){
-    const x=434+jitter(2.41),z=548+jitter(2.33),h=6+rand()*5
+    const x=434+jitter(2.41),z=548+jitter(2.33),h=i?6+rand()*5:11.254
     sprig(x,0,z,h,1.33,2.704)
     for(let j=0;j<3;j++){
       const a=j*2.4+i,u=x+Math.sin(a)*1.04,v=z+Math.cos(a)*1.04
       bar(green,[x,h-1.29,z],[u,h,v],.046)
-      part('petal',0xc91e16,u,h+.37,v,.24,.501,.222,0,.21)
-      part('cone',0xf02f1c,u,h+.791,v+.06,.18,.46,.18,0,.25)
+      if(!i&&!j)parts.seeded(548,()=>{
+        parts.frame('bath-pepper',x,h-.21,z,8.9,-.641,.659)
+        // The bright green plant marker and a few pale curls crossing the branch.
+        part('box',0x389424,x+3,7,z-1.574,1.342,12.45,.102,.193,-.128,.063)
+        for(let k=0;k<5;k++){
+          const curve=(i:number):XYZ=>[x-.96+.476*k+1.06*Math.cos(i*.227+k),h-.77+.41*Math.sin(i*.372+k)-.03*i,z+.891*Math.sin(i*.227+k)]
+          for(let i=1;i<30;i++)bar(0xa69d85,curve(i-1),curve(i),.018)
+        }
+        for(let k=0;k<5;k++)leaf(k%2?0x326021:0x497923,x,h-1.14,z,1.196,2.953,k*2.4,1.417)
+      })
+      part('pepper',0xdf2116,u,h+.406,v,.249,.421,.262,a,.139+.11*Math.sin(a))
+      for(let k=0;k<5;k++)leaf(0x58762d,u,h-.062,v,.128,.341,k*tau/5,.827)
     }
   }
   for(let i=0;i<8;i++){
-    const x=404+jitter(4.12),z=630+jitter(5.42),h=7+rand()*7
+    const x=404+jitter(4.12),z=630+jitter(5.42),h=i?7+rand()*7:14.71
     sprig(x,0,z,h,.542,4.29)
+    if(!i)parts.frame('lavender-buds',x,h,z,6.613,.829,.726)
+    leaf(0x54703a,x,h-1.8,z,.797,3.188,.63,.23)
     for(let j=0;j<8;j++){
       const a=j*2.39+i,d=.59+rand()*.83,k=h+jitter(.46)
       const p:XYZ=[x+Math.cos(a)*d,k,z+Math.sin(a)*d]
       bar(0x755744,[x,h-.43,z],p,.051)
-      part('petal',j%3?0xa97cce:0x77833b,...p,.261,.372,.254,a,.54)
+      part('bud',j%3?0xbc8bdb:0x77833b,...p,.261,.372,.254,a,.54)
+      for(let k=0;k<3;k++)part('star',0x778343,p[0],p[1]-.293,p[2],.331,.273,.493,a+k*tau/3,-.714)
     }
   }
   for(let i=0;i<6;i++){
     const x=413+jitter(4.6),z=667+jitter(3.81),h=8+rand()*6.34
-    sprig(x,0,z,h,2.22,2.99)
-    flower(x,h,z,5,.926,0xe26b52,0xffaf1b,.743)
-    bar(green,[x,h-1,z],[x+.95,h+.58,z],.047)
-    ball(0x89a347,x+1,h+.73,z,.322,.472,.322)
-  }
-  for(let i=0;i<15;i++){
-    const x=366+jitter(3.63),z=779+jitter(2.71),h=6+rand()*4
-    sprig(x,0,z,h,1.37,2.46)
-    for(let j=0;j<12;j++){
-      const k=h+.163*j
-      ball(0xfff9e8,x+.18*Math.sin(j*2.4),k,z+.18*Math.cos(j*2.4),.247-.011*j)
+    bar(green,[x,0,z],[x,h,z],.056,true)
+    if(!i)parts.frame('coral-cup',x,h+.557,z,4.87,-.392,1.018)
+    for(let j=0;j<6;j++){
+      const dir=j*2.4,s=h*(.209+.127*j),u=x+Math.sin(dir),v=z+Math.cos(dir)
+      bar(stem,[x,s,z],[u,s+.53,v],.066,true)
+      part('heart',0x6d9448,u,s+.53,v,1.28,1.35,1.23,dir,.07+jitter(.35))
     }
+    for(let k=0;k<5;k++)part('spoon',0xea805f,x,h,z,1.252,.844,1.21,k*tau/5,-.689,.153)
+    for(let j=0;j<29;j++){
+      const a=j*2.4,d=.31*Math.sqrt(j/29)
+      const tip:XYZ=[x+d*Math.sin(a),h+.607+jitter(.137),z+d*Math.cos(a)]
+      bar(0xe59e38,[x,h,z],tip,.028)
+      part('petal',0xffcc4c,...tip,.064,.066,.052)
+    }
+    bar(green,[x,h-1,z],[x+.95,h+.58,z],.047)
+    for(let n=0;n<13;n++)part('petal',n%2?0x83a94e:0x7e9a46,x+1+.284*Math.sin(n*tau/13),h+.739,z+.284*Math.cos(n*tau/13),.082,.379,.115,n*tau/13)
   }
+  habitatFlowers(parts)
 
   // The separate crane photograph locates drifts of pink, white and
   // yellow rays and a little yellow flag by a copper bed.

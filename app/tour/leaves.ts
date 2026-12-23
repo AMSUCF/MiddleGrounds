@@ -23,10 +23,22 @@ class Sheet {
   }
 }
 
-export function blade(grass=false){
+export function blade(grass=false,profile?:'lance'|'herb'|'strawberry'|'pinna'){
   const g=new Sheet()
   const rows=grass?
     [[0,0,.16],[.23,.018,.41],[.43,.082,.48],[.61,.19,.45],[.72,.34,.39],[.75,.49,.31],[.693,.72,.21],[.51,.93,.013]]:
+    profile==='pinna'?
+    [[0,0,.049],[.099,.014,.277],[.249,.035,.43],[.552,.081,.5],[.824,.158,.446],[.937,.221,.316],[.982,.244,.186],[1,.257,.019]]:
+    profile==='lance'?
+    [[0,0,.055],[.12,.026,.211],[.31,.055,.389],[.51,.134,.5],[.672,.262,.441],[.764,.421,.331],[.826,.581,.172],[.843,.778,.012]]:
+    profile==='herb'?
+    [[0,0,.036],[.052,.085,.255],[.194,.12,.442],[.371,.075,.512],[.536,.064,.447],[.679,.076,.436],[.815,.146,.379],[.912,.211,.274],[1,.341,.018]]:
+    profile==='strawberry'?Array.from({length:25},(_,j)=>{
+      // Broad serrated leaflets on the fruiting tower, rounded at the tip.
+      const t=j/24
+      return [t+.028*Math.sin(j*3.141593/2),.28*t*t+.019*Math.sin(17*t),.013+
+        Math.pow(Math.sin(t*Math.PI),.57)*(.29+.3*t)*(j%2?1.069:.938)]
+    }):
     [[0,0,.036],[.146,.01,.276],[.347,.025,.45],[.54,.049,.5],[.752,.11,.411],[.914,.228,.189],[1,.36,.01]]
   for(const [i,[y,z,w]] of rows.entries()){
     const light=.49+.77*i/(rows.length-1)
@@ -35,7 +47,7 @@ export function blade(grass=false){
       g.vertex(w,y,z+.045*w,light+.11)
       if(i)g.quad(a-2,a-1,a,a+1)
     }else{
-      g.vertex(0,y+.013,z+.18*w,light+.25)
+      g.vertex(0,y+.013,z+(profile==='pinna'?.074:.18)*w,light+.25)
       g.vertex(w,y,z-.065*w*Math.cos(6*y),light+.04)
       if(i){
         g.quad(a-3,a-2,a,a+1)
@@ -107,4 +119,59 @@ export function rayPetal(){
     }
   }
   return mesh.mesh()
+}
+
+
+// Local +Z runs from the throat of the flower to the petal tip. The
+// coloring of the standards follows the striped folds on the June iris.
+export function corolla(kind:'lily'|'fall'|'standard'|'spoon'|'star'){
+  const g=new Sheet()
+  const folded=kind==='standard',iris=folded||kind==='fall',point=kind==='star',lily=kind==='lily'
+  const n=iris?22:point?8:13,steps=iris?12:point?4:8
+  for(let i=0;i<=n;i++){
+    const t=i/n
+    for(let j=0;j<=steps;j++){
+      const u=2*j/steps-1,k=Math.abs(u)
+      const ripple=Math.cos(17*u+4*t)*k*k
+      const width=Math.sin(Math.PI*t)**(point?.85:lily?.67:iris?.59:.474)
+      const shape=point?.672-.374*t:lily?.511-.006*t:.216+.512*t
+      const w=.009+width*shape*(1+.07*ripple)
+      const center=(folded?.94:iris?.47:lily?.143:.21)*Math.sin(Math.PI*t)
+      const edge=iris?.152*ripple*t*t+.064*Math.cos(11*t)*k*k:.014*ripple
+      const y=center+(.264*k*k+.061*edge)*width+edge+(lily?.29:.104)*t*t
+      const idx=g.vertex(u*w,y,t,.826+.28*t-.118*k*k)
+      if(iris){
+        const stripe=Math.sin(25*u+14*t+.96*Math.sin(13*t-4*u))
+        const throat=folded?t<.63:t<.395&&k<.74
+        const c=throat?(k<.17&&t<.5?0xe49d44:stripe>.08?0x6d3653:0xffecd9):
+          (folded?0x8252be:0xb490f6)
+        const p=new T.Color(c).multiplyScalar(.827+.18*t+.093*k+.09*stripe)
+        g.colors.splice(g.colors.length-3,3,p.r,p.g,p.b)
+      }
+      if(j&&i)g.quad(idx-steps-2,idx-steps-1,idx-1,idx)
+    }
+  }
+  return g.mesh()
+}
+
+// A radiating, shallowly scalloped blade, with the central petiole just
+// below the leaf surface. The mallow has a deep notch at its base.
+export function leafDisk(heart=false){
+  const g=new Sheet()
+  const center=g.vertex(0,.022,0,.86)
+  const spokes=56
+  for(let j=0;j<=spokes;j++){
+    const t=(j/spokes-.5)*2*Math.PI*(heart?.93:1)
+    const l=heart?1+.619*Math.cos(t):1
+    const r=l*(.927+.034*Math.cos(7*t)+.041*Math.cos(21*t))
+    for(let k=1;k<=4;k++){
+      const a=k/4
+      const y=.141*a-.263*a*a+.084*a*Math.cos(7*t)
+      const i=g.vertex(Math.sin(t)*r*a,y,Math.cos(t)*r*a,.923+.12*Math.cos(t*7)+.12*a)
+      if(!j)continue
+      if(k===1)g.indices.push(center,i,i-4)
+      else g.quad(i-5,i-4,i-1,i)
+    }
+  }
+  return g.mesh()
 }

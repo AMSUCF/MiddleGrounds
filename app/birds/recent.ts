@@ -25,6 +25,6 @@ export async function recent(){
   if(errors?.length||data?.station?.id!=='14976'||!Array.isArray(rows)||rows.length>=200||
     rows.some(r=>!Number.isSafeInteger(r.count)||r.count<0||!r.species))throw new Error('Incomplete station data')
   const counts=new Map(rows.map(row=>[row.species.ebirdCode,row.count]))
-  const ranked=birds.map(b=>({...b,count:counts.get(b.code)??0})).sort((a,b)=>b.count-a.count)
+  const ranked=birds.map(b=>({...b,count:counts.get(b.stationCode)??0})).sort((a,b)=>b.count-a.count)
   return {at:Date.now(),ranked,empty:!rows.length}
 }

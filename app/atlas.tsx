@@ -30,7 +30,7 @@ function Sidebar({section,pin}:{section:string,pin:string}){
   const area=zone(section)
   const record=findItem(pin)
   const active=areas.filter(a=>matches(q,a.name))
-  const field=records.filter(p=>matches(q,p.name,p.latin,p.plan))
+  const field=records.filter(p=>matches(q,p.name,p.latin,p.note))
   const built=features.filter(p=>matches(q,p.name))
   if(record)return <><a className="inline-link back" href={mapPath(record.zone)}><ArrowLeft/>{areaName(record.zone)}</a>
     <Detail item={record} context="map"/></>
@@ -124,6 +124,7 @@ export function Atlas({section,pin}:{section:string,pin:string}){
       zoom(Math.exp(-clamp(e.deltaY,-140,140)*.003),e.clientX-r.left-w/2,e.clientY-r.top-h/2)
     }
     function key(e:KeyboardEvent){
+      if(document.querySelector('dialog[open]'))return
       if(e.key==='Escape'){open(false);expand(false)}
     }
     el.addEventListener('wheel',wheel,{passive:false})

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Middle Grounds model checks</title>
+<h1>Local model checks</h1>
+<pre id="report">Building the garden…</pre>
+<script type="module">
+import * as T from 'three'
+import {gardenParts} from '../app/tour/batch.ts'
+import {terrain} from '../app/tour/terrain.ts'
+import {gardenLayers} from '../app/tour/scene.ts'
+import {ornaments} from '../app/tour/ornaments.ts'
+import {figment} from '../app/tour/dog.ts'
+import {modelFor} from '../app/wildlife/models.ts'
+import {wildlife,photoFrames,isButterfly} from '../app/wildlife/records.ts'
+import {closeupIds,relatedViews,tourOrder,findItem,inGuide,zone,allPlants as records} from '../app/model.ts'
+import {spawn} from '../app/tour/grounds.ts'
+
+const log=document.getElementById('report')
+const problems=[],results=[]
+const run=(label,fn)=>{
+  const t=performance.now()
+  const result=fn()
+  results.push(label+' '+Math.round(performance.now()-t)+' ms')
+  return result
+}
+function verify(name,root){
+  const visited=new Set()
+  root.updateMatrixWorld(true)
+  function check(array){
+    if(!array.every(Number.isFinite))problems.push(name+' has non-finite geometry.')
+  }
+  let count=0
+  root.traverse(child=>{
+    if(!child.isMesh)return
+    check(child.matrixWorld.elements)
+    if(child.isInstancedMesh)check(child.instanceMatrix.array)
+    const g=child.geometry
+    count+=(g.index?.count??g.attributes.position.count)/3*(child.isInstancedMesh?child.count:1)
+    if(visited.has(g))return
+    visited.add(g)
+    for(const a of Object.values(g.attributes))check(a.array)
+    if(g.index&&!g.index.array.every(i=>i<g.attributes.position.count))problems.push(name+' index out of range.')
+  })
+  if(!count||!Number.isInteger(count))problems.push('Invalid triangles on '+name)
+  return count
+}
+function free(root){
+  const freed=new Set()
+  root.traverse(child=>{
+    if(child.isSkinnedMesh)child.skeleton.dispose()
+    if(child.isInstancedMesh)child.dispose()
+    if(!child.isMesh)return
+    for(const m of [child.material].flat())for(const obj of [m.map,m,child.geometry]){
+      if(!obj||freed.has(obj))continue
+      freed.add(obj)
+      obj.dispose()
+    }
+  })
+}
+try{
+  const scene=new T.Scene()
+  const dog=run('Figment',figment)
+  const parts=run('Parts',()=>gardenParts(scene,dog.root.position))
+  const ground=run('Terrain',()=>terrain(scene,parts))
+  for(const [seed,draw] of gardenLayers)run(draw.name,()=>parts.seeded(seed,()=>draw(parts)))
+  run('Batch',()=>parts.finish())
+  run('Ornaments',()=>ornaments(scene,parts))
+  results.push(verify('Garden',scene).toLocaleString('en-US')+' garden triangles. '+scene.children.length+' groups.')
+  for(const id of new Set([...closeupIds,...parts.details.keys()])){
+    if(!closeupIds.has(id)||!parts.details.has(id))problems.push('Guide and tour disagree on the close-up for '+id)
+  }
+  for(const [id,others] of Object.entries(relatedViews)){
+    if(!inGuide(id)||others.some(other=>!inGuide(other)))problems.push('Bad related photographs for '+id)
+  }
+  for(const [name,{center,span,yaw,pitch}] of parts.details){
+    const item=findItem(name)
+    if(!item||![...center.toArray(),span,yaw,pitch].every(Number.isFinite)||span<=0)problems.push('Bad focus for '+name)
+    else{
+      const {x,z}=spawn(zone(item.zone),item)
+      if(Math.hypot(x-center.x,z-center.z)>123)problems.push('Frame is too far from '+name)
+    }
+  }
+  results.push(parts.details.size+' close-ups. '+[...parts.details.keys()].join(', '))
+  results.push(records.filter(p=>p.status==='Seen').length+' identified, '+records.filter(p=>p.status==='Likely').length+' likely, '+records.filter(p=>p.status==='Open').length+' open. '+records.filter(p=>p.source).length+' references.')
+  const camera=new T.PerspectiveCamera(57,16/9,.5,495)
+  const clip=new T.Frustum(),matrix=new T.Matrix4()
+  for(const a of tourOrder){
+    const {x,z,yaw}=spawn(a)
+    parts.showNearby(x,z)
+    camera.position.set(x-Math.sin(yaw)*22,14,z+Math.cos(yaw)*22)
+    camera.lookAt(x+Math.sin(yaw)*10,5,z-Math.cos(yaw)*10)
+    camera.updateMatrixWorld()
+    clip.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    let rendered=0,batches=0
+    const byKind={}
+    scene.traverseVisible(o=>{
+      if(!o.isInstancedMesh||!clip.intersectsObject(o))return
+      const n=o.count*(o.geometry.index?.count??o.geometry.attributes.position.count)/3
+      const k=o.geometry.attributes.surfaceKind.getZ(0)
+      byKind[k]=(byKind[k]??0)+n
+      rendered+=n;batches++
+    })
+    const big=Object.entries(byKind).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>k+' ('+Math.round(n/1000)+'k)').join(', ')
+    results.push(a.name+' · '+Math.round(rendered/1000)+'k triangles, '+batches+' batches. Largest '+big)
+  }
+  ground.dispose();parts.dispose();free(scene)
+  for(let i=0;i<5;i++){
+    const speed=[0,32,-32,74,0][i]
+    dog.animate(.8*i,speed,.05,.027,!speed)
+    const n=verify('Figment',dog.root)
+    if(i===0)results.push(n.toLocaleString('en-US')+' triangles on Figment.')
+  }
+  free(dog.root)
+  log.textContent=results.join('\n')+'\nChecking wildlife…'
+  let poses=0
+  for(const a of wildlife){
+    for(const fine of [false,true])for(const [frame] of fine&&isButterfly(a)?photoFrames(a):[[undefined]]){
+      const now=performance.now()
+      const {root,animate,bounds,length}=modelFor(a,fine,frame)
+      const ms=performance.now()-now
+      if(!Number.isFinite(length)||length<=0||bounds.isEmpty())problems.push('Bounds missing for '+a.code)
+      animate(1.79,.66)
+      const n=verify(a.name,root)
+      free(root)
+      poses++
+      if(!fine)results.push(a.name+' · '+Math.round(ms)+' ms · '+Math.round(n/1000)+'k triangles')
+    }
+  }
+  results.push(poses+' wildlife models and poses checked.')
+  log.textContent=[...results,...problems,problems.length?'Check failures':'All model checks passed.'].join('\n')
+}catch(error){
+  log.textContent=[...results,...problems,String(error),error.stack].join('\n')
+  throw error
+}
+</script>
+</html>

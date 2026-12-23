@@ -3,18 +3,16 @@ import {details} from '../closeups'
 import {findItem,type Item,type Zone} from '../model'
 import {allowed,areaAt,nearest,spawn,elevation,grade} from './grounds'
 import {gardenParts} from './batch'
+import {daylight} from './sky'
 import {terrain} from './terrain'
-import {structures} from './structures'
-import {vegetation} from './vegetation'
+import {gardenLayers} from './scene'
 import {ornaments} from './ornaments'
-import {albumDetails} from './album'
-import {photographedDetails} from './closeups'
 import {isInsect,type Animal} from '../wildlife/records'
 import {type TourAudio} from './sound'
 import {gardenBirds} from './birds'
 import {figment} from './dog'
 
-export type Input={turn:number,go:number,run:boolean,paused:boolean,leaveBird?:boolean,visit:{area:Zone,target?:Item,bird?:Animal}}
+export type Input={turn:number,go:number,run:boolean,paused:boolean,portrait?:boolean,leaveBird?:boolean,purple?:boolean,visit:{area:Zone,target?:Item,bird?:Animal,meet?:boolean}}
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
 
 function contactShadow(){
@@ -22,15 +20,16 @@ function contactShadow(){
   paper.width=paper.height=64
   const ctx=paper.getContext('2d')!
   const g=ctx.createRadialGradient(32,32,0,32,32,32)
-  g.addColorStop(0,'#100900bb');g.addColorStop(.56,'#25120172');g.addColorStop(1,'#1c090000')
+  g.addColorStop(0,'#070505aa');g.addColorStop(.56,'#100c0c66');g.addColorStop(1,'#0f090900')
   ctx.fillStyle=g;ctx.fillRect(0,0,64,64)
   const map=new T.CanvasTexture(paper)
-  const m=new T.Mesh(new T.PlaneGeometry(7,12),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
-  m.rotation.x=-Math.PI/2;m.position.y=.16
+  map.colorSpace=T.SRGBColorSpace
+  const m=new T.Mesh(new T.PlaneGeometry(4.48,8.42),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+  m.rotation.x=-Math.PI/2;m.position.y=.108
   return m
 }
 export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,audio:TourAudio,
-  update:(a:Zone,near:Item|undefined,bird?:Animal,watching?:Animal)=>void, inspect:()=>void,failed:()=>void){
+  update:(a:Zone,near:Item|undefined,bird?:Animal,watching?:Animal,portrait?:boolean,framed?:Item)=>void, inspect:()=>void,failed:()=>void){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
   if(!gl){failed();return}
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
@@ -38,10 +37,10 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene()
-  scene.background=new T.Color(0xcadfe0)
-  scene.fog=new T.FogExp2(0xd6e2d5,.0037)
-  const sky=new T.HemisphereLight(0xfffdf1,0xd1d9b8,1.78)
-  const sun=new T.DirectionalLight(0xffedcf,1.95)
+  scene.background=new T.Color(0xc9e2f2)
+  scene.fog=new T.FogExp2(0xd4e6e7,.0037)
+  const sky=new T.HemisphereLight(0xf6fbff,0xe5daba,1.59)
+  const sun=new T.DirectionalLight(0xfff1d9,2.34)
   sun.castShadow=true
   sun.shadow.mapSize.set(2048,2048)
   Object.assign(sun.shadow.camera,{left:-186,right:186,top:186,bottom:-186,near:2,far:490})
@@ -49,19 +48,49 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   sun.shadow.bias=-.00028
   sun.shadow.intensity=.74
   scene.add(sky,sun,sun.target)
-  let shadeX=Infinity,shadeZ=Infinity
+  let shadeX=Infinity,shadeZ=Infinity,detailX=Infinity,detailZ=Infinity
   const camera=new T.PerspectiveCamera(57,1,.5,495)
-  const {root,animate}=figment()
+  const {root,animate,paws,head,harness}=figment()
   const shadow=contactShadow()
   root.add(shadow);scene.add(root)
+  // Soft projected shadows move with her. The close contact on each paw
+  // recedes as she lifts that foot. The cached garden shadows stay static.
+  const patch=(width:number,length:number,opacity:number)=>{
+    const mesh=shadow.clone()
+    mesh.material=shadow.material.clone()
+    mesh.material.opacity=opacity
+    mesh.scale.set(width/4.48,length/8.42,1)
+    scene.add(mesh)
+    return mesh
+  }
+  const feet=paws.map(paw=>({paw,mesh:patch(1.16,1.62,.92)}))
+  const earShade=patch(3.544,3.713,.731),backShade=patch(3.472,6.547,.625)
+  const pawPoint=new T.Vector3()
+  function project(mesh:typeof shadow,x:number,z:number,dir:number){
+    const f=elevation(x,z),r=.69
+    const slope=(a:number,b:number)=>Math.atan2(elevation(x+a,z+b)-elevation(x-a,z-b),2*r)
+    const cos=Math.cos(dir)*r,sin=Math.sin(dir)*r
+    mesh.position.set(x,f+.049,z)
+    mesh.rotation.set(-Math.PI/2-slope(-sin,cos),-dir,slope(cos,sin),'YZX')
+    return f
+  }
+  function stepShadows(dir:number){
+    project(backShade,root.position.x+.874,root.position.z-1.057,dir)
+    head.getWorldPosition(pawPoint)
+    project(earShade,pawPoint.x+1.451,pawPoint.z-1.77,dir)
+    for(const {paw,mesh} of feet){
+      paw.localToWorld(pawPoint.set(0,0,-.112))
+      const f=project(mesh,pawPoint.x,pawPoint.z,dir)
+      mesh.material.opacity=.918*clamp(1.1-(pawPoint.y-f)*1.42,0,1)
+    }
+  }
   const parts=gardenParts(scene,root.position)
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  daylight(scene,parts)
   const ground=terrain(scene,parts)
-  structures(parts)
-  vegetation(parts)
-  photographedDetails(parts)
-  albumDetails(parts)
+  for(const [seed,draw] of gardenLayers)parts.seeded(seed,()=>draw(parts))
   parts.finish()
-  ornaments(scene)
+  ornaments(scene,parts)
   const animals=gardenBirds(scene,shadow)
   const focus:Record<string,string>={J:'heron',M:'pepper',T:'towers',H:'needles',L:'threshold',W:'posts',F:'store'}
   const arrive=({area,target,bird}:Input['visit'])=>({
@@ -69,17 +98,28 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   })
   let visit=input.visit,startPoint=arrive(visit)
   // Shift to the side for small photo stops. Keep Figment in frame without
-  // hiding a low sculpture behind his ears. Ease out when the visitor moves.
+  // hiding a low sculpture behind her ears. Ease out when the visitor moves.
   const detail=(item?:Item)=>item&&(details[item.id]||item.time===undefined)&&!['tray-hooks','moon-orchid'].includes(item.id)?1:0
   let shoulder=detail(visit.target)
+  input.portrait=visit.meet
   let watching=visit.bird
+  const study=()=>visit.target&&parts.details.get(visit.target.id)
+  let framed=study(),orbit=0,elevate=0,magnify=1
   let {x,z,yaw,lift}=startPoint
   let distance=lift?32:26,pitch=lift>5?.24:.41,elapsed=0,direction=yaw
+  let portrait=false,azimuth=.461,tilt=.586,zoom=10.36
+  const fingers=new Map<number,[number,number]>()
+  const offset3=new T.Vector3(),sphere=new T.Spherical()
+  function changeZoom(scale:number){
+    if(watching||framed)magnify=clamp(magnify*scale,.595,1.964)
+    else if(portrait)zoom=clamp(zoom*scale,7.49,16)
+    else distance=clamp(distance*scale,16,68)
+  }
   const keys=new Set<string>()
   const down=(a:string,b:string)=>+(keys.has(a)||keys.has(b))
   const events=new AbortController(),options={signal:events.signal}
   function clear(){
-    keys.clear()
+    fingers.clear();keys.clear()
     input.go=input.turn=0
   }
   window.addEventListener('blur',clear,options)
@@ -89,25 +129,45 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       if(!e.repeat)audio.enable()
       keys.add(e.code);e.preventDefault()
     }
-    if(e.code==='KeyE'&&!e.repeat)inspect()
+    if(e.key==='+'||e.key==='=')changeZoom(.904)
+    if(e.key==='-')changeZoom(1.101)
+    if(e.code==='KeyF'&&!e.repeat)input.portrait=!input.portrait
+    if(e.code==='Escape'){input.portrait=false;input.leaveBird=true}
+    if(e.code==='KeyE'&&!e.repeat&&!portrait)inspect()
   },options)
   window.addEventListener('keyup',e=>keys.delete(e.code),options)
-  let lastX=0,lastY=0
+
   canvas.addEventListener('pointerdown',e=>{
     canvas.focus({preventScroll:true})
-    canvas.setPointerCapture(e.pointerId);lastX=e.clientX;lastY=e.clientY
+    canvas.setPointerCapture(e.pointerId)
+    fingers.set(e.pointerId,[e.clientX,e.clientY])
   },options)
+  canvas.addEventListener('lostpointercapture',e=>fingers.delete(e.pointerId),options)
   canvas.addEventListener('pointermove',e=>{
-    if(!canvas.hasPointerCapture(e.pointerId)||input.paused)return
-    input.leaveBird=true
-    yaw-=(e.clientX-lastX)*.008
-    pitch=clamp(pitch+(e.clientY-lastY)*.006,.13,1.13)
-    lastX=e.clientX;lastY=e.clientY
+    const last=fingers.get(e.pointerId)
+    if(!last||!canvas.hasPointerCapture(e.pointerId)||input.paused)return
+    const [lastX,lastY]=last
+    const dx=e.clientX-lastX,dy=e.clientY-lastY
+    fingers.set(e.pointerId,[e.clientX,e.clientY])
+    if(fingers.size>1){
+      const [,other]=[...fingers].find(([id])=>id!==e.pointerId)!
+      const [x,y]=other,span=Math.hypot(e.clientX-x,e.clientY-y)
+      if(span>9)changeZoom(clamp(Math.hypot(lastX-x,lastY-y)/span,.78,1.282))
+    }else if(framed||watching){
+      orbit-=dx*.009
+      const start=framed?.pitch??0
+      elevate=clamp(elevate+dy*.008,watching?-1.47:-.26-start,1.47-start)
+    }else if(portrait){
+      azimuth-=dx*.011
+      tilt=clamp(tilt+dy*.008,-.08,1.13)
+    }else{
+      yaw-=dx*.008
+      pitch=clamp(pitch+dy*.006,.13,1.13)
+    }
   },options)
   canvas.addEventListener('wheel',e=>{
     e.preventDefault()
-    input.leaveBird=true
-    distance=clamp(distance+e.deltaY*.034,16,68)
+    changeZoom(Math.exp(clamp(e.deltaY*.0012,-.48,.48)))
   },{...options,passive:false})
   canvas.addEventListener('webglcontextlost',failed,options)
   const resize=()=>{
@@ -118,7 +178,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   }
   const observer=new ResizeObserver(resize)
   observer.observe(canvas);resize()
-  let previous=performance.now(),raf=0,info='',moved=false
+  let previous=performance.now(),raf=0,info='',moved=false,checkNearby=0
   function render(now:number){
     raf=requestAnimationFrame(render)
     const dt=Math.max(0,Math.min((now-previous)*.001,.067))
@@ -128,7 +188,8 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     // geometry, textures and renderer alive across all seven sections.
     if(visit!==input.visit){
       audio.stop()
-      visit=input.visit;watching=visit.bird;input.leaveBird=false
+      visit=input.visit;watching=visit.bird;input.leaveBird=false;input.portrait=visit.meet
+      framed=study();orbit=elevate=0;magnify=1
       shoulder=detail(visit.target)
       startPoint=arrive(visit)
       x=startPoint.x;z=startPoint.z;yaw=direction=startPoint.yaw;lift=startPoint.lift
@@ -136,10 +197,17 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       info='';moved=false;shadeX=Infinity;clear()
     }
     elapsed+=dt
+    parts.wind.value=reduced.matches?0:elapsed
     const go=clamp(input.go+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),-1,1)
     const turn=clamp(input.turn+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),-1,1)
-    if(watching&&(go||turn||input.leaveBird)){
-      watching=undefined;info=''
+    if(go||turn)input.portrait=false
+    if(portrait!==!!input.portrait){
+      portrait=!!input.portrait
+      azimuth=.461;tilt=.586;zoom=10.36;info=''
+    }
+    if((watching||framed)&&(go||turn||input.leaveBird||portrait)){
+      watching=undefined;framed=undefined;info=''
+      shoulder=0
     }
     yaw+=turn*2.34*dt
     const speed=go*(input.run||down('ShiftLeft','ShiftRight')?74:35)
@@ -151,9 +219,13 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       if(allowed(a,z))x=a
       if(allowed(x,b))z=b
     }
+    const focusX=framed?.center.x??watching?.at[0]??x,focusZ=framed?.center.z??watching?.at[2]??z
+    if(Math.hypot(detailX-focusX,detailZ-focusZ)>14){
+      detailX=focusX;detailZ=focusZ
+      parts.showNearby(focusX,focusZ)
+    }
     if(Math.hypot(shadeX-x,shadeZ-z)>48){
       shadeX=x;shadeZ=z
-      parts.showNearby(x,z)
       sun.position.set(x-72,221,z+86)
       sun.target.position.set(x,0,z)
       renderer.shadowMap.needsUpdate=true
@@ -166,10 +238,18 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     const y=elevation(x,z)
     root.position.set(x,y,z);root.rotation.y=-direction
     const travel=Math.hypot(x-oldX,z-oldZ)
-    animate(elapsed,dt?Math.sign(speed)*travel/dt:0,dt)
+    const dx=Math.sin(direction)*1.34,dz=-Math.cos(direction)*1.34
+    const slope=clamp(Math.atan2(elevation(x+dx,z+dz)-elevation(x-dx,z-dz),2.68),-.27,.27)
+    shadow.rotation.x=slope-Math.PI/2
+    harness(!!input.purple)
+    animate(elapsed,dt?Math.sign(speed)*travel/dt:0,dt,slope,portrait,azimuth,tilt)
+    const walking=!framed&&!watching
+    earShade.visible=backShade.visible=walking
+    for(const {mesh} of feet)mesh.visible=walking
+    if(walking)stepShadows(direction)
     const mobile=camera.aspect<.88
     if(go||turn||input.leaveBird||moved)shoulder*=Math.exp(-dt*5)
-    const range=(mobile?distance*1.23:distance)*(1-.48*shoulder)
+    const range=(mobile?distance*1.094:distance*.892)*(1-.48*shoulder)
     const offset=(mobile?8:12)*shoulder
     const behind=range*Math.cos(pitch),ahead=mobile?4+11*shoulder:9+6*shoulder
     camera.position.set(x-sin*behind+cos*offset,y+4+range*Math.sin(pitch)+2*shoulder,z+cos*behind+sin*offset)
@@ -179,23 +259,55 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     if(travel||turn)lift*=Math.exp(-dt*3.5)
     camera.lookAt(x+sin*ahead,y+4.6+lift*(1+.61*shoulder),z-cos*ahead)
     ground.update(z)
-    parts.walking.value=!watching
+    parts.walking.value=!watching&&!framed
+    root.visible=walking
     const macro=watching&&isInsect(watching)
-    const clip=macro?.012:.5
+    const clip=macro?.012:framed?Math.min(.36,framed.span*.054):.5
     if(camera.near!==clip){camera.near=clip;camera.updateProjectionMatrix()}
-    const song=watching&&!('count' in watching)?undefined:audio.update(x,z,yaw,watching)
+    const song=watching&&!('count' in watching)?undefined:audio.update(x,z,yaw,watching,animals.cranePositions)
     animals.show(camera,elapsed,dt,x,z,watching,song)
-    if(macro&&watching){
+    if(watching&&(orbit||elevate||magnify!==1)){
+      const c=animals.subject
+      sphere.setFromVector3(offset3.subVectors(camera.position,c))
+      sphere.phi=clamp(sphere.phi-elevate,.081,1.731)
+      sphere.theta+=orbit
+      sphere.radius*=magnify
+      camera.position.copy(c).add(offset3.setFromSpherical(sphere))
+      const {x:px,z:pz}=camera.position
+      camera.position.y=Math.max(elevation(px,pz)+(macro?.03:.34),camera.position.y)
+      camera.lookAt(c)
+    }
+    if(portrait){
+      const a=direction+azimuth
+      const r=zoom*Math.max(1,(.49+.26*Math.abs(Math.sin(azimuth)))/camera.aspect)
+      const cx=x+.59*Math.sin(direction),cz=z-.59*Math.cos(direction)
+      camera.position.set(cx+r*Math.cos(tilt)*Math.sin(a),y+3.09+r*Math.sin(tilt),cz-r*Math.cos(tilt)*Math.cos(a))
+      camera.lookAt(cx,y+3.09,cz)
+    }
+    if(framed){
+      const {center,span}=framed
+      const a=framed.yaw+orbit,t=framed.pitch+elevate
+      const r=span*magnify*Math.max(1,.81/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360))
+      const cx=center.x+Math.sin(a)*r*Math.cos(t),cz=center.z+Math.cos(a)*r*Math.cos(t)
+      camera.position.set(cx,Math.max(center.y+r*Math.sin(t),elevation(cx,cz)+.46),cz)
+      camera.lookAt(center)
+      parts.clearRadius.value=framed.clear*camera.position.distanceTo(center)
+    }else if(macro&&watching){
       const [a,b,c]=watching.at
       const eye=camera.position
       parts.clearRadius.value=1.1*Math.hypot(a-eye.x,b+elevation(a,c)-eye.y,c-eye.z)
-    }else parts.clearRadius.value=0
-    if(watching?.code==='sandhill'){
+    }else if(watching)parts.clearRadius.value=.614*camera.position.distanceTo(animals.subject)
+    else parts.clearRadius.value=0
+    if(framed)parts.subject.value.set(0,0,0,0)
+    else if(portrait)parts.subject.value.set(x,y+3.1,z,3.25)
+    else if(watching?.code==='sandhill'){
       const c=animals.craneFocus
       parts.subject.value.set(c.x,c.y,c.z,11)
     }else parts.subject.value.set(x+sin*ahead,y+4.6+lift*(1+.61*shoulder),z-cos*ahead,shoulder*6)
     renderer.render(scene,camera)
-    if(travel||!info){
+    if(travel||!info||elapsed>=checkNearby){
+      // The visiting cranes may walk up to a stationary Figment.
+      checkNearby=elapsed+.36
       if(Math.hypot(x-startPoint.x,z-startPoint.z)>7)moved=true
       const {area,featured}=startPoint
       const here=moved?areaAt(x,z):area
@@ -203,7 +315,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       const near=(!moved&&featured)||Math.hypot(best.x-x,best.y-z)<56?best:undefined
       const bird=animals.nearest(x,z)
       const key=here.id+'/'+near?.id+'/'+bird?.code
-      if(info!==key){info=key;update(here,near,bird,watching)}
+      if(info!==key){info=key;update(here,near,bird,watching,portrait,framed?visit.target:undefined)}
       radar.style.transform='translate('+(z-1400)*.56+'px,'+(100-x)*.56+'px)'
     }
     radar.parentElement!.style.setProperty('--heading',(yaw+Math.PI*.5)+'rad')
@@ -213,6 +325,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     events.abort();cancelAnimationFrame(raf);observer.disconnect();ground.dispose()
     const resources=new Set<T.BufferGeometry|T.Material>()
     scene.traverse(obj=>{
+      if(obj instanceof T.SkinnedMesh)obj.skeleton.dispose()
       if(obj instanceof T.InstancedMesh)obj.dispose()
       if(obj instanceof T.Mesh){
         resources.add(obj.geometry)
@@ -224,6 +337,6 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       resource.dispose()
     })
     shadow.material.map?.dispose()
-    sun.shadow.dispose();renderer.dispose()
+    parts.dispose();sun.shadow.dispose();renderer.dispose()
   }
 }

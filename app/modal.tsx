@@ -1,16 +1,39 @@
-import {useEffect,useRef,type ReactNode} from 'react'
-import {X} from 'lucide-react'
-export function Modal({children,label,close,film=false}:{children:ReactNode,label:string,close:()=>void,film?:boolean}) {
+import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
+import {X,ZoomIn,ZoomOut} from 'lucide-react'
+export function Modal({children,label,close,film=false,photo=false}:{children:ReactNode,label:string,close:()=>void,film?:boolean,photo?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const el=ref.current!
     el.showModal()
-    const old = document.body.style.overflow
-    document.body.style.overflow='hidden'
-    return ()=>{el.close();document.body.style.overflow=old}
+    return ()=>el.close()
   },[])
-  return <dialog ref={ref} className={film?'film':''} aria-label={label} onCancel={e=>{e.preventDefault();close()}}
+  return <dialog ref={ref} className={photo?'photo-lightbox':film?'film':''} aria-label={label} onCancel={e=>{e.preventDefault();e.stopPropagation();close()}}
     onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="dialog-in"><button className="circle close" aria-label="Close" onClick={close}><X/></button>{children}</div>
   </dialog>
+}
+
+
+export function PhotoView({src,alt,close}:{src:string,alt:string,close:()=>void}){
+  const [large,zoom]=useState(false)
+  const viewport=useRef<HTMLDivElement>(null)
+  return <Modal label={alt} close={close} photo>
+    <div ref={viewport} className="lightbox-scroll">
+      <button type="button" className={'lightbox-pixels'+(large?' actual':'')} aria-label={large?'Fit photograph':'Zoom in on photograph'}
+        onClick={e=>{
+          const rect=e.currentTarget.getBoundingClientRect()
+          const x=e.detail?(e.clientX-rect.x)/rect.width:.5,y=e.detail?(e.clientY-rect.y)/rect.height:.5
+          zoom(!large)
+          requestAnimationFrame(()=>{
+            const v=viewport.current
+            if(!v)return
+            v.scrollLeft=x*v.scrollWidth-v.clientWidth/2
+            v.scrollTop=y*v.scrollHeight-v.clientHeight/2
+          })
+        }}>
+        <img src={src} alt={alt} draggable={false}/>
+        <span>{large?<ZoomOut/>:<ZoomIn/>}</span>
+      </button>
+    </div>
+  </Modal>
 }
