@@ -175,3 +175,33 @@ export function leafDisk(heart=false){
   }
   return g.mesh()
 }
+
+// Branching, slightly blue antler fronds on the reddish trunks beside
+// the screen. Flatten the forks in the same plane before bending down.
+export function antler(){
+  const g=new Sheet()
+  function lobe(start:number,end:number,offset:number,travel:number,width:number){
+    for(let j=0;j<=12;j++){
+      const t=j/12,p=start+(end-start)*t
+      const w=width*(.77+.27*Math.sin(t*Math.PI))*(end>.9?1-t**4.8:1)
+      const x=offset+travel*t**.923
+      const y=.147*Math.sin(4*p)-p*p*.562
+      const z=.727*p+.09*Math.sin(p*3.81)
+      const tone=.48+.791*p
+      const i=g.vertex(x-w,y-.034*w,z+.009*Math.sin(p*12),tone)
+      g.vertex(x,y+.238*w,z,tone+.116)
+      g.vertex(x+w,y+.115*w*Math.cos(p*3),z-.004*Math.sin(p*12),tone-.084)
+      if(j>0){
+        g.quad(i-3,i-2,i,i+1)
+        g.quad(i-2,i-1,i+1,i+2)
+      }
+    }
+  }
+  lobe(0,.426,0,0,.078)
+  for(const s of [-1,1]){
+    lobe(.413,.695,.034*s,.11*s,.055)
+    for(const r of [-1,1])
+      lobe(.678,r>0?.943:1,.14*s+.018*r*s,(.057+.117*r)*s,.042)
+  }
+  return g.mesh()
+}

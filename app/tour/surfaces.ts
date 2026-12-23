@@ -1,4 +1,19 @@
 import * as T from 'three'
+import {photo} from '../model'
+
+// Neutral relief samples. The instance colors provide the paint or species.
+export function surfaceSamples(){
+  const load=new T.TextureLoader()
+  const texture=(key:string)=>{
+    const map=load.load(photo('surface-'+key))
+    map.wrapS=map.wrapT=T.RepeatWrapping
+    map.anisotropy=4
+    return map
+  }
+  const wetStone=texture('bath'),vista=load.load(photo('vista'))
+  wetStone.colorSpace=vista.colorSpace=T.SRGBColorSpace
+  return {woodFiber:texture('timber'),oakFurrows:texture('oak'),brickFace:texture('concrete'),patina:texture('slab'),wetStone,vista}
+}
 
 // Seamless value noise at six scales. Keep it local to the garden scene.
 // The same grain drives sun gaps on the path, cuticle texture and wood.
@@ -48,15 +63,17 @@ export function planter(){
   return g
 }
 
-const kinds:Record<string,number>={leaf:1,grass:2,banana:3,fan:4,pad:5,ray:6,petal:7,bark:8,pot:9,box:10,round:11,crown:12,
+const kinds:Record<string,number>={leaf:1,grass:2,banana:3,fan:4,pad:5,ray:6,petal:7,bark:8,limb:8,pot:9,box:10,round:11,crown:12,
   strawberry:13,lance:1,pinna:20,herb:1,iron:14,berry:15,bud:7,lion:7,orchid:17,starfruit:16,tomato:16,pepper:16,coin:5,heart:5,
-  lily:6,fall:6,standard:6,spoon:6,star:6,pane:18,shingle:19}
+  lily:6,fall:6,standard:6,spoon:6,star:6,pane:18,shingle:19,plank:21,brick:22,rock:23,basin:24,rim:24,water:25,boulder:26,cinnamon:27,antler:1}
 export function coordinates(g:T.BufferGeometry,type:string){
   const a=g.getAttribute('position'),m=[]
   for(let i=0;i<a.count;i++){
     const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
     let u=x,v=y
-    if(type==='pinna'||type==='leaf'||type==='lance'||type==='herb'||type==='strawberry'){
+    if(type==='antler'){
+      u=i%3-1;v=z/.706
+    }else if(type==='pinna'||type==='leaf'||type==='lance'||type==='herb'||type==='strawberry'){
       u=i%3-1;v=Math.floor(i/3)/(a.count/3-1)
     }else if(type==='grass'){
       u=(i%2)*2-1;v=Math.floor(i/2)/(a.count/2-1)
@@ -65,6 +82,8 @@ export function coordinates(g:T.BufferGeometry,type:string){
     }else if(kinds[type]===6){
       const steps=type==='lily'||type==='spoon'?9:13
       u=i%steps*2/(steps-1)-1;v=Math.floor(i/steps)/(a.count/steps-1)
+    }else if(kinds[type]===8){
+      u=g.getAttribute('uv').getX(i);v=g.getAttribute('uv').getY(i)
     }else if(type==='berry')u=g.getAttribute('color').getY(i)
     else if(kinds[type]===5){v=z}
     m.push(u,v,kinds[type]??0)
@@ -84,15 +103,32 @@ float shadeAt(vec3 world){
 }
 `
 
-export function detailMaterial(material:T.MeshLambertMaterial,grain:T.Texture,wind:{value:number}){
+export function detailMaterial(material:T.MeshLambertMaterial,grain:T.Texture,wind:{value:number},surfaces:ReturnType<typeof surfaceSamples>){
   const previous=material.onBeforeCompile.bind(material)
   material.onBeforeCompile=(shader,renderer)=>{
     previous(shader,renderer)
+    for(const [key,value] of Object.entries(surfaces))shader.uniforms[key]={value}
     shader.uniforms.grain={value:grain}
     shader.uniforms.breeze=wind
-    shader.vertexShader='attribute vec3 surfaceKind; varying vec3 tissue; uniform float breeze;\n'+shader.vertexShader.replace('#include <project_vertex>',`
-      tissue=surfaceKind;
-      if(surfaceKind.z>19.5||surfaceKind.z>0.5&&(surfaceKind.z<5.5||(surfaceKind.z>12.5&&surfaceKind.z<13.5))){
+    shader.vertexShader='attribute vec3 surfaceKind; varying vec4 tissue; uniform float breeze;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      tissue=vec4(surfaceKind,position.y+.5);
+      if(surfaceKind.z>20.5 || surfaceKind.z==8.){
+        vec3 dims=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+        vec3 loc=dims*position;
+        vec3 offset=instanceMatrix[3].xyz;
+        if(surfaceKind.z==8.){
+          float repeats=max(1.,floor(.53*dims.x+.5));
+          tissue.xy=surfaceKind.xy*vec2(repeats,dims.y*.099);
+        }else if(dims.z>max(dims.x,dims.y)){
+          tissue.xy=vec2(loc.z,loc.x+loc.y);
+        }else if(dims.y>dims.x){
+          tissue.xy=vec2(loc.y,loc.x+loc.z);
+        }else{
+          tissue.xy=vec2(loc.x,loc.z+loc.y);
+        }
+        tissue.xy+=vec2(offset.x+offset.z*.38,offset.x*.63+offset.y+offset.z);
+      }
+      if((surfaceKind.z>19.5&&surfaceKind.z<20.5)||surfaceKind.z>0.5&&(surfaceKind.z<5.5||(surfaceKind.z>12.5&&surfaceKind.z<13.5))){
         vec3 p=instanceMatrix[3].xyz;
         float wave=sin(breeze*1.37+p.x*.215+p.z*.168)+.54*sin(breeze*2.14+p.y*.39+p.z*.075);
         if(surfaceKind.z<4.5||surfaceKind.z>12.5){
@@ -102,7 +138,7 @@ export function detailMaterial(material:T.MeshLambertMaterial,grain:T.Texture,wi
       }
       #include <project_vertex>
     `)
-    shader.fragmentShader=sunlight+'varying vec3 tissue;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader=sunlight+'uniform sampler2D woodFiber,oakFurrows,brickFace,patina,wetStone; varying vec4 tissue;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       float kind=tissue.z;
       vec2 uv=tissue.xy;
@@ -141,9 +177,9 @@ export function detailMaterial(material:T.MeshLambertMaterial,grain:T.Texture,wi
         diffuseColor.rgb*=.991+.048*groove+.123*(mottle.b-.5);
         glaze=.057;
       }else if(kind>7.5&&kind<8.5){
-        vec4 grooves=texture2D(grain,vec2(planar.x*.146,gardenPoint.y*.036));
-        diffuseColor.rgb*=.454+grooves.g*.472+mottle.b*.363+grooves.a*.283;
-        float lichen=smoothstep(.68,.85,mottle.g+.12*(grooves.b-.5));
+        float ridge=texture2D(oakFurrows,uv).r;
+        diffuseColor.rgb*=(.439+1.17*ridge)*(.716+.51*mottle.g+.119*mottle.a);
+        float lichen=smoothstep(.64,.81,mottle.g+.12*(mottle.b-.5));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.311,.347,.221),.51*lichen);
       }else if(kind>8.5&&kind<9.5){
         float ridge=sin(uv.y*147.+.183*mottle.g);
@@ -153,6 +189,64 @@ export function detailMaterial(material:T.MeshLambertMaterial,grain:T.Texture,wi
         vec4 stria=texture2D(grain,gardenPoint.xz*vec2(.013,.144)+vec2(0.,gardenPoint.y*.23));
         diffuseColor.rgb*=.908+.21*stria.g+.169*(mottle.a-.5)+.078*(stria.a-.5);
         glaze=.018;
+      }else if(kind>26.5){
+        // Smooth rusty bark peels in long thin flakes with pale seams.
+        vec2 bark=vec2(.337*gardenPoint.x+.431*gardenPoint.z,gardenPoint.y*.034);
+        bark.x+=.184*mottle.r+.061*sin(4.782*bark.y);
+        vec4 streak=texture2D(grain,bark);
+        vec4 pore=texture2D(grain,bark*vec2(2.5,1.37));
+        float lost=smoothstep(.531,.643,streak.g+.247*(pore.r-.5));
+        diffuseColor.rgb*=.499+.754*streak.b+.288*pore.g+.493*(mottle.a-.5);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.521,.261,.103),.73*lost);
+        diffuseColor.rgb*=1.-.372*(1.-smoothstep(.005,.046,abs(streak.g-.581)));
+        glaze=.064;
+      }else if(kind>25.5){
+        // A broad vein runs up the left side of the rounded stone. Darker
+        // stains follow the cracks along its earth line.
+        vec3 face=texture2D(patina,planar*.096).rgb;
+        float split=abs(gardenPoint.x-569.5+.461*gardenPoint.y+1.93*mottle.r+.28*mottle.b);
+        float seam=1.-smoothstep(.015,.127+.067*mottle.b,split);
+        float shade=(1.-smoothstep(.27,2.87,split))+.61*(1.-smoothstep(.3,3.6,gardenPoint.y));
+        diffuseColor.rgb*=face*1.44*(.64+.71*mottle.r+.634*(mottle.a-.5));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.046,.029,.019),clamp(.727*shade+seam,0.,.951));
+      }else if(kind>24.5){
+        vec3 sight=normalize(gardenPoint-cameraPosition);
+        vec2 ripple=sin(.631*breeze+gardenPoint.zx*7.9+2.23*mottle.r)*.00152;
+        vec2 p=gardenPoint.xz-vec2(695.,924.);
+        vec2 face=.5+vec2(p.x,-p.y)/11.12;
+        vec3 stone=texture2D(wetStone,face+ripple).rgb;
+        vec4 canopy=texture2D(grain,face*.51+ripple+.158*sight.xz);
+        float gap=smoothstep(.469,.643,.56*canopy.g+.23*canopy.r+.21*canopy.b);
+        vec3 reflection=mix(vec3(.026,.041,.016),vec3(.294,.35,.509),gap);
+        diffuseColor.rgb=mix(stone*.907,reflection,.083+.43*(1.-abs(sight.y)));
+        glaze=.352;
+      }else if(kind>23.5){
+        vec3 face=texture2D(patina,planar*.274).rgb;
+        float bloom=smoothstep(.47,.722,mottle.r+.231*(mottle.a-.5));
+        diffuseColor.rgb*=mix(vec3(.52,.597,.681),vec3(1.41,1.342,1.039),bloom)*face*1.56;
+        glaze=.112;
+      }else if(kind>22.5){
+        vec3 face=texture2D(patina,planar*.093).rgb;
+        diffuseColor.rgb*=(.55+face*.654)*(.61+.806*mottle.g+.231*(mottle.a-.5));
+      }else if(kind>21.5){
+        vec3 brick=texture2D(brickFace,uv*.245).rgb;
+        float moss=smoothstep(.536,.798,mottle.g);
+        diffuseColor.rgb*=brick*1.55*(.824+.36*mottle.b+.21*(mottle.a-.5));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.058,.064,.021),.61*moss);
+      }else if(kind>20.5){
+        float fiber=texture2D(woodFiber,uv*vec2(.09,.227)).r;
+        vec4 stain=texture2D(grain,uv*vec2(.068,.273));
+        float pore=smoothstep(.699,.84,stain.g+.22*(mottle.b-.5));
+        diffuseColor.rgb*=(.391+1.18*fiber)*(.83+.297*stain.g+.061*stain.a);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.097,.116,.076),.69*pore);
+        // The sheltered riser faces and feet of the posts retain green
+        // staining. The exposed top of each board stays sun-bleached.
+        float low=1.-smoothstep(.008,.49,tissue.w+.037*(mottle.b-.5));
+        float damp=low*(1.-smoothstep(-15.,1.,gardenPoint.y));
+        float bloom=smoothstep(.435,.739,.72*stain.g+.37*mottle.g+.17*(mottle.a-.5));
+        diffuseColor.rgb*=1.-.188*low-.076*damp;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.064,.093,.029),damp*(.121+.529*bloom));
+        glaze=.026;
       }else if(kind>19.5){
         // Coontie has longitudinal veins and blunt, leathery pinnae.
         // A highlight follows the length of each leaflet as it twists.

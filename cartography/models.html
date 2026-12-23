@@ -6,6 +6,7 @@
 <pre id="report">Building the garden…</pre>
 <script type="module">
 import * as T from 'three'
+import {dissolve} from '../app/tour/dissolve.ts'
 import {gardenParts} from '../app/tour/batch.ts'
 import {terrain} from '../app/tour/terrain.ts'
 import {gardenLayers} from '../app/tour/scene.ts'
@@ -14,7 +15,7 @@ import {figment} from '../app/tour/dog.ts'
 import {modelFor} from '../app/wildlife/models.ts'
 import {wildlife,photoFrames,isButterfly} from '../app/wildlife/records.ts'
 import {closeupIds,relatedViews,tourOrder,findItem,inGuide,zone,allPlants as records} from '../app/model.ts'
-import {spawn} from '../app/tour/grounds.ts'
+import {dockY,grade,spawn} from '../app/tour/grounds.ts'
 
 const log=document.getElementById('report')
 const problems=[],results=[]
@@ -45,6 +46,31 @@ function verify(name,root){
   if(!count||!Number.isInteger(count))problems.push('Invalid triangles on '+name)
   return count
 }
+// Both pots are empty in the close-ups. In particular, avoid letting
+// shoreline reeds, hanging palm tips and the neighboring milkweed grow
+// through their bowls as the planting and dock footprint evolve.
+function checkPlanter(root,label,x,y,z,h){
+  const m=new T.Matrix4(),p=new T.Vector3()
+  const hits=[]
+  root.traverse(o=>{
+    if(!o.isInstancedMesh)return
+    const a=o.geometry.attributes.position
+    for(let i=0;i<o.count;i++){
+      o.getMatrixAt(i,m)
+      const u=m.elements[12],v=m.elements[13],w=m.elements[14]
+      if(Math.abs(u-x)>32||Math.abs(w-z)>32)continue
+      for(let j=0;j<a.count;j++){
+        p.fromBufferAttribute(a,j).applyMatrix4(m)
+        const top=p.y-y
+        if(top<.64||top>h)continue
+        if(Math.hypot(p.x-x,p.z-z)>Math.min(4.5,2.4+top*.47))continue
+        hits.push([u,v,w].map(a=>a.toFixed(1)).join(','))
+        break
+      }
+    }
+  })
+  if(hits.length)problems.push(label+' intersects geometry at '+hits.slice(0,5).join(' / '))
+}
 function free(root){
   const freed=new Set()
   root.traverse(child=>{
@@ -59,13 +85,38 @@ function free(root){
   })
 }
 try{
+  // A dark frame can be invisible in a contact sheet of just the stops.
+  // Exercise the multisampled canvas with known colors before, during
+  // and after a dissolve. Repeat at the size of a portrait viewport.
+  const canvas=document.createElement('canvas')
+  const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
+  const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
+  const qa=new T.Scene(),lens=new T.PerspectiveCamera()
+  const cut=dissolve(renderer,qa,lens)
+  for(const [w,h] of [[104,56],[77,144]]){
+    renderer.setSize(w,h)
+    qa.background=new T.Color(0xb84024)
+    cut.capture(0)
+    qa.background=new T.Color(0x288cd2)
+    for(const [time,red,green,blue] of [[0,184,64,36],[.305,112,102,123],[.61,40,140,210]]){
+      renderer.render(qa,lens)
+      cut.blend(time)
+      const rgba=new Uint8Array(4)
+      gl.readPixels(Math.floor(w/2),Math.floor(h/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+      if([red,green,blue].some((v,i)=>Math.abs(v-rgba[i])>2))
+        problems.push('Check transition at '+time+'s, measured '+rgba.join('/'))
+    }
+  }
+  cut.dispose();renderer.dispose()
   const scene=new T.Scene()
   const dog=run('Figment',figment)
   const parts=run('Parts',()=>gardenParts(scene,dog.root.position))
   const ground=run('Terrain',()=>terrain(scene,parts))
   for(const [seed,draw] of gardenLayers)run(draw.name,()=>parts.seeded(seed,()=>draw(parts)))
-  run('Batch',()=>parts.finish())
   run('Ornaments',()=>ornaments(scene,parts))
+  run('Batch',()=>parts.finish())
+  checkPlanter(scene,'Blue pot',672,dockY,235,9.68)
+  checkPlanter(scene,'Face planter',480,grade(480,323),323,9.65)
   results.push(verify('Garden',scene).toLocaleString('en-US')+' garden triangles. '+scene.children.length+' groups.')
   for(const id of new Set([...closeupIds,...parts.details.keys()])){
     if(!closeupIds.has(id)||!parts.details.has(id))problems.push('Guide and tour disagree on the close-up for '+id)
@@ -73,9 +124,9 @@ try{
   for(const [id,others] of Object.entries(relatedViews)){
     if(!inGuide(id)||others.some(other=>!inGuide(other)))problems.push('Bad related photographs for '+id)
   }
-  for(const [name,{center,span,yaw,pitch}] of parts.details){
+  for(const [name,{center,span,yaw,pitch,aspect}] of parts.details){
     const item=findItem(name)
-    if(!item||![...center.toArray(),span,yaw,pitch].every(Number.isFinite)||span<=0)problems.push('Bad focus for '+name)
+    if(!item||![...center.toArray(),span,yaw,pitch,aspect].every(Number.isFinite)||span<=0||aspect<=0)problems.push('Bad focus for '+name)
     else{
       const {x,z}=spawn(zone(item.zone),item)
       if(Math.hypot(x-center.x,z-center.z)>123)problems.push('Frame is too far from '+name)
@@ -83,7 +134,7 @@ try{
   }
   results.push(parts.details.size+' close-ups. '+[...parts.details.keys()].join(', '))
   results.push(records.filter(p=>p.status==='Seen').length+' identified, '+records.filter(p=>p.status==='Likely').length+' likely, '+records.filter(p=>p.status==='Open').length+' open. '+records.filter(p=>p.source).length+' references.')
-  const camera=new T.PerspectiveCamera(57,16/9,.5,495)
+  const camera=new T.PerspectiveCamera(57,16/9,.5,890)
   const clip=new T.Frustum(),matrix=new T.Matrix4()
   for(const a of tourOrder){
     const {x,z,yaw}=spawn(a)

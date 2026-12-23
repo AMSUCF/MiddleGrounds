@@ -1,7 +1,6 @@
 import {lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore} from 'react'
 import {ArrowLeft, ArrowRight, ArrowUpRight, Bird, Box, ChevronLeft, ChevronRight, CirclePlay, Flower2, Map as MapIcon, MapPin, Menu, PawPrint, Play, Sprout, X} from 'lucide-react'
 import {areaName, covers, findItem, mapPath, photo, tourOrder, tourPath, zone} from './model'
-import {Modal} from './modal'
 import {Entrance} from './entrance'
 import {Guide} from './guide'
 import {Atlas} from './atlas'
@@ -33,7 +32,7 @@ const slides=[
   ['lakeside','L','Palmettos and cypress at the water’s edge'],
   ['back','L','The wooden boardwalk over the lily pads']
 ]
-function Home({film}:{film:()=>void}){
+function Home(){
   const [slide,setSlide]=useState(0)
   const [image,id,alt]=slides[slide]
   const strip=useRef<HTMLDivElement>(null)
@@ -55,7 +54,7 @@ function Home({film}:{film:()=>void}){
           <p>Follow Figment, a little tan Chihuahua, from the front steps to the water’s edge.</p>
           <div className="actions">
             <a className="btn sun" href="#tour"><PawPrint/>Start 3D tour<ArrowRight/></a>
-            <button className="watch" onClick={film}><span><Play fill="currentColor"/></span>Watch the walk</button>
+            <a className="watch" href="#tour/guided"><span><Play fill="currentColor"/></span>Guided walk</a>
           </div>
         </div>
         <div className="slides">
@@ -106,12 +105,12 @@ function Home({film}:{film:()=>void}){
     </section>
   </>
 }
-function About({film}:{film:()=>void}){
+function About(){
   return <article className="wrap about">
     <div><span className="eyebrow">About the garden</span><h1>Middle Grounds</h1>
       <p>Middle Grounds is a lakeside garden in Florida. Native plants grow alongside ornamentals, kitchen herbs and fruit trees. <a href="#tour/H/figment">Meet Figment</a>, the 5½-pound Chihuahua in the avocado-print harness. She knows these paths well.</p>
-      <p>Two walks on December 22, 2026 take us from the street to the dock and back. The walks, flower close-ups and photographs of the garden on the same day inform this tour. The <a href="#birds">bird</a> and <a href="#pollinators">pollinator</a> guides also draw on photographs from earlier years.</p>
-      <button className="inline-link" onClick={film}><CirclePlay/>Watch the walk · 52 seconds</button>
+      <p>The route follows two walks on December 22, 2026 and photographs taken that day and the next. Follow Figment on a circuit of the garden, or take the controls and explore at your own pace. The <a href="#birds">bird</a> and <a href="#pollinators">pollinator</a> guides also draw on photographs from earlier years.</p>
+      <a className="inline-link" href="#tour/guided"><CirclePlay/>Guided walk with Figment</a>
       <h2>Reading the garden</h2>
       <p>The <a href="#map">garden map</a> and <a href="#tour">3D tour</a> share a drawing of seven areas from the street to the lake. The walks establish the layout. Earlier photographs add seasonal flowers, fruit and visits from wildlife. The slopes, distances and positions of individual plants are estimates.</p>
       <p>The <a href="#plants">plant guide</a> distinguishes identifications, likely matches and open questions. Dated album entries without a known planting spot stay off the map. Follow the links in individual records to compare the garden photographs with descriptions from the Florida Native Plant Society and university extension guides. A Florida native label applies to the species. The origins of individual garden plants can vary.</p>
@@ -123,22 +122,20 @@ export default function Garden(){
   const hash=useSyncExternalStore(subscribe,()=>location.hash)
   const [raw,section='',pin='']=hash.slice(1).split('/')
   const page=raw==='tour'||sections.some(([id])=>id===raw)?raw:'home'
-  const [film,setFilm]=useState(false)
+  const guided=page==='tour'&&section==='guided'
+  const tourArea=zone(guided?'J':section)??tourOrder[0]
   useEffect(()=>{
-    document.title=(page==='home'?'':page==='tour'?'3D tour with Figment · ':sections.find(([id])=>id===page)![1]+' · ')+'Middle Grounds'
+    document.title=(page==='home'?'':guided?'Guided walk · ':page==='tour'?'3D tour with Figment · ':sections.find(([id])=>id===page)![1]+' · ')+'Middle Grounds'
     window.scrollTo(0,0)
-  },[page])
-  if(page==='tour')return <Suspense fallback={<Entrance area={zone(section)??tourOrder[0]}/>}>
-    <Tour area={zone(section)??tourOrder[0]} target={pin}/>
+  },[page,guided])
+  if(page==='tour')return <Suspense fallback={<Entrance area={tourArea}/>}>
+    <Tour area={tourArea} target={pin} guided={guided}/>
   </Suspense>
   return <><Header page={page} key={page}/><main>
     {page==='map'?<Atlas section={zone(section)?.id??''} pin={pin}/>:
       page==='plants'?<Guide selected={section}/>:
       page==='birds'||page==='pollinators'?<Suspense fallback={<div className="loader">Opening the wildlife guide…</div>}><Birds selected={section} chosen={pin} insects={page==='pollinators'}/></Suspense>:
-      page==='about'?<About film={()=>setFilm(true)}/>:<Home film={()=>setFilm(true)}/>}
-    {film&&<Modal label="Garden walk highlights" film close={()=>setFilm(false)}>
-      <video src="./walk.mp4" controls autoPlay muted playsInline aria-label="Silent highlights of both garden walks"/>
-    </Modal>}
+      page==='about'?<About/>:<Home/>}
   </main>{page!=='map'&&<footer><div className="wrap"><a href="#home">Middle Grounds</a>
     <a href={tourPath('H')}>Walk the garden <ArrowUpRight/></a></div></footer>}</>
 }

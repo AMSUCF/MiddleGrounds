@@ -9,16 +9,16 @@ export const woodland=loop.paths.woodland+' '+loop.paths.branch
 export const pavement='M'+front.sidewalk.map(p=>p.join(' ')).join('L')
 export const trees=[
   [390,837,84,53],[363,686,92,52],[388,508,96,49],[450,377,107,57],
-  [462,231,138,41],[494,154,132,43],[866,400,115,65],[802,535,83,41],
-  [302,1186,110,80],[723,1030,107,71],[474,235,131,37]
+  [462,231,165,36],[494,154,132,43],[866,400,115,65],[802,535,83,41],
+  [302,1186,128,83],[584,1069,151,78],[723,1038,135,71],[487,209,179,41]
 ]
 export const hardscape=[
   [508,322,6,6],[746,246,4,5],[407,811,2,2],[476,319,8,8],[410,836,4,4],[797,494,2,2],[710,1024,2,2],[778,625,51,51],[466,248,30,11],[442,684,19,20],
-  [319,716,18,49],[754,594,28,18],[452,587,20,30],[848,273,14,11],
+  [319,716,18,49],[756,632,22,30],[764,611,27,13],[794,609,35,16],[452,587,20,30],[848,273,14,11],
   [317,1032,12,12],[356,1032,12,12],[475,548,275,84],
-  [454,777,20,25],[436,555,5,6],[865,235,6,6],[705,228,6,6],
-  [568,957,10,10],[784,868,4,14],[812,868,4,14],[815,884,4,4],[730,932,4,6],[690,919,10,10],[364,1010,6,20],[680,65,7,12],[651,303,24,18],
-  [460,832,10,28],[306,1021,12,12],[787,589,9,17],[814,613,13,7],[678,77,32,7],
+  [454,777,20,25],[436,555,5,6],[865,235,6,6],[669,232,6,6],
+  [549,1084,4,6],[467,506,6,6],[602,940,6,6],[568,957,10,10],[784,868,4,14],[812,868,4,14],[815,884,4,4],[730,932,4,6],[690,919,10,10],[364,1010,6,20],[656,43,12,44],[584,833,9,8],[619,936,7,7],[698,251,4,23],[683,270,16,4],[726,251,4,23],
+  [460,832,10,28],[306,1021,12,12],[787,589,9,17],[814,613,13,7],[666,81,47,14],
   ...front.beds.map(b=>b.rect)
 ]
 export const paths=plan.zones.map(a=>({id:a.id,path:new Path2D(a.path)}))
@@ -32,8 +32,11 @@ const stroked=(path:string,width:number)=>{
   return (x:number,z:number)=>{ctx.lineWidth=width;return ctx.isPointInStroke(line,x,z)}
 }
 export const onDock=test(pier), onWater=test(shore), inYard=test(plan.edge)
-// Two low risers separate the brick walk from the dock (loop 7:49 and 8:10).
-export const dockY=-2.8,waterY=-7
+// Level changes seen from the dock on Dec 23. The pool sill is the
+// datum. The wood crossing the bank is broken by a level brick path.
+// Values are scaled from photographed risers, not surveyed elevations.
+export const heights={pool:.48,turn:-9,walk:-11.35,tread:-13.57,brick:-15.5,lower:-17.82}
+export const dockY=-20.15,waterY=-26.4
 export const boards=(pier.match(/\d+ \d+/g)??[]).map(p=>p.split(' ').map(Number))
 // Relief is estimated from the banks, steps and low spots in the walks.
 // Sample the water outline once for both the ground mesh and the bank.
@@ -56,12 +59,19 @@ function ramp(d:number){
 }
 function profile(x:number,z:number){
   const mound=(a:number,b:number,w:number,h:number)=>ramp(1-((x-a)/w)**2-((z-b)/h)**2)
-  // Taper into the grass beside the steps. Preserve the hard landing.
-  if(z<350){
+  if(z<425){
+    // The whole rear lawn slopes away from the cage. Measure distance
+    // from the *curved* shore, then ease to the hard levels at the stairs.
     const d=z-shoreline(x)
-    const apron=ramp((z-240)/24)*ramp((x-581)/45)*ramp((788-x)/44)
-    const fall=4.8*(1-ramp(d/39))+1.86*(1-ramp(d/97))
-    return -fall*(1-apron)
+    const bank=-15.3*(1-ramp(d/169))-6*(1-ramp(d/63))-4.14*(1-ramp(d/17))
+    const upper=ramp((z-320)/72)
+    const hillside=z<275?heights.brick-(heights.brick+25.46)*ramp((275-z)/40)
+      :z<296?heights.brick:z<320?heights.brick+3.53*ramp((z-296)/24):-11.97*(1-upper)
+    const platform=ramp((x-604)/93)*ramp((811-x)/78)*ramp((z-236)/28)
+    const top=bank*(1-platform)+hillside*platform
+    return top*(1-ramp((z-355)/35))-.86*mound(811,355,37,55)*
+      ramp((z-312)/39)-1.41*mound(457,402,54,49)-1.42*mound(847,400,52,71)
+      -2.84*mound(833,489,62,102)
   }
   if(z<799){
     return -2.84*mound(833,489,62,102)-1.42*mound(847,400,52,71)
@@ -74,7 +84,7 @@ function profile(x:number,z:number){
   const [a,c]=line[i-1],[b,d]=line[i]
   const curb=c+(d-c)*(x-a)/(b-a)
   // Gentle crowns at the mature tree roots and a fall across the verge.
-  return 1.34*mound(302,1186,34,29)+1.06*mound(723,1030,33,29)
+  return 1.34*mound(302,1186,34,29)+1.06*mound(723,1038,33,29)+1.12*mound(584,1069,30,24)
     +.83*mound(578,962,39,42)-1.27*ramp((z-curb+10)/49)
 }
 
@@ -92,8 +102,23 @@ export function grade(x:number,z:number){
     relief[i+stride+1]*(p+q-1)+relief[i+1]*(1-q)+relief[i+stride]*(1-p)
 }
 export function elevation(x:number,z:number){
-  if(z>=265||!onDock(x,z))return grade(x,z)
-  return dockY*Math.min(1,(265-z)/6)
+  if(z>397||x<615||x>815)return grade(x,z)
+  if(z<=247&&onDock(x,z))return dockY
+  // Round only the noses for the body. Each tread has a flat contact
+  // patch, and the actual riser faces are drawn separately.
+  const step=(d:number,r=1.92)=>ramp(.5+.5*d/r)
+  if(x>=703&&x<=725&&z>=247&&z<=322){
+    const {brick,lower,tread,walk}=heights
+    return dockY+(lower-dockY)*step(z-251)+(brick-lower)*step(z-256)
+      +(tread-brick)*step(z-293)+(walk-tread)*step(z-298)
+      +(heights.turn-walk)*step(z-320)
+  }
+  if(z>=320&&z<=342&&x>=688&&x<=725){
+    const rise=(heights.pool-heights.turn)/4
+    return heights.turn+rise*(step(705-x)+step(700-x)+step(695-x)+step(690-x))
+  }
+  if(deck(x,z))return heights.pool
+  return grade(x,z)
 }
 const dockRim=stroked(pier,5)
 const house=test(plan.house),drive=test(plan.drive),pool=test(plan.patio),deck=test(plan.deck)
@@ -102,22 +127,32 @@ export function inside(x:number,z:number,rect:number[],pad=0){
   return x>=rect[0]-pad&&x<=rect[0]+rect[2]+pad&&z>=rect[1]-pad&&z<=rect[1]+rect[3]+pad
 }
 export function clearPath(x:number,z:number){
-  return inside(x,z,[687,255,52,52],6)||trail(x,z)||side(x,z)||drive(x,z)||onDock(x,z)||deck(x,z)||pool(x,z)||house(x,z)||
+  return inside(x,z,[682,245,54,100],6)||inside(x,z,[466,251,57,34],3)||trail(x,z)||side(x,z)||drive(x,z)||onDock(x,z)||deck(x,z)||pool(x,z)||house(x,z)||
     front.paving.some(b=>inside(x,z,b,2))||front.stones.some(([a,b])=>Math.hypot(x-a,z-b)<12)
 }
 export function allowed(x:number,z:number){
   if(!onDock(x,z)&&(!inYard(x,z)||onWater(x,z)))return false
-  if(onWater(x,z)&&dockRim(x,z))return false
+  if(z<=249.5&&dockRim(x,z)&&!(z>=244&&x>=705&&x<=723))return false
   if(z>=296&&z<810&&x<480-z*.223)return false
   if(z>=252&&z<849&&x>864+z*.046)return false
-  if(x>699&&x<705&&z>197&&z<255)return false
-  if(house(x,z)||pool(x,z)||deck(x,z)||hardscape.some(b=>inside(x,z,b,2)))return false
+  if(x>699&&x<705&&z>197&&z<226)return false
+  if(house(x,z)||pool(x,z)||hardscape.some(b=>inside(x,z,b,2)))return false
+  if(z>316&&z<397&&x>620&&x<728){
+    // Only enter the raised deck via the cable-railed return.
+    const platform=x>=627&&x<=687&&z>=323&&z<=351||x>=627&&x<=683&&z>=350&&z<=390
+    const flight=x>=685&&x<=721-.79*Math.max(z-330,0)&&z>=325&&z<=339
+    const walk=x>=706&&x<=722&&z<=329
+    if(!platform&&!flight&&!walk)return false
+    if(inside(x,z,[625,321,22,20])||inside(x,z,[626,340,8,6]))return false
+  }
+  if(z>=296&&z<=317&&x>700&&x<728&&(x<706||x>722))return false
+  if(z>246&&z<275&&x>700&&x<728&&(x<705||x>723))return false
   if(x>761&&x<813&&z>60&&z<147)return false // covered boat slip
   if(trees.some(([a,b])=>Math.hypot(a-x,b-z)<6))return false
   return true
 }
 export function locationAt(x:number,z:number){
-  if(onDock(x,z)||z<215||(z<=315&&x>457&&x<=735))return 'L'
+  if(onDock(x,z)||inside(x,z,[619,247,114,149])||z<215||(z<=315&&x>457&&x<=735))return 'L'
   return paths.find(a=>ctx.isPointInPath(a.path,x,z))?.id ??
     (z<345?'L':z<600?'W':z<810?'F':x>780?'F':x>530?'J':z>1060?'M':'T')
 }
@@ -134,27 +169,27 @@ export function nearest(x:number,z:number,all:Item[]=items) {
 // The optional third number raises the sightline for a taller subject.
 const views:Record<string,number[]>={
   'sunshine-mimosa':[317,1157,-2.2],'fruit-truss':[271,1114,7],'ripe-berry':[352,1051,5],'white-cluster':[490,343,5],
-  'purple-fans':[700,276,6],'water-lily':[734,111,-5],'moon-orchid':[718,308,11],
+  'purple-fans':[711,277,6],'water-lily':[734,111,-5],'moon-orchid':[674,372,11],
   'orange-rays':[829,559,5],'loop-edge':[350,987],'oak-feeder':[395,824,10],
-  'stone-cluster':[415,551,-2.6],frog:[494,331,2],'screen-pots':[680,302,5],
+  gargoyle:[442,507,1],'camellia-frog':[605,922],'stone-cluster':[415,551,-2.6],frog:[494,331,2],'screen-pots':[680,302,5],
   'switch-post':[737,267,4],'pot-circle':[824,541,2],
   'planter-face':[495,330,1],'white-rabbit':[420,823],'tray-hooks':[811,513,8],
   'bath-pepper':[416,550],rouge:[416,550],buddha:[427,584], 'lavender-buds':[418,626,1],
   'coral-cup':[400,676,2], 'cream-pink':[356,704,2], 'white-spire':[384,774],porterweed:[384,794],
   pentas:[352,708,3],
   heron:[734,984,4],bowl:[665,920],coontie:[702,973],camellia:[610,922],
-  'stone-post':[686,873],figure:[597,920],rock:[548,965],
+  'stone-post':[627,854],figure:[613,922],rock:[548,965],
   metal:[341,1110],mesh:[349,1085,5],tomato:[271,1114,4],pepper:[337,1142],
   towers:[348,1052,5],'tower-berries':[345,1054,5],canopy:[350,987,5],vine:[350,987,5],
   'white-bed':[375,916],shoots:[375,885],hoop:[380,838,6],
   service:[440,824,5],'side-units':[432,809,3],trays:[351,728],compost:[411,674,3],
   dish:[418,571,1],'stone-animal':[417,588],equipment:[421,611,2],
   palmetto:[426,486,3],tail:[478,367,6],seat:[494,283,3],
-  screen:[604,294,6],steps:[660,286,4],landing:[685,294],threshold:[714,297],
+  screen:[662,350,6],steps:[714,284,6],landing:[691,284],threshold:[714,283],
   pier:[740,159],dock:[714,56,2],ladder:[695,62],boathouse:[744,106,6],
-  'blue-pot':[715,247,1],pads:[674,85],pump:[843,298,2],coil:[830,399],
+  'blue-pot':[706,236,1],pads:[675,70],pump:[843,298,2],coil:[830,399],
   pole:[829,469,5],hose:[820,492],ti:[848,318,2],racks:[815,585],
-  potting:[797,579,5],store:[816,581,6],banana:[850,609,9],
+  potting:[797,579,5],'red-pots':[781,608,4],store:[816,581,6],banana:[850,609,9],
   carambola:[828,720,5],arch:[801,915,10],rabbit:[804,899],berries:[858,925,2]
 }
 export function spawn(area:Zone,target?:Item,bird?:Animal){

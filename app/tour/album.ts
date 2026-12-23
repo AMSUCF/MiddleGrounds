@@ -1,5 +1,5 @@
 import type {Parts,XYZ} from './batch'
-import {grade,onDock,onWater,waterY,shoreline} from './grounds'
+import {grade,heights,onDock,onWater,waterY,shoreline} from './grounds'
 
 const tau=Math.PI*2,ink=0x282c2c,stem=0x527333,ochre=0xce8725
 const green=[0x3c6536,0x506f31,0x748e45,0x57853b],earth=[0x583927,0x614532,0x3c3322]
@@ -44,7 +44,7 @@ export function albumDetails(p:Parts){
     }
   }
   function pot(x:number,y:number,z:number,r:number,c:number){
-    level(grade(x,z),()=>{
+    level(z<360?heights.pool:grade(x,z),()=>{
       part('pot',c,x,y+r*.721,z,r,r*1.44,r)
       part('disc',c,x,y+r*1.372,z,r*1.058,.187*r,r*1.058)
       part('disc',0x312a1d,x,y+1.473*r,z,r*.937,.05,r*.937)
@@ -81,10 +81,13 @@ export function albumDetails(p:Parts){
     }
   })
   // Brown waterline, tufts and pale seed stems pick out the two inlets.
-  for(let x=492;x<873;x+=3.9){
-    if(x>684&&x<755)continue
+  for(let u=492;u<873;u+=3.9){
+    if(u>684&&u<755)continue
+    // The return of the dock extends over the old waterline. Continue
+    // this clump in the inlet along its west edge instead of through it.
+    const x=u>=663&&u<=684?u-31:u
     const z=shoreline(x)+rand()*6
-    if(x>611&&x<663||x>797&&x<823)continue
+    if(u>611&&u<663||u>797&&u<823)continue
     tuft(x,0,z,6+rand()*6,11,.043)
     for(let j=0;j<3;j++){
       const top:XYZ=[x+jitter(2),7+rand()*7,z+jitter(1.73)]
@@ -101,8 +104,10 @@ export function albumDetails(p:Parts){
     for(let i=-8;i<=8;i++){
       const dir=i<0?Math.PI:0
       const length=h*(.95-.029*Math.abs(i)+jitter(.109))
+      const theta=a+dir+jitter(.171)
+      const angle=Math.sin(theta)*length>701-x?-theta:theta
       part('lance',[0x557844,0x4d753a,0x669544,0x446345,0x4d7549][(i+8)%5],x,.1,z,1.38,length,length*.54,
-        a+dir+jitter(.171),.106*Math.abs(i)-.11,jitter(.064))
+        angle,.106*Math.abs(i)-.11,jitter(.064))
     }
     bar(stem,[x,0,z],[x,h,z],.088,true)
     leaf(0x5a8042,x,h-2,z,.559,2.21,a,.29)
@@ -130,17 +135,19 @@ export function albumDetails(p:Parts){
       part('pole',0x737876,748+i*.81,8.56,249.8,.48,.42,.48)
     }
   })
-  for(const [x,z,r,c] of [[634,334,3.4,ink],[642,334,3.46,ink],[682,330,4.64,0x507154],[692,329,3.45,ink],[705,329,2.71,ink],[730,334,4.9,0x337c8d]])
-    pot(x,8.34,z,r,c)
-  for(const [x,z] of [[636,330],[645,333],[684,329],[692,329]]){
-    const k=x<660?0xcc2738:0xd1b769
-    for(let i=0;i<8;i++){
-      const y=16+rand()*11,u=x+jitter(3),v=z+jitter(2)
-      bar(stem,[x,12,z],[u,y,v],.112)
-      for(let j=0;j<5;j++)leaf(green[j%4],u,y-j,v,1.05,2.26,j*2.39,1.03)
-      flower(u,y,v,.75,k,5,0xffbd42)
+  level(heights.pool,()=>{
+    for(const [x,z,r,c] of [[630,342,3.4,ink],[636,336,3.46,ink],[631,327,4.44,0x507154],[642,326,3.71,0x337c8d]])
+      pot(x,0,z,r,c)
+    for(const [x,z] of [[630,342],[636,336],[631,327],[642,326]]){
+      const k=x<638?0xcc2738:0xd1b769
+      for(let i=0;i<8;i++){
+        const y=8+rand()*11,u=x+jitter(3),v=z+jitter(2)
+        bar(stem,[x,4,z],[u,y,v],.112)
+        for(let j=0;j<5;j++)leaf(green[j%4],u,y-j,v,1.05,2.26,j*2.39,1.03)
+        flower(u,y,v,.75,k,5,0xffbd42)
+      }
     }
-  }
+  })
   // Orchid sprays on the inside of the pool screen. The freckled flowers
   // have five rounded segments and a darker protruding lip.
   for(const [x,z] of [[722,394],[707,394],[693,394],[601,391]]){
@@ -195,13 +202,17 @@ function habitatDetails(p:Parts,flower:Flower,tuft:Tuft){
   // terracotta face. The two plants can be seen together in May.
   for(let i=0;i<9;i++){
     const a=i*2.4,h=10+rand()*15,x=474+Math.sin(a)*7,z=316+Math.cos(a)*6
-    bar(0x71644a,[474,0,316],[x,h,z],.24,true)
+    // Keep the fork behind the open pot. On the low stems, stop the
+    // forward reach at the outside of the terracotta rim.
+    const base:XYZ=[474,0,316]
+    const fork:XYZ=[x,h,Math.min(z,316.14+(h-10)*.583)]
+    bar(0x71644a,base,fork,.24,true)
     for(let j=0;j<5;j++){
-      const u=x+jitter(3.22),y=h+jitter(2),v=z+jitter(3)
-      bar(0x785c48,[x,h,z],[u,y,v],.136,true)
+      const u=x+jitter(3.22),y=h+jitter(2),v=fork[2]+jitter(3)
+      bar(0x785c48,fork,[u,y,v],.136,true)
       for(let k=0;k<4;k++)for(const side of [0,Math.PI]){
         const t=k/4
-        leaf(k%2?0x497052:0x64865c,x+(u-x)*t,h+(y-h)*t,z+(v-z)*t,2.18,3.94,k*1.496+side,.87+rand()*.53,'herb')
+        leaf(k%2?0x497052:0x64865c,x+(u-x)*t,h+(y-h)*t,fork[2]+(v-fork[2])*t,2.18,3.94,k*1.496+side,.87+rand()*.53,'herb')
       }
       if(j%3===1)for(let k=0;k<11;k++){
         const theta=k*2.4,d=Math.sqrt(k/11)*1.283

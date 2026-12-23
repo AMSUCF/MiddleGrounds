@@ -1,6 +1,6 @@
 import {albumPlants,type AlbumPlant} from './album-plants'
 import {seasonalPlants,seasonalFeatures} from './album'
-import {closePlants,closeFeatures,details} from './closeups'
+import {closePlants,closeFeatures,details,decemberViews} from './closeups'
 import plan from './garden.json'
 import front from './front-walk.json'
 import loop from './garden-loop.json'
@@ -13,7 +13,6 @@ export const areaName = (id: string) => zone(id)?.name ?? 'House & pool'
 export const tourOrder = ['H','L','W','F','J','M','T'].map(id => zone(id)!)
 export const covers: Record<string,string> = {J:'heron',M:'beds',T:'terrace',H:'habitat',L:'lakeside',W:'woodland',F:'food-forest'}
 export const photo = (id: string) => './field/' + id + '.webp'
-export const stamp = (secs?: number) => secs===undefined?'Photo':Math.floor(secs/60) + ':' + String(Math.floor(secs%60)).padStart(2,'0')
 export const statusName: Record<string,string> = {Seen:'Identified',Likely:'Likely ID',Open:'ID open'}
 type Marker = {id:string, photo?:string, zone:string, name:string, x:number, y:number, time?:number, note:string, walk:string}
 export type Specimen = Marker & {latin:string, status:string, native?:boolean, source?:string}
@@ -28,7 +27,7 @@ export type GuideItem = Item | AlbumPlant
 export const allPlants:(Specimen|AlbumPlant)[] = [...records,...albumPlants]
 export const inGuide = (id:string):GuideItem|undefined=>findItem(id)??albumPlants.find(item=>item.id===id)
 export const labelFor = (item:GuideItem)=>item.zone===undefined?'Garden album':areaName(item.zone)
-export const imageFor = (item:GuideItem) => photo(details[item.id] ?? item.photo ?? item.id)
+export const imageFor = (item:GuideItem) => photo(decemberViews.has(item.id)?'walk-'+item.id:details[item.id] ?? item.photo ?? item.id)
 export const findItem = (id:string) => items.find(m => m.id===id)
 export type Point = {x:number, y:number}
 export function matches(query:string, ...terms:(string | undefined)[]) {
@@ -42,6 +41,8 @@ export const meters = .3048/plan.crs.unitsPerFoot
 // A frame is attached to the model itself. Keep the guide light by listing
 // these IDs here and checking the list against the built scene in models.html.
 export const closeupIds=new Set([
+  'camellia-frog','gargoyle','canopy-oak','pine','fan','multi','bowl','rock','hoop','pier','boathouse','potting',
+  'steps','screen','threshold','dock','seat','dish','stone-cluster','trays','store','arch',
   'heron','figure','stone-post','metal','racks','nursery','spike','red-pots','sage','ginger','lobed','carambola','beautyberry',
   'tail','pentas','cream-pink','buddha','bath-pepper','lavender-buds','coral-cup','white-spire',
   'water-lily','purple-fans','moon-orchid','orange-rays','white-cluster','frog','ripe-berry',

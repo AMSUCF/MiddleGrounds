@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<base href="../">
+<title>Guided walk contact sheet</title>
+<style>
+  body{margin:0;background:#111;color:white;font:14px system-ui}
+  header{display:flex;align-items:center;gap:8px;height:32px}
+  button,select{font:inherit}
+  main{position:fixed;right:0;bottom:0;pointer-events:none;opacity:0}
+  canvas{display:block;width:100%;height:auto}
+  main canvas{width:356px;height:214px}
+  section{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+  article{background:#182920}
+</style>
+<header>
+  <button id="back">Previous</button>
+  <button id="next">Next</button>
+  <select id="view" aria-label="Camera">
+    <option>Stops</option><option>Route</option><option>Transitions</option>
+  </select>
+  <select id="page" aria-label="Sheet"></select>
+  <label><input type="checkbox" id="upright"> Portrait</label>
+  <span id="progress"></span>
+</header>
+<main><canvas></canvas><div></div></main>
+<section></section>
+<script type="module">
+import {start} from '../app/tour/walk.ts'
+import {clockText,duration,guide,halts,arrivalTime} from '../app/tour/circuit.ts'
+import {zone} from '../app/model.ts'
+import * as T from 'three'
+// Local Vite-only review page. Use the actual cameras, masks, poses, and
+// navigation code. No uploaded images, mock WebGL or capture dependencies.
+const select=k=>document.querySelector(k)
+const progress=select('#progress'),canvas=select('main canvas'),sheet=select('section')
+const page=select('#page'),portrait=select('#upright')
+const audio={update(){},stop(){},enable(){}}
+const input={go:0,turn:0,run:false,paused:true,visit:{guided:true,area:zone('J')},playback:{hold:true,pace:1}}
+const perPage=12,mode=select('#view'),walk=guide()
+const route=[]
+let prev
+for(let t=0;t<duration;t+=.2){
+  const {x,z,showing}=walk(0,{hold:true,pace:1,scrub:t})
+  if(!showing&&(!prev||Math.hypot(prev.x-x,prev.z-z)>(x>640&&x<769&&z<393?17:36))){
+    route.push({id:clockText(t)+' ('+Math.round(x)+', '+Math.round(z)+')',t})
+    prev={x,z}
+  }
+}
+// Start just before the actual change of lens. Scrubbing to a still by
+// itself cancels the dissolve, so let the renderer advance from there.
+const lenses=halts.map(({id},i)=>({id,t:arrivalTime(i)-.04}))
+let current
+let shots=halts
+let loaded=false,serial=0
+function options(){
+  shots=[halts,route,lenses][mode.selectedIndex]
+  page.replaceChildren()
+  for(let i=0;i<shots.length;i+=perPage){
+    const option=document.createElement('option')
+    option.textContent=(i+1)+' – '+Math.min(shots.length,i+perPage)
+    page.add(option)
+  }
+}
+options()
+mode.onchange=()=>{options();if(loaded)show()}
+const error=text=>{progress.textContent=text}
+window.addEventListener('error',e=>error(e.message))
+T.DefaultLoadingManager.onError=url=>error('Missing '+url)
+T.DefaultLoadingManager.onLoad=()=>{if(!loaded){loaded=true;show()}}
+start(canvas,select('main div'),input,audio,()=>{},()=>{},()=>error('WebGL unavailable'),s=>{current=s})
+function show(){
+  const id=++serial
+  const vertical=portrait.checked
+  canvas.style.width=vertical?'194px':'356px'
+  canvas.style.height=vertical?'356px':'214px'
+  const from=page.selectedIndex*perPage,to=Math.min(from+perPage,shots.length)
+  sheet.replaceChildren()
+  select('#back').disabled=!from;select('#next').disabled=to===shots.length
+  let i=from
+  input.playback={pace:1,hold:shots!==lenses}
+  input.paused=false
+  const view=()=>{
+    if(id!==serial)return
+    if(i===to){
+      progress.textContent='Rendered '+(to-from)+' views'
+      input.paused=true
+      return
+    }
+    if(shots===halts)input.playback.seek=i
+    else input.playback.scrub=shots[i].t
+    progress.textContent='Reviewing '+shots[i].id
+    let since
+    requestAnimationFrame(function capture(now){
+      if(id!==serial)return
+      if(shots===lenses){
+        if(current?.index===i&&current.showing)since??=now
+        if(since===undefined||now-since<280)return requestAnimationFrame(capture)
+      }
+      const item=document.createElement('article'),frame=document.createElement('canvas')
+      frame.width=canvas.width;frame.height=canvas.height
+      frame.getContext('2d').drawImage(canvas,0,0)
+      item.append(frame,(i+1)+' '+shots[i].id)
+      sheet.append(item)
+      i++;view()
+    })
+  }
+  requestAnimationFrame(view)
+}
+select('#next').onclick=()=>{page.selectedIndex++;show()}
+select('#back').onclick=()=>{page.selectedIndex--;show()}
+page.onchange=portrait.onchange=show
+</script></html>

@@ -1,13 +1,13 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {X,ZoomIn,ZoomOut} from 'lucide-react'
-export function Modal({children,label,close,film=false,photo=false}:{children:ReactNode,label:string,close:()=>void,film?:boolean,photo?:boolean}) {
+export function Modal({children,label,close,photo=false}:{children:ReactNode,label:string,close:()=>void,photo?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null)
   useLayoutEffect(()=>{
     const el=ref.current!
     el.showModal()
     return ()=>el.close()
   },[])
-  return <dialog ref={ref} className={photo?'photo-lightbox':film?'film':''} aria-label={label} onCancel={e=>{e.preventDefault();e.stopPropagation();close()}}
+  return <dialog ref={ref} className={photo?'photo-lightbox':''} aria-label={label} onCancel={e=>{e.preventDefault();e.stopPropagation();close()}}
     onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="dialog-in"><button className="circle close" aria-label="Close" onClick={close}><X/></button>{children}</div>
   </dialog>

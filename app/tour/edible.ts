@@ -2,7 +2,7 @@ import {front} from '../model'
 import {bananaHeart} from './specimens'
 import type {Parts,XYZ} from './batch'
 
-export function edibleGarden({part,bar,ball,leaf,rand,frame,place}:Parts,
+export function edibleGarden({part,bar,ball,leaf,rand,frame,place,seeded}:Parts,
   bush:(x:number,z:number,r:number,colors:number[],y?:number)=>void){
   const green=[0x548532,0x769c3c,0x649838,0x3f7728]
   const jitter=(r:number)=>(rand()-.5)*r*2
@@ -11,7 +11,7 @@ export function edibleGarden({part,bar,ball,leaf,rand,frame,place}:Parts,
   for(const [cx,cz] of [[275,1144],[344,1120]]){
     const large=cx===275
     for(let j=0;j<12;j++){
-      const a=j*2.4,r=j?(large?4.7:3.8)+rand()*3.1:0
+      const a=j*2.4,r=j?(large?3.98:3.34)+rand()*2.47:0
       const x=cx+r*Math.sin(a),z=cz+r*Math.cos(a),h=(large?22:15)*(j?.61+rand()*.423:1.146)
       const stem=(t:number):XYZ=>[x+1.76*Math.sin(t*2.1+a)*t,h*t,z+Math.cos(3.61*t+a)*t]
       for(let i=1;i<=6;i++)bar(0x6f9037,stem((i-1)/6),stem(i/6),.224)
@@ -113,9 +113,50 @@ export function edibleGarden({part,bar,ball,leaf,rand,frame,place}:Parts,
         if(j%2)for(let k=0;k<2;k++){
           const t=.27+.28*k,px=x+(u-x)*t,pz=z+(v-z)*t,y=h*.36+(top-h*.36)*t-1.9
           const end:XYZ=[px+2.216,y-.163,pz+2.576],len=k?1.046:1.71
-          bar(0x6b5538,[px,y+1.9,pz],[end[0],end[1]+len,end[2]],.066)
-          part('starfruit',0xffffff,...end,k?.627:.933,len,k?.627:.908,a,.122)
-          if(j===1&&!k)frame('carambola',...end,11.11,1.037,.199)
+          if(j===1&&!k)seeded(231289,()=>{
+            // The young fruit hang together off red pedicels just below
+            // the fork. Place the five keels on each side of its long axis.
+            const yaw=1.104,dx=Math.cos(yaw),dz=Math.sin(yaw)
+            const pos=(u:number,v:number,w:number):XYZ=>[end[0]+u*dx+w*dz,end[1]+v,end[2]-u*dz+w*dx]
+            const knot=pos(-.751,2.331,-.21)
+            bar(0x674830,[px,y+1.9,pz],knot,.168,true)
+            bar(0x5e432e,knot,pos(1.78,4.45,-.9),.229)
+            bar(0x67432e,pos(1.78,4.45,-.9),pos(3.551,-1.3,-1.38),.342)
+            for(const [i,[u,v,w,r,tilt]] of [[-1.336,-.063,.093,.897,-.458],[.432,-.217,.244,1.033,.357],
+              [1.846,.951,-1.074,1.081,.134],[.309,1.463,-1.306,1.139,-.068],[4.113,.807,-.43,1.067,.185]].entries()){
+              const len=r*1.522
+              const tip=pos(u-len*Math.sin(tilt),v+len*Math.cos(tilt),w)
+              const stem=pos(u-len*Math.sin(tilt)-.096,v+len*Math.cos(tilt)+.339,w-.127)
+              bar(0x92502e,i<2?knot:i===4?pos(2.16,3.32,-.91):pos(.796,3.647,-.66),stem,.054,true)
+              bar(0x9a5533,stem,tip,.047)
+              part('starfruit',i<2?0xfff9dd:0xdde5a8,...pos(u,v,w),r*.825,len,r*.825,yaw,0,tilt)
+            }
+            const colors=[0x468032,0x5b911f,0x769b33,0x4a7828,0x456327]
+            for(let i=0;i<17;i++){
+              const side=i%2?1:-1,a=rand()*2.3
+              const reach=1.47+rand()*3.91,fall=3+rand()*5
+              const root=i<2?knot:i%3?pos(1.748,4.33,-.861):pos(-1.426,3.36,-1.997)
+              if(i%3===0)bar(0x654230,knot,root,.097)
+              let prev=root
+              for(let n=1;n<=5;n++){
+                const t=n*.2
+                const at:XYZ=[root[0]+dx*reach*t*side-dz*(a+.461)*t,root[1]-t*t*fall+Math.sin(t*3)*1.033,
+                  root[2]-dz*reach*t*side-dx*(a+.461)*t]
+                bar(0x94482f,prev,at,.037,true)
+                const size=1.867+.923*rand()
+                for(const s of [-1,1])leaf(colors[(n+i)%5],...at,size*.454,size,yaw+s*1.305+rand()*.343,
+                  1.382+t+.61*rand(),'leaf')
+                prev=at
+              }
+            }
+            leaf(0x5b8725,...knot,1.2,2.9,yaw-1.12,1.362,'leaf')
+            leaf(0x729a3a,...pos(.86,3.321,-.49),1.316,2.337,yaw-1.077,1.941,'leaf')
+            frame('carambola',...pos(.472,.283,0),7.323,yaw,.119,.694)
+          })
+          else{
+            bar(0x6b5538,[px,y+1.9,pz],[end[0],end[1]+len,end[2]],.066)
+            part('starfruit',0xffffff,...end,k?.627:.933,len,k?.627:.908,a,.122)
+          }
         }
       }
       if(x===431)for(let i=0;i<12;i++){

@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent as PE} from 'react'
 import {ArrowLeft, ChevronRight, Flower2, Landmark, Layers, Leaf, Maximize2, Minimize2, Minus, PawPrint, Plus, Scan, Search} from 'lucide-react'
 import {Detail} from './guide'
-import {areaName,areas,covers,features,findItem,front,imageFor,isPlant,items,loop,mapPath,matches,photo,plan,records,stamp,statusName,tourPath,zone,type Item,type Point} from './model'
+import {areaName,areas,covers,features,findItem,front,imageFor,isPlant,items,loop,mapPath,matches,photo,plan,records,statusName,tourPath,zone,type Item,type Point} from './model'
 import './map.css'
 
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(n,b))
@@ -20,7 +20,7 @@ function pinGroups(pins:Item[],scale:number){
 function PinList({list}:{list:Item[]}){
   return list.map(item=><a className="pin-row" key={item.id} href={mapPath(item.zone,item.id)}>
     <img src={imageFor(item)} loading="lazy" alt=""/>
-    <span>{item.name}<small>{isPlant(item)?statusName[item.status]:item.walk}{item.time!==undefined&&' · '+stamp(item.time)}</small></span>
+    <span>{item.name}<small>{isPlant(item)?statusName[item.status]:item.walk}</small></span>
     <ChevronRight/>
   </a>)
 }

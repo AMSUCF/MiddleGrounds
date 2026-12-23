@@ -2,10 +2,11 @@ import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {boards,dockY,waterY,shoreline,grade,onDock,onWater} from './grounds'
 import {sunlight} from './surfaces'
+import {shorelineLight} from './sky'
 import type {Parts} from './batch'
 
-export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
-  const outline=new T.Shape(boards.slice(0,-1).map(([x,z])=>new T.Vector2(x,-Math.min(260,z))))
+export function lake(scene:T.Scene,{part,rand,box,grain,wind,surfaces}:Parts){
+  const outline=new T.Shape(boards.map(([x,z])=>new T.Vector2(x,-z)))
   // Open water runs through the middle of the covered slip.
   outline.holes.push(new T.Path([new T.Vector2(764,-64),new T.Vector2(806,-64),
     new T.Vector2(806,-146),new T.Vector2(764,-146)]))
@@ -15,7 +16,8 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
       '#include <begin_vertex>\n board=position.xy;')
     shader.uniforms.grain={value:grain}
     shader.uniforms.breeze=wind
-    shader.fragmentShader=sunlight+'varying vec2 board;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.uniforms.woodFiber={value:surfaces.woodFiber}
+    shader.fragmentShader=sunlight+'uniform sampler2D woodFiber; varying vec2 board;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p = board.y > -96. ? board.yx : board;
       vec2 tile = p / vec2(13.86,2.32);
       float row=floor(tile.y);
@@ -24,7 +26,8 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
       vec4 streak=texture2D(grain,p*vec2(.0082,.328)+vec2(0.,.013*fleck.g));
       float timberGrain=sin(p.y*28.+.78*sin(p.x*.231+row)+11.*fleck.r);
       float groove=smoothstep(.624,.802,streak.b*.88+.24*fleck.g);
-      float shading=.764+.135*fract(row*.618)+timberGrain*.023+.168*fleck.g+.102*fleck.a-.238*groove;
+      float fiber=texture2D(woodFiber,p*vec2(.059,.162)+vec2(.384*row,.381*row)).r;
+      float shading=.54+.448*fiber+.135*fract(row*.618)+timberGrain*.023+.168*fleck.g+.102*fleck.a-.238*groove;
       float aa=min(.079,fwidth(tile.y)*.5);
       float seam=smoothstep(.471-aa,.492+aa,edge);
       float highlight=.164*(1.-smoothstep(.0,.029+aa,abs(.455-edge)));
@@ -55,14 +58,12 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
   const bank=new T.Mesh(lip,new T.MeshLambertMaterial({color:0x56472e,side:T.DoubleSide}))
   bank.receiveShadow=true
   scene.add(bank)
-  for(const x of [702,741])box(0x594532,x,-3.5,249,.62,7,22)
-  box(0x594532,722,-4.9,260,39,4.4,.42)
-
-  const surface=new Reflector(new T.PlaneGeometry(1120,460),{
+  box(0x534331,703,dockY-2.58,247,76,5.18,.49)
+  const surface=new Reflector(new T.PlaneGeometry(2650,1630),{
     textureWidth:512,textureHeight:384,multisample:0,
     shader:{
       name:'Lake',
-      uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},clock:wind,textureGrain:{value:null}},
+      uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},clock:wind,textureGrain:{value:null},vista:{value:null}},
       vertexShader:`
         uniform mat4 textureMatrix;
         varying vec4 reflected;
@@ -73,6 +74,7 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`
+        ${shorelineLight}
         uniform sampler2D tDiffuse, textureGrain;
         uniform float clock;
         varying vec4 reflected;
@@ -88,12 +90,16 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
           vec3 view=normalize(cameraPosition-world);
           float distant=1.-abs(view.y);
           float blue=1.-smoothstep(-30.,198.,p.y);
-          vec3 base=mix(vec3(.022,.037,.025),vec3(.154,.298,.423),blue);
+          vec3 base=mix(vec3(.013,.023,.02),vec3(.027,.061,.123),blue);
           float fresnel=.235+.509*pow(distant,2.75);
           vec3 normal=normalize(vec3(.107*d.x,1.,.14*d.y));
           vec3 sun=normalize(vec3(-.326,1.,.389));
           float glint=pow(max(0.,dot(reflect(-view,normal),sun)),118.);
-          gl_FragColor=vec4(mix(base,sky,fresnel)+.015*d.y+vec3(.85,.76,.63)*glint,1.);
+          vec3 lake=mix(base,sky,fresnel)+.015*d.y+vec3(.85,.76,.63)*glint;
+          float travel=length(cameraPosition.xz-world.xz);
+          vec3 farView=acrossLake(-view,farWater);
+          lake=mix(lake,farView,smoothstep(179.,791.,travel));
+          gl_FragColor=vec4(lake,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`
@@ -101,28 +107,31 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind}:Parts){
   })
   const waterMaterial=surface.material as T.ShaderMaterial
   waterMaterial.uniforms.textureGrain.value=grain
+  waterMaterial.uniforms.vista.value=surfaces.vista
   waterMaterial.uniforms.clock=wind
   surface.getRenderTarget().texture.type=T.UnsignedByteType
   surface.rotation.x=-Math.PI/2
-  surface.position.set(560,waterY,70)
+  surface.position.set(560,waterY,-535)
   scene.add(surface)
   // Reflections are only needed near the bank. Reuse the last projection
   // between updates instead of rendering the garden twice on every frame.
   const reflect=surface.onBeforeRender.bind(surface)
   let last=-Infinity
+  const lastEye=new T.Vector3(),rotation=new T.Quaternion()
   surface.onBeforeRender=(...args)=>{
     const now=performance.now()
-    if(now-last<90)return
-    last=now
+    const lens=args[2]
+    if(now-last<90&&lastEye.distanceToSquared(lens.position)<5&&rotation.angleTo(lens.quaternion)<.073)return
+    last=now;lastEye.copy(lens.position);rotation.copy(lens.quaternion)
     reflect(...args)
   }
-  for(let i=0;i<152;i++){
+  for(let i=0;i<179;i++){
     const a=455+rand()*436,b=-51+rand()*302
     for(let j=0;j<11;j++){
       const x=a+rand()*28,z=b+rand()*22
       if(!onWater(x,z)||onDock(x,z))continue
-      const r=.84+rand()*2.07
-      part('pad',[0x738643,0x889b50,0xadb666,0x92a45f][j%4],x,waterY+.04+rand()*.08,z,r,1,r*.97,rand()*6.28)
+      const r=1.166+rand()*2.21
+      part('pad',[0x4a693f,0x789551,0x7f994e,0x638348][j%4],x,waterY+.04+rand()*.08,z,r,1,r*.97,rand()*6.28)
     }
   }
   return {

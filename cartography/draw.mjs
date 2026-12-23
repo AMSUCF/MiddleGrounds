@@ -3,7 +3,7 @@ import sharp from 'sharp'
 import {writeFileSync,readFileSync} from 'node:fs'
 import * as site from './plot.mjs'
 import { paintWalk } from './front.mjs'
-const {edge,deck,house,drive,pool,patio,trail,walk,zones,places,groups}=site
+const {edge,deck,house,drive,pool,patio,trail,walk,zones,groups}=site
 // The site needs the footprints, zone outlines and drawing scale only.
 writeFileSync('app/garden.json',JSON.stringify({
   version:2,crs:{source:'Upright garden drawing, x right and y down',unitsPerFoot:4.9,scaleEstimated:true},
@@ -39,7 +39,7 @@ const dissolve=pattern('mulch',46,51,()=>{rect(0,0,46,51,'#b89b6d');for(let i=0;
 const lawn=gradient('lawn','97b571 d3d991 b6cc7f c4d48e','65%','80%')
 const surface=gradient('water','318e91 7ec5b2 51ada9 91d4c7')
 const lake=gradient('lake','79bfbe 9ccfca 83c4c1 b4d8c1','5%','100%')
-const street="M155 1291 Q391 1130 583 1086Q759 1035 971 1036"
+const street="M155 1303L194 1270Q342 1162 520 1106Q685 1040 915 1038L971 1037"
 line(street,'#cfc7b4',4);line(street,'#fffbec',2)
 start(0,32);line(street,'#b2ac9e',55,.55);line(street,'#e2dfd4',52);line(street,'#f4f0e4',46);end()
 start(0,64);line(street,'#bab5a8',1.4);end()
@@ -89,9 +89,9 @@ const dock=JSON.parse(readFileSync('app/garden-loop.json')).paths.pier
 start(-4,4,0,.34);path(dock,'#374837');end()
 path(dock,wood,ink,1.4)
 for(let [x,y] of [[660,42],[658,88],[730,98],[810,61],[807,149],[763,57],[761,152],[731,169],[705,206],[714,254]]){round(x,y,3,'#6d5837',ink);round(x+1,y-1,2,'#ebc996')}
-path("M758 52L815 58L811 161L754 153Z",'#a39d86',ink,1.7)
-path("M758 52L815 58L786 85L783 126L754 153Z",'#d1c2a1',ink)
-line("M758 52L786 85L815 58M783 126L811 161",ink,1)
+path("M759 56H811V154H759Z",'#777d7e',ink,1.7)
+path("M759 56H785V154H759Z",'#a2a6a5',ink)
+line("M785 56V154",'#dad7cc',1.3)
 path(deck,wood,ink,1.6)
 
 path(patio,paving,ink,1.6)
@@ -115,7 +115,9 @@ for(const [x,y,w,h] of [[528,597,20,14],[709,728,19,20],[492,801,14,18]]){
 rect(x-2,y+1,w+2,h+1,'#695f4d');rect(x,y,w,h,'#ded2c0',ink,.7);rect(x+2,y+2,w-4,h-4,'#71857a',ink,.8);line('M'+pt(x+w/2,y)+'v'+h,light,1)}
 rect(753,584,87,94,paving,ink)
 rect(755,593,9,28,wood,ink);rect(780,582,51,13,wood,ink)
-roof(places.find(p=>p.id==='shed').path,'M778 625H829L805 649H778Z','M778 625L804 649L829 625M804 649V653L779 676M804 653L829 676','M779 676L804 653L829 676Z')
+roof('M775 621H833V679H775Z','M775 621H804V679H775Z','M804 621V679','M804 621H833V679H804Z')
+for(let i=0;i<9;i++)rect(791.7+i*2.73,609,2.72,12,wood,ink,.43)
+rect(757,633,20,28,'#a2a9a4',ink,.7,1)
 for(let y of [712,750]){
 rect(782,y-11,50,25,'#675238',ink)
 rect(784,y-11,46,22,'#aa7949',ink)

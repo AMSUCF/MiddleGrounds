@@ -7,7 +7,13 @@ export function cycad({part,bar,rand}:Parts,x:number,z:number,r:number){
   for(let i=0;i<13;i++){
     const a=i*2.4+sin(x*2.31+z),b=.37+rand()*.879
     const c=[0x63962c,0x61982b,0x416a2b,0x386725,0x85b532,0x49782b][Math.floor(rand()*6)]
-    const h=r*(.842+.087*sin(i*16.3+x)),d=h*(sin(b)+.29)
+    // Fronds pointing under the bath stay below its lip. The long
+    // overhanging stem above the water is modeled separately.
+    const dx=x-695,dz=z-924
+    let h=r*(.842+.087*sin(i*16.3+x))
+    const reach=Math.min(h*(sin(b)+.29),Math.max(0,-dx*sin(a)-dz*cos(a)))
+    if(Math.hypot(dx+reach*sin(a),dz+reach*cos(a))<9.12)h=Math.min(h,6.04)
+    const d=h*(sin(b)+.29)
     let prev:XYZ=[x,0,z]
     for(let k=1;k<=4;k++){
       const t=k/4,len=d*(.526*t+.474*t*t)

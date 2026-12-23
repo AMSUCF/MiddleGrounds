@@ -1,19 +1,21 @@
-import {details} from './closeups'
+import {details,decemberViews} from './closeups'
 import {useState} from 'react'
 import {ArrowUpRight, BookOpen, Box, ExternalLink, Maximize2, Leaf, MapPin, PawPrint, Search} from 'lucide-react'
-import {allPlants, areas, closeupIds, relatedViews, photo, features, inGuide, imageFor, labelFor, mapPath, matches, stamp, statusName, tourPath, type GuideItem} from './model'
+import {allPlants, areas, closeupIds, relatedViews, photo, features, inGuide, imageFor, labelFor, mapPath, matches, statusName, tourPath, type GuideItem} from './model'
 import {Modal,PhotoView} from './modal'
 
 export function Detail({item,context,close,look}:{item:GuideItem,context:'plants'|'map'|'tour',close?:()=>void,look?:()=>void}){
-  const [alternate,show]=useState('')
-  const wide=alternate===item.id
+  const [selected,show]=useState({id:'',index:0})
   const [enlarged,enlarge]=useState(false)
-  const cranes=item.id==='metal'
-  const src=wide?photo(cranes?'yard-cranes-beds':item.photo??item.id):imageFor(item)
-  const alt=cranes&&wide?'Two Sandhill Cranes beside a copper bed spilling over with white flowers':item.name
-  const caption=cranes&&wide?'Garden photo · Beside the copper beds':item.time===undefined?
-    item.walk+(item.walk==='Garden photo'?' · Dec 22, 2026':''):
-    (details[item.id]&&!wide?'Close-up':item.walk+' · '+stamp(item.time))+' · Dec 22, 2026'
+  const choices=[]
+  if(decemberViews.has(item.id))choices.push({src:imageFor(item),caption:'Garden photo · Dec 23, 2026',label:'December 23 photo',alt:item.name})
+  if(details[item.id])choices.push({src:photo(details[item.id]),caption:'Close-up · Dec 22, 2026',label:'close-up',alt:item.name})
+  const original=item.time===undefined?item.walk+(item.walk==='Garden photo'?' · Dec 22, 2026':''):item.walk+' · Dec 22, 2026'
+  choices.push({src:photo(item.photo??item.id),caption:original,label:item.time===undefined?'album photo':'walk photo',alt:item.name})
+  if(item.id==='metal')choices.push({src:photo('yard-cranes-beds'),caption:'Garden photo · Beside the copper beds',
+    label:'crane photo',alt:'Two Sandhill Cranes beside a copper bed spilling over with white flowers'})
+  const index=selected.id===item.id?selected.index:0,next=(index+1)%choices.length
+  const {src,caption,alt}=choices[index]
   const record = 'latin' in item?item:null
   const archive=item.zone===undefined
   const study=closeupIds.has(item.id)
@@ -32,7 +34,7 @@ export function Detail({item,context,close,look}:{item:GuideItem,context:'plants
       <button className="enlarge-photo" aria-label={'Enlarge '+item.name+' photograph'} onClick={()=>enlarge(true)}>
         <img src={src} alt={alt}/><span><Maximize2/></span>
       </button>
-      {(details[item.id]||cranes)&&<button className="switch-photo" onClick={()=>show(wide?'':item.id)}>{cranes?wide?'See walk photo':'See crane photo':wide?'See close-up':'See walk photo'}</button>}
+      {choices.length>1&&<button className="switch-photo" onClick={()=>show({id:item.id,index:next})}>See {choices[next].label}</button>}
       {enlarged&&<PhotoView src={src} alt={alt} close={()=>enlarge(false)}/>}
     </figure>
     <div>
@@ -46,13 +48,14 @@ export function Detail({item,context,close,look}:{item:GuideItem,context:'plants
       </div>
       <p>{item.note}</p>
       <small>{caption}</small>
-      {cranes&&<a className="inline-link" href="#birds/sandhill">Sandhill Crane <ArrowUpRight/></a>}
+      {item.id==='metal'&&<a className="inline-link" href="#birds/sandhill">Sandhill Crane <ArrowUpRight/></a>}
       {link&&<a className="inline-link" href={link} target="_blank" rel="noreferrer">{publisher} <ExternalLink/></a>}
       {context==='plants'&&related.length>0&&<nav className="related" aria-label="Related photographs">
         {related.map(view=><a key={view.id} href={'#plants/'+view.id}><img src={imageFor(view)} alt=""/>
           <span>{view.name}<small>{labelFor(view)}</small></span></a>)}
       </nav>}
       {archive?<p className="unmapped">The planting spot is unknown.</p>:<div className="actions">
+        {context==='tour'&&close&&<button className="btn" onClick={close}><PawPrint/>Back to walk</button>}
         {context!=='map'&&<a className="btn outline" href={mapPath(item.zone,item.id)} onClick={close}><MapPin/>On map</a>}
         {look&&<button className="btn" onClick={look}><Search/>3D close-up</button>}
         {context!=='tour'&&<a className="btn" href={tourPath(item.zone,item.id)} onClick={close}>{study?<><Box/>3D close-up</>:<><PawPrint/>Visit in 3D</>}</a>}

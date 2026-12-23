@@ -17,7 +17,7 @@ const views = [
 const loopViews = [
   ['walk',232.35,0.668],['nose',230.1,0.663],['back',537.65,0.614],
   ['lakeside',534.2,0.602],['habitat',265,0.55],['woodland',738,0.528],
-  ['food-forest',1006.25,0.47],['dock-dog',562,0.71],['vista',516,0.355],
+  ['food-forest',1006.25,0.47],['dock-dog',562,0.71],
   ['hoop',23,0.45],['trays',60,0.52],['compost',99,0.32],
   ['lamp',108,0.36],['equipment',149,0.43],['sprinkler',176,0.51],['pathlight',235,0.64],
   ['grate',259,0.43],['seat',299.1,0.624],['screen',401,0.405],['steps',459,0.45],

@@ -11,7 +11,7 @@ Two portrait videos from December 22, 2026 establish the current walking routes.
 | Front walk | `PXL_20261222_154520694.mp4` | Front border, driveway, street trees, raised beds and Trellis patio | [Front walk](../app/front-walk.json) |
 | Garden loop | `PXL_20261222_152443256.mp4` | Side door, Habitat, bench, deck, dock, Woodland, Food Forest and return to the front border | [Garden loop](../app/garden-loop.json) |
 
-Times in records are elapsed seconds in these files. The still may show a detail a few frames before or after the spoken name. The short film has its own timeline. Photographs are cropped from the recordings. The far shore, mulch and turf in the 3D tour use samples from these walks.
+Times in records are elapsed seconds in these files. The still may show a detail a few frames before or after the spoken name. Three December 23 dock photographs supply the far shore. The other December 23 photographs supply 27 new views and 15 texture samples including pine bark, needles, turf, timber, brick and wet stone. The checked-in WebPs contain only re-encoded pixels. The camera originals stay local.
 
 ## Interpreting the map
 
@@ -19,10 +19,10 @@ Counts include the walks, [December close-ups](../app/closeups.ts) and [dated al
 
 | Area | Plants | Features | Landmarks used for placement |
 | --- | ---: | ---: | --- |
-| Japanese Garden | 7 | 8 | Front door, curve of the drive, heron, birdbath, square stones |
+| Japanese Garden | 7 | 9 | Front door, curve of the drive, heron, birdbath, square stones |
 | Meadow | 11 | 4 | Sidewalk, oak verge, copper-colored beds |
 | Trellis Garden | 13 | 13 | Pocket planters, paving, pale bed, steel trellis and side door |
-| Habitat Garden | 18 | 13 | Fence, house windows, leaf bin, blue basin, grate and pool screen |
+| Habitat Garden | 18 | 14 | Fence, house windows, leaf bin, blue basin, grate and pool screen |
 | Lakeside | 11 | 12 | Bench, deck stairs, landing, boardwalk, covered slip and ladder |
 | Woodland | 11 | 11 | Boundary fence, pump, pole, blue line and rear corner of the pool screen |
 | Food Forest | 8 | 5 | Nursery shelves, shed, banana, star fruit and vine arch |
@@ -36,7 +36,7 @@ The model uses the recorded sequence and positions relative to structures. A wal
 Coordinates use the upright source image. The origin is at upper left. X increases to the right and Y toward the street. The photographed scale is about 98 units per 20 feet. Folds and perspective limit its precision.
 
 - The landscape artwork uses `(1400 − y, x − 100)` in a 1525 by 900 frame. Portrait display uses `(x − 100, y + 125)`.
-- The tour uses `(x, height, y)` with the same drawing units. Figment follows the ground and descends two low risers to the dock. The pool enclosure, house and raised pool deck remain outside the walking route. The dock, steps and water levels are estimates.
+- The tour uses `(x, height, y)` with the same drawing units. The [guided route](../app/tour/circuit.ts) follows the paths around the house. The flight from the walkable pool deck drops four risers to the turning platform. One more leads to a run of boards, then two steps lead down to a brick crossing. The last two drop from the lower boardwalk onto the dock. The interior of the house and the screened pool remain outside the walking area.
 - The two JSON files supply the filmed stops, starting views, walks, current path curves, bed footprints and front paving. The two photo collections supply the other pins. [Grounds](../app/tour/grounds.ts) defines boundaries and collision tests. [Structures](../app/tour/structures.ts) and [vegetation](../app/tour/vegetation.ts) describe the main forms. Small leaves and stems within groups use a repeatable distribution.
 - The height mesh follows the curved shore on both sides of the landing. It also includes the shallow Woodland and Habitat hollows, the rise at the oak roots and the drop toward the street. The paths, stems, animals and camera sample the same triangles. Dock boards, buildings and the pool deck have separate levels. Relative slopes follow visual evidence. No elevations have been surveyed.
 - The [seasonal details](../app/tour/album.ts) include the wire tomato support, hook and mesh feeder, path hoops, stone frog, deck pots, dock box and low flowers along the verge. Some details come from older visits. In particular the timber-mounted box has visible pipes of unknown purpose.
@@ -58,7 +58,7 @@ These are source times in the original recordings. Front refers to the 6:32 walk
 
 The garden outline constrains the house, water and walking area. The recordings show relative placement, foliage and visible surfaces. They do not supply a height survey, exact plant counts or a complete drainage diagram. The hose between glimpses is interpolated. Its purpose and endpoints are unconfirmed. Small plants, leaf litter and colors vary within repeatable groups.
 
-[Front structures](../app/tour/front.ts), [window bed](../app/tour/window-bed.ts), [front wall](../app/tour/facade.ts), [carvings](../app/tour/stone.ts), [edible plants](../app/tour/edible.ts), [lakeside structures](../app/tour/lakeside.ts) and [dock and water](../app/tour/lake.ts) contain the section-specific details. The background across the lake, bark and turf are sampled from the walks. The nearby cards use the original frames listed in the observation records.
+[Front structures](../app/tour/front.ts), [window bed](../app/tour/window-bed.ts), [front wall](../app/tour/facade.ts), [carvings](../app/tour/stone.ts), [edible plants](../app/tour/edible.ts), [lakeside structures](../app/tour/lakeside.ts) and [dock and water](../app/tour/lake.ts) contain the section-specific details. The [bank](../app/tour/bank.ts), [overhead branches](../app/tour/canopy.ts) and [shed](../app/tour/shed.ts) use the additional views from December 23. The tall Buddha stands in the recess between the garage and the front window. The smaller carving cradling a bowl sits beside the camellias. The pavers end at the sidewalk, where a concrete apron continues to the curb.
 
 ## Rebuilding
 
@@ -67,11 +67,14 @@ Run these from the project root. Ordinary builds use the checked-in media.
 | Command | Result |
 | --- | --- |
 | `node cartography/stills.mjs` | Extract public WebPs with FFmpeg from local originals. Append IDs to regenerate selected frames. |
-| `node cartography/film.mjs` | Rebuild the silent highlights with FFmpeg. |
+| `node cartography/december.mjs` | Rebuild the selected December 23 photographs from local originals. |
+| `node cartography/materials.mjs` | Project the reviewed surface patches onto tiles and prepare WebP textures. |
+| `node cartography/foliage.mjs` | Extract two small sprays from the pine canopies for the outer twigs. |
+| `node cartography/water.mjs` | Align the lake panorama and prepare the wet stone in the birdbath. |
 | `node cartography/register.mjs` | Rebuild the infrastructure register from the walk data. |
 | `node cartography/draw.mjs --current` | Repaint the current overlay with Sharp. |
 | `node cartography/draw.mjs --data` | Export just the site geometry and area boundaries used by the map and tour. |
 | `node cartography/draw.mjs` | Rebuild the data, base and current art. A combined preview goes to outputs/v2. |
-| `npm run check` | Check types, IDs, coordinates, image presence, botanical references, station data, recordings and the register. |
+| `npm run check` | Check types, IDs, coordinates, guided playback at all speeds, image presence, botanical references, station data, recordings and the register. |
 
-Review any new photos and film cuts for people, addresses, signs and private information before adding them to the public directory. Use the local route check described in the [project README](../README.md) after geometry changes.
+Review any new photos for people, cats, addresses, signs and private information before adding them to the public directory. Use the local route check described in the [project README](../README.md) after geometry changes.

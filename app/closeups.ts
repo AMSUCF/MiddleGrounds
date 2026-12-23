@@ -27,6 +27,10 @@ export const closePlants:Specimen[]=[
     note:'Just a few violet flowers open at a time along each long, slender green spike. The leaves have deep veins and sharp teeth. The full growth habit would help distinguish Florida’s native porterweed from introduced relatives.'}
 ]
 export const closeFeatures:Feature[]=[
+  {id:'gargoyle',zone:'H',x:470,y:509,walk:'Garden photo · Dec 23, 2026',name:'Gargoyle in the vines',
+    note:'Look just outside the side screen. A pointed ear and a furrowed brow peek through the leaves. The little stone figure clasps a thin stem in one hand.'},
+  {id:'camellia-frog',zone:'J',x:605,y:943,walk:'Garden photo · Dec 23, 2026',name:'Frog under the camellia',
+    note:'A low green frog rests in the mulch. In the December photograph, a pink camellia brushes its cheek, and a twig with bright berries crosses its head.'},
   {id:'planter-face',zone:'H',x:480,y:323,walk,name:'Terracotta face planter',
     note:'A large clay face with lowered eyelids and a rising rim sits in groundcover between the lakeside turn and the orange flower spikes.'},
   {id:'white-rabbit',zone:'T',x:412,y:838,walk,name:'White rabbit by the side door',
@@ -37,3 +41,10 @@ export const closeFeatures:Feature[]=[
 export const details:Record<string,string>={
   'blue-pot':'porcelain-blue',buddha:'flower-fork',tail:'lion-whorls',pentas:'scarlet-stars',dish:'bath-nozzle',hoop:'vine-moss'
 }
+
+// A second day of stills. Keep the earlier view available in each record.
+export const decemberViews=new Set([
+  'stone-post','figure','camellia','bowl','coontie','purple-stars','rock','canopy-oak','hoop','trays',
+  'dish','stone-cluster','seat','pine','steps','threshold','screen','pier','dock','boathouse','fan',
+  'multi','store','potting','carambola'
+])

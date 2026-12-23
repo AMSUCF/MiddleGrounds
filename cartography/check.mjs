@@ -2,7 +2,11 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {albumPlants} from '../app/album-plants.ts'
 import {seasonalPlants,seasonalFeatures} from '../app/album.ts'
-import {closePlants,closeFeatures,details} from '../app/closeups.ts'
+import {closePlants,closeFeatures,details,decemberViews} from '../app/closeups.ts'
+import {checkCircuit} from './check-circuit.mjs'
+import {halts,clockText,duration} from '../app/tour/circuit.ts'
+assert.deepEqual(checkCircuit(),[])
+console.log({guidedStops:halts.length,walkingTime:clockText(duration)})
 const geometry=JSON.parse(fs.readFileSync('app/garden.json'))
 const {zones,crs}=geometry
 assert.deepEqual(Object.keys(geometry).sort(),['crs','deck','drive','edge','house','patio','pool','version','zones'])
@@ -11,6 +15,9 @@ assert.ok(crs.unitsPerFoot>0)
 assert.ok(zones.every(z=>z.path&&z.color))
 for(const outline of ['deck','drive','edge','house','patio','pool'])assert.ok(geometry[outline]?.length,outline)
 for(const f of ['base','current'])assert.ok(fs.statSync('public/'+f+'.webp').size>0)
+for(const face of ['bath','chips','concrete','creeper','grass','gravel','litter','needles','oak','pavers','pine-fork','pine-tips','ribbon','slab','timber'])
+  assert.ok(fs.statSync('public/field/surface-'+face+'.webp').size>0,face)
+assert.ok(fs.statSync('public/field/vista.webp').size>0,'Far shore')
 assert.ok(!fs.existsSync('public/drawing.webp'),'Retired diagram in site files')
 const walk=JSON.parse(fs.readFileSync('app/front-walk.json'))
 const loop=JSON.parse(fs.readFileSync('app/garden-loop.json'))
@@ -37,6 +44,10 @@ assert.equal(new Set(catalog.map(p=>p.id)).size,catalog.length)
 for(const p of albumPlants){
   assert.ok(!('zone' in p||'x' in p||'y' in p||'time' in p),p.id)
   assert.ok(p.walk&&p.name&&p.note&&fs.statSync('public/field/'+p.id+'.webp').size>0,p.id)
+}
+for(const id of decemberViews){
+  assert.ok(markers.some(p=>p.id===id),id)
+  assert.ok(fs.statSync('public/field/walk-'+id+'.webp').size>0,id)
 }
 for(const [id,detail] of Object.entries(details)){
   assert.ok(markers.some(p=>p.id===id),id)

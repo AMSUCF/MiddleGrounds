@@ -2,6 +2,7 @@ import * as T from 'three'
 import {sculpt} from '../birds/shape'
 import type {Parts} from './batch'
 import {dockY,grade} from './grounds'
+import {camelliaFrog,gargoyle} from './figures'
 import {carving,seated} from './stone'
 import {sunlight} from './surfaces'
 
@@ -12,10 +13,11 @@ function finish(parts:Parts,finish:'stone'|'rust'|'terracotta'|'glaze'|'granite'
   mat.onBeforeCompile=shader=>{
     shader.uniforms.grain={value:parts.grain}
     shader.uniforms.breeze=parts.wind
+    shader.uniforms.weather={value:parts.surfaces.patina}
     shader.uniforms.finish={value:['stone','rust','terracotta','glaze','granite','sandstone'].indexOf(finish)}
     shader.vertexShader='varying vec3 castP; varying vec3 sunP;\n'+shader.vertexShader.replace(
       '#include <project_vertex>','castP=transformed;sunP=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>')
-    shader.fragmentShader=sunlight+'uniform float finish; varying vec3 castP; varying vec3 sunP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader=sunlight+'uniform float finish; uniform sampler2D weather; varying vec3 castP; varying vec3 sunP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 uv=vec2(castP.x+.613*castP.z,castP.y-.572*castP.z);
       vec4 m=texture2D(grain,uv*.315);
@@ -44,9 +46,54 @@ function finish(parts:Parts,finish:'stone'|'rust'|'terracotta'|'glaze'|'granite'
         float fleck=smoothstep(.647,.796,spots);
         float damp=1.-smoothstep(.299,2.218,castP.y);
         diffuseColor.rgb*=(.576+.322*m.r+.181*fine.b+.382*quartz.a)*(1.-.353*fleck-.256*damp);
-        if(finish>4.5)diffuseColor.rgb*=.675+.368*m.g+.231*fine.a;
+        vec3 stain=texture2D(weather,uv*.162).rgb;
+        diffuseColor.rgb*=.53+.732*stain+.202*(quartz.b-.5);
+        if(finish>4.5){
+          float base=1.-smoothstep(1.2,11.,castP.y);
+          float scuff=smoothstep(.535,.726,spots+.116*(.59-stain.r)+.078*base);
+          diffuseColor.rgb*=vec3(.862,.879,.921)*(.523+.519*m.g+.263*fine.a-.25*base);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.084,.092,.041),.79*scuff);
+        }
+        height+=.033*(stain.r-.61);
         height*=2.241;
-      }else height*=.311;
+      }else{
+        // Vertical runs in the turquoise, little dark flecks under the
+        // rolled edge and a cobalt band above the unglazed green foot.
+        float r=length(castP.xz);
+        vec2 radial=castP.xz/max(r,.001);
+        float y=castP.y;
+        float edge=8.49+1.27*(radial.x*radial.x-radial.y*radial.y)-.23*radial.x-y;
+        float angle=atan(radial.x,radial.y)/6.2831853;
+        vec4 run=texture2D(grain,vec2(5.*angle+.001*m.r,.032*y));
+        float pits=smoothstep(.63,.83,.62*run.b+.38*m.a+.079*fine.b);
+        float rings=.037*sin(y*49.+m.b*1.18);
+        float joint=y+.437*(m.g-.5)+.71*(run.g-.5)+.225*(run.a-.5);
+        float flow=joint+.539*smoothstep(.56,.778,run.b);
+        if(y>2.5&&(y<5.1||diffuseColor.b>diffuseColor.r)){
+          vec3 blue=mix(vec3(.023,.061,.219),vec3(.036,.119,.43),m.g);
+          vec3 aqua=mix(vec3(.033,.372,.721),vec3(.082,.598,.92),run.r);
+          float layer=smoothstep(4.25,4.36,flow);
+          vec3 glaze=mix(blue,aqua,layer);
+          float stain=smoothstep(.28,.89,run.b+.169*(m.a-.5));
+          glaze*=1.-.72*pits*(1.-smoothstep(.01,1.35,edge))-.24*stain;
+          glaze*=.982+rings+.184*(fine.a-.5)+.18*(m.b-.5);
+          float lip=1.-smoothstep(.015,.101,edge);
+          float base=y+.113*(m.g-.5)+.053*(run.b-.5);
+          vec3 foot=vec3(.22,.319,.117)*(.914+.118*m.g+.22*(run.b-.5)+rings);
+          glaze=mix(vec3(.042,.105,.086),glaze,smoothstep(3.083,3.16,base));
+          glaze=mix(foot,glaze,smoothstep(2.928,3.021,base));
+          diffuseColor.rgb=mix(glaze,vec3(.38,.753,.946),lip*.906);
+          height=.0024*(run.b-.5)-.0028*pits+.006*layer;
+        }else if(y>=5.1){
+          // The exposed soil shows through below the glaze on the inside.
+          float soil=.61+.52*m.g+.486*(fine.b-.5)+.32*(m.a-.5);
+          diffuseColor.rgb=vec3(.164,.082,.044)*soil;
+          height+=.045*(fine.g-.5);
+        }else{
+          diffuseColor.rgb*=.914+.118*m.g+.22*(run.b-.5)+rings;
+          height*=.46;
+        }
+      }
       diffuseColor.rgb*=shadeAt(sunP);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
@@ -189,22 +236,31 @@ function rabbit(parts:Parts,brown=false){
 }
 
 export function ornaments(scene:T.Scene,parts:Parts){
-  parts.level(dockY,()=>parts.frame('blue-pot',708,4.62,231,16.76,.706,.267))
-  parts.frame('planter-face',480,4.71,323,18.29,.615,.342)
+  parts.level(dockY,()=>parts.frame('blue-pot',672,4.62,235,17.55,1.60,.367,.378,.736))
+  parts.frame('planter-face',480,4.71,323,18.29,.761,.335,.413,.755)
   parts.frame('white-rabbit',412,4.27,838,15.61,3.298,.427,.78)
   parts.frame('rabbit',817,3.57,886,14.714,-1.391,.353,.712)
   const glazed=vessel(parts,false),face=vessel(parts,true),hare=rabbit(parts)
-  glazed.position.set(708,dockY,231);glazed.rotation.y=.68
+  glazed.position.set(672,dockY,235);glazed.rotation.y=1.85
   face.position.set(480,grade(480,323),323);face.rotation.y=1.186
   hare.position.set(412,grade(412,838),838);hare.rotation.y=2.711
   const rust=rabbit(parts,true)
   rust.position.set(817,grade(817,886),886)
   rust.rotation.y=-.61
   const small=seated().mesh(finish(parts,'granite'))
-  small.rotation.y=-.422
+  small.rotation.y=3.39
   parts.place(small,623,0,940)
   const tall=carving().mesh(finish(parts,'sandstone'))
-  tall.rotation.y=-.709
-  parts.place(tall,678,0,854)
+  tall.rotation.y=.29
+  parts.place(tall,588,0,837)
+  parts.seeded(134120,()=>{
+    const frog=camelliaFrog(parts),guardian=gargoyle(parts)
+    const green=frog.s.mesh(finish(parts,'granite'))
+    green.rotation.y=frog.yaw
+    parts.place(green,605,0,943)
+    const stone=guardian.s.mesh(finish(parts,'granite'))
+    stone.rotation.y=guardian.yaw
+    parts.place(stone,470,0,509)
+  })
   scene.add(glazed,face,hare,rust)
 }

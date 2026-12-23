@@ -5,7 +5,11 @@
 <h1>Tour route checks</h1>
 <pre>Checking garden paths…</pre>
 <script type="module">
-import {allowed, spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
+import {checkCircuit} from './check-circuit.mjs'
+import {circuit,halts,animalCode,duration,clockText} from '../app/tour/circuit.ts'
+import {wildlife} from '../app/wildlife/records.ts'
+import {closeupIds} from '../app/model.ts'
+import {heights,allowed, spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
 import {callLevel,recording} from '../app/birds/calls.ts'
 import {hearingRadius,listenAt} from '../app/tour/sound.ts'
 import {pollinators,photographed,photoFrames} from '../app/wildlife/records.ts'
@@ -37,20 +41,41 @@ function check(area,item,bird){
   if(!item&&areaAt(x,z).id!==area.id)messages.push(name+' opens in '+areaAt(x,z).name)
   if(item&&Math.hypot(x-item.x,z-item.y)>112)messages.push(name+' is beyond the viewing radius.')
 }
-// The two risers should descend continuously from the landing to the
-// dock. Walking beside the boardwalk must leave Figment at ground level.
-if(elevation(715,273)!==0||elevation(715,211)!==dockY||elevation(697,250)!==grade(697,250)||waterY>=dockY)
-  messages.push('Boardwalk and bank elevations are inconsistent.')
-for(let z=273;z>211;z--){
-  const fall=elevation(715,z)-elevation(715,z-1)
-  if(fall<0||fall>.6)messages.push('Unexpected step height at '+z)
+// Cross the level brick path and turn onto the side flight.
+const line=[[714,228,dockY],[714,253,heights.lower],[714,284,heights.brick],
+  [714,295,heights.tread],[714,310,heights.walk],[714,329,heights.turn],[687,331,heights.pool]]
+for(const [x,z,y] of line){
+  if(Math.abs(elevation(x,z)-y)>.01||!allowed(x,z))messages.push('Check landing at '+x+', '+z)
 }
+if(elevation(697,250)!==grade(697,250)||waterY>=dockY)messages.push('Boardwalk and bank elevations are inconsistent.')
+for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1],[u,v]=line[i]
+  let last=elevation(x,z)
+  for(let n=1;n<=200;n++){
+    const height=elevation(x+(u-x)*n/200,z+(v-z)*n/200)
+    if(last>height+.001||height-last>.22)messages.push('Unexpected rise at '+i+' sample '+n)
+    last=height
+  }
+}
+messages.push(...checkCircuit())
+let last=-100
+for(let s=0;s<circuit.length;s+=.25){
+  const {x,z}=circuit.point(s),q=circuit.point(s+.25)
+  if((!allowed(x,z)||Math.abs(elevation(x,z)-elevation(q.x,q.z))>.37)&&s-last>8){
+    messages.push('Check circuit at '+x.toFixed(1)+', '+z.toFixed(1)+' '+(allowed(x,z)?'height':'obstacle'))
+    last=s
+  }
+}
+const ids=new Set(halts.map(h=>h.id))
+if(ids.size!==halts.length||ids.size!==closeupIds.size+wildlife.length)messages.push('Stop count differs from guide')
+for(const id of closeupIds)if(!ids.has(id))messages.push('Missing '+id)
+for(const {code} of wildlife)if(!halts.some(h=>animalCode(h.id)===code))messages.push('Missing animal '+code)
 for(const x of [483,532,581,602,817,855]){
   const z=shoreline(x)
   if(!(waterY<grade(x,z)&&grade(x,z)<grade(x,z+18)&&grade(x,z+18)<grade(x,z+59)))
     messages.push('Bank profile inconsistent at '+x)
 }
-if(grade(833,489)>=grade(798,570)||grade(686,300)!==0||grade(585,690)!==0)
+if(grade(833,489)>=grade(798,570)||grade(686,300)>=grade(686,360)||grade(585,690)!==0)
   messages.push('Woodland depression or hard surface height changed.')
 for(const area of tourOrder)check(area)
 for(const bird of pollinators)check(zone(bird.area),undefined,bird)
@@ -103,6 +128,6 @@ for(const [name,walk] of [['Front',front],['Loop',loop]]){
     }
   }
 }
-document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' bird recordings, '+photographed.length+' photographed species, '+craneTrails.length+' crane paths, '+pollinators.length+' flower visits, '+items.length+' mapped stops, '+albumPlants.length+' album entries, '+(front.route.length+loop.route.length-2)+' trail segments.',
+document.querySelector('pre').textContent=[tourOrder.length+' areas, '+birds.length+' bird recordings, '+photographed.length+' photographed species, '+craneTrails.length+' crane paths, '+pollinators.length+' flower visits, '+items.length+' mapped stops, '+albumPlants.length+' album entries, '+(front.route.length+loop.route.length-2)+' trail segments, '+halts.length+' guided stops, '+clockText(duration)+' at 1×.',
   messages.length?messages.join('\n'):'All locations connected and both walks clear.'].join('\n')
 </script></html>

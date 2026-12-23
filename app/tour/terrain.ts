@@ -7,27 +7,30 @@ import type {Parts} from './batch'
 
 export function terrain(scene:T.Scene,parts:Parts){
   const {rand,leaf}=parts
-  // Ground texture in the native plan frame. The grass and bark samples
-  // come from unobstructed patches of the front walkthrough.
+  // Shadows, edges and the water cutout stay in plan coordinates. Two
+  // lower-resolution atlases select the high-resolution yard samples.
   const canvas=document.createElement('canvas')
   canvas.width=2240;canvas.height=3000
   const ctx=canvas.getContext('2d')!
   ctx.scale(2,2);ctx.translate(0,150)
-  // RGB weights keep bark, pavers and straw separate from the light map.
-  // Black is turf. Untiled surfaces cut holes in the mask.
-  const layers=document.createElement('canvas')
-  layers.width=1120;layers.height=1500
-  const weights=layers.getContext('2d')!
-  weights.translate(0,150)
-  const mask=new T.CanvasTexture(layers)
-  const materials={turf:'#000',mulch:'#f00',paving:'#0f0',straw:'#00f'}
+  function atlas(){
+    const layers=document.createElement('canvas')
+    layers.width=1120;layers.height=1500
+    const brush=layers.getContext('2d')!
+    brush.translate(0,150)
+    return {brush,map:new T.CanvasTexture(layers)}
+  }
+  const {brush:weights,map:mask}=atlas(),{brush:understory,map:patches}=atlas()
+  const brushes=[ctx,weights,understory]
+  const primary:Record<string,string>={turf:'#000',mulch:'#f00',paving:'#0f0',straw:'#00f'}
+  const secondary:Record<string,string>={gravel:'#000',creeper:'#f00',litter:'#0f0',slab:'#00f'}
   function paintPath(path:string|Path2D,c:string,w=0){
     const shape=typeof path==='string'?new Path2D(path):path
-    const tile=materials[c as keyof typeof materials]
-    for(const brush of [ctx,weights]){
+    for(const brush of brushes){
       brush.save()
-      if(brush===weights&&!tile)brush.globalCompositeOperation='destination-out'
-      brush.strokeStyle=brush.fillStyle=brush===ctx?(tile?'white':c):(tile||'black')
+      const tile=brush===weights?primary[c]:secondary[c]
+      if(brush!==ctx&&!tile)brush.globalCompositeOperation='destination-out'
+      brush.strokeStyle=brush.fillStyle=brush===ctx?(primary[c]||secondary[c]?'white':c):(tile||'black')
       if(w){brush.lineWidth=w;brush.stroke(shape)}
       else brush.fill(shape)
       brush.restore()
@@ -40,63 +43,14 @@ export function terrain(scene:T.Scene,parts:Parts){
   // Keep high-frequency detail independent of the plant distribution.
   let patina=17862
   const pick=()=>((patina=Math.imul(patina,1664525)+1013904223>>>0)/4294967296)
-  function pattern(w:number,h:number,draw:(p:CanvasRenderingContext2D)=>void){
-    const tile=document.createElement('canvas')
-    tile.width=w*24;tile.height=h*24
-    const t=tile.getContext('2d')!;t.scale(24,24);draw(t)
-    return new T.CanvasTexture(tile)
-  }
-  // Interlocking sets of three sizes, front walk 2:11 and 6:13.
-  const pavers=pattern(40,40,p=>{
-    p.fillStyle='#65534b';p.fillRect(0,0,40,40)
-    const tiles=[[0,0,10,5],[10,0,5,10],[15,0,5,5],[0,5,5,5],[5,5,5,5],
-      [15,5,5,10],[0,10,5,10],[5,10,10,10],[15,15,5,5]]
-    for(let i=0;i<4;i++){
-      p.save();p.translate(10+20*(i%2),10+20*Math.floor(i/2));p.rotate(i*Math.PI/2)
-      for(const [x,y,w,h] of tiles){
-        const color=['#c4a18c','#ccae95','#b19785','#d7bfa3','#c39f81','#ae927b'][Math.floor(rand()*6)]
-        p.beginPath();p.roundRect(x-9.92,y-9.92,w-.16,h-.16,.205)
-        p.fillStyle='#866d59';p.fill()
-        p.beginPath();p.roundRect(x-9.84,y-9.81,w-.285,h-.29,.18)
-        p.fillStyle=color;p.fill()
-        const bevel=p.createLinearGradient(0,y-9.86,0,y-9.86+h-.22)
-        bevel.addColorStop(0,'#fff6da88')
-        bevel.addColorStop(.062,'#f9e9c118')
-        bevel.addColorStop(.91,'#61433610')
-        bevel.addColorStop(1,'#55372162')
-        p.fillStyle=bevel;p.fill()
-      }
-      p.restore()
-    }
-    for(let i=0;i<5400;i++){
-      p.fillStyle=i%3?'#40270f1e':'#fff7d735'
-      p.fillRect(rand()*40,rand()*40,.161,.187)
-      for(let j=0;j<9;j++){
-        p.fillStyle=j%3?'#513d2e46':'#fffbe185'
-        p.fillRect(pick()*40,pick()*40,.044+pick()*.068,.06+pick()*.021)
-      }
-    }
-  })
-  const needles=pattern(43,43,p=>{
-    p.fillStyle='#624232';p.fillRect(0,0,43,43)
-    p.lineCap='round'
-    for(let j=0;j<2400;j++){
-      const x=rand()*48-2,z=rand()*48-2,a=rand()*6.28
-      for(let k=0;k<3;k++){
-        const u=a+.122*(k-1),r=2.24+pick()*3.36,dx=r*Math.cos(u),dz=r*Math.sin(u)
-        p.strokeStyle=['#a46236','#ac7a54','#c38f66','#674028','#89513b','#955d40'][(j+k)%6]
-        p.lineWidth=.042+pick()*.058
-        p.beginPath();p.moveTo(x,z);p.quadraticCurveTo(x+.56*dx-.125*dz,z+.56*dz+.125*dx,x+dx,z+dz);p.stroke()
-      }
-    }
-  })
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   const load=new T.TextureLoader()
   // Keep the material boundaries on the plan, but sample each surface
   // again in world units so it stays sharp from Figment's height.
-  const bark=load.load(photo('mulch')),grass=load.load(photo('turf'))
-  const surfaces={bark,grass,pavers,needles}
+  const surface=(id:string)=>load.load(photo('surface-'+id))
+  const surfaces={chips:surface('chips'),grass:surface('grass'),pavers:surface('pavers'),needles:surface('needles'),
+    creeper:surface('creeper'),litter:surface('litter'),slab:surface('slab'),gravel:surface('gravel'),concrete:surface('concrete')}
   for(const texture of Object.values(surfaces)){
     texture.colorSpace=T.SRGBColorSpace
     texture.wrapS=texture.wrapT=T.RepeatWrapping
@@ -106,116 +60,170 @@ export function terrain(scene:T.Scene,parts:Parts){
   soil.onBeforeCompile=shader=>{
     for(const [name,value] of Object.entries(surfaces))shader.uniforms[name]={value}
     shader.uniforms.groundMask={value:mask}
+    shader.uniforms.patchMask={value:patches}
     shader.uniforms.grain={value:parts.grain}
     shader.uniforms.breeze=parts.wind
-    shader.fragmentShader=sunlight+'uniform sampler2D groundMask,bark,grass,pavers,needles;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader=sunlight+`
+      uniform sampler2D groundMask,patchMask,chips,grass,pavers,needles,creeper,litter,slab,gravel,concrete;
+      // Rotate one pass through the material to break up recognizable
+      // leaves and stones without rotating the paving joints.
+      vec3 bedSample(sampler2D image,vec2 pos,float size,float amount){
+        return mix(texture2D(image,pos/size).rgb,
+          texture2D(image,vec2(-pos.y,pos.x)/(size*1.21)).rgb,amount);
+      }
+    `+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec2 pos=vMapUv*vec2(1120.,1500.);
-      vec4 weights=texture2D(groundMask,vMapUv);
-      vec4 soilDetail=texture2D(grain,pos/31.);
+      vec4 soilDetail=texture2D(grain,pos/35.);
       vec4 fine=texture2D(grain,pos/14.);
-      float cover=smoothstep(.33,.651,soilDetail.r+.18*(fine.g-.5));
-      vec2 drift=.51*(soilDetail.gb-.5);
-      vec3 bed=mix(texture2D(bark,(pos+drift)/21.).rgb,
-        texture2D(bark,vec2(pos.y,-pos.x)/26.).rgb,cover);
-      vec3 moss=mix(texture2D(grass,(pos+drift)/28.).rgb,
-        texture2D(grass,vec2(-pos.y,pos.x)/19.).rgb,cover);
-      vec3 paving=texture2D(pavers,pos/40.).rgb*(.69+.506*soilDetail.r+.134*fine.a);
-      vec3 straw=texture2D(needles,pos/43.).rgb*(.77+.448*soilDetail.g);
-      vec3 chips=mix(bed*vec3(.946,.876,.8),vec3(.117,.056,.026),.148);
-      vec3 blades=mix(moss*vec3(.86,.951,.84),vec3(.135,.184,.04),.228);
+      float cover=smoothstep(.36,.623,soilDetail.r+.18*(fine.g-.5));
+      vec2 drift=.82*(soilDetail.gb-.5);
+      vec4 weights=texture2D(groundMask,vMapUv);
+      vec4 patches=texture2D(patchMask,vMapUv);
+      if(weights.g<.005&&patches.b<.005&&weights.a+patches.a>.99){
+        // Fray a trail where clover and small leaves spread over bark.
+        vec2 edge=vMapUv+(5.2*drift+.64*(fine.ba-.5))/vec2(1120.,1500.);
+        vec4 a=texture2D(groundMask,edge),b=texture2D(patchMask,edge);
+        if(a.g+b.b<.005&&a.a+b.a>.99){weights=a;patches=b;}
+      }
+      vec2 soil=pos+drift;
       float grassWeight=max(0.,1.-dot(weights.rgb,vec3(1.)));
-      vec3 tile=grassWeight*blades+weights.r*chips+weights.g*paving+weights.b*straw;
-      // Salt-and-pepper aggregate in the gray walk, small cracks and dark
-      // weather stains. Gentle variation on the stones and concrete joints.
-      float stain=texture2D(grain,pos/52.).g;
-      float chipsInStone=smoothstep(.7,.89,soilDetail.a)*smoothstep(.41,.6,fine.b);
-      float mineral=.38+.42*stain+.248*fine.b+.264*fine.a+.178*soilDetail.b-.406*chipsInStone;
+      vec3 tile=vec3(0.);
+      if(weights.a>0.){
+        if(grassWeight>0.)tile+=grassWeight*bedSample(grass,soil,19.,cover)*vec3(.78,.874,.58);
+        if(weights.r>0.)tile+=weights.r*bedSample(chips,soil,13.6,cover)*vec3(1.06,.804,.603);
+        if(weights.g>0.)tile+=weights.g*texture2D(pavers,pos/43.).rgb*(.74+.38*soilDetail.r+.135*fine.a);
+        if(weights.b>0.)tile+=weights.b*bedSample(needles,soil,17.,cover)*vec3(1.,.82,.66);
+        tile*=weights.a;
+      }
+      if(patches.a>0.){
+        vec3 second=vec3(0.);
+        if(patches.r>0.)second+=patches.r*bedSample(creeper,soil,16.,cover)*vec3(1.52,1.02,.632);
+        if(patches.g>0.)second+=patches.g*bedSample(litter,soil,19.,cover)*vec3(1.,.91,.667);
+        if(patches.b>0.)second+=patches.b*texture2D(slab,soil/15.).rgb*(.614+.392*soilDetail.g);
+        float stoneWeight=max(0.,1.-dot(patches.rgb,vec3(1.)));
+        if(stoneWeight>0.)second+=stoneWeight*texture2D(gravel,soil/6.7).rgb;
+        tile+=second*patches.a;
+      }
+      if(weights.a+patches.a<1.){
+        vec3 aggregate=texture2D(concrete,pos/18.).rgb;
+        tile+=max(0.,1.-weights.a-patches.a)*mix(vec3(.53),aggregate*1.53,.774);
+      }
       float daylight=shadeAt(vec3(pos.x,0.,1350.-pos.y));
-      diffuseColor.rgb*=daylight*mix(vec3(mineral),tile,weights.a);
+      float heightField=dot(sqrt(tile),vec3(.25,.6,.15))*(.125-.076*weights.g);
+      diffuseColor.rgb*=daylight*tile*(.761+.493*texture2D(grain,pos/62.).g);
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      // A shallow relief reconstructed from the texture in screen space.
+      vec3 dpdx=dFdx(-vViewPosition),dpdy=dFdy(-vViewPosition);
+      vec3 ds=cross(dpdy,normal),dt=cross(normal,dpdx);
+      float area=dot(dpdx,ds);
+      vec3 slope=dFdx(heightField)*ds+dFdy(heightField)*dt;
+      normal=normalize(normal-sign(area)*slope/max(.001,abs(area)));
     `)
   }
   const groundMesh=new T.PlaneGeometry(1120,1500,grid.nx,grid.nz)
   for(let i=0;i<relief.length;i++)groundMesh.attributes.position.setZ(i,relief[i])
   groundMesh.computeVertexNormals()
-  const ground=new T.Mesh(groundMesh,soil)
-  ground.receiveShadow=true
-  ground.rotation.x=-Math.PI/2;ground.position.set(560,0,600);scene.add(ground)
-  // Only the far shore is a backdrop. Crop out the nearby roof post.
-  const view=load.load(photo('vista'))
-  view.colorSpace=T.SRGBColorSpace
-  view.repeat.set(.893,.48);view.offset.set(.015,.52)
-  const skyPhoto=new T.MeshBasicMaterial({map:view,fog:false,transparent:true,depthWrite:false})
-  skyPhoto.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      diffuseColor.a *= smoothstep(.015,.135,vMapUv.x)*(1.-smoothstep(.78,.908,vMapUv.x))
-        * (1.-smoothstep(.85,1.,vMapUv.y));
-    `)
+  // Share all vertices, normals and texture coordinates, even across
+  // tile boundaries. Cull only the index ranges outside the current
+  // camera, including for the reflection pass. Use the original triangle
+  // split so the ground and the walking height always agree.
+  const indices=groundMesh.index!.array
+  for(let row=0;row<grid.nz;row+=50)for(let col=0;col<grid.nx;col+=56){
+    const cell=new T.BufferGeometry()
+    for(const [name,attr] of Object.entries(groundMesh.attributes))cell.setAttribute(name,attr)
+    const width=Math.min(56,grid.nx-col),height=Math.min(50,grid.nz-row)
+    const index=new Uint32Array(width*height*6)
+    for(let j=0;j<height;j++){
+      const offset=((row+j)*grid.nx+col)*6
+      index.set(indices.subarray(offset,offset+width*6),j*width*6)
+    }
+    cell.setIndex(new T.BufferAttribute(index,1))
+    const center=new T.Vector3((col+width/2)*grid.step-560,750-(row+height/2)*grid.step,-12)
+    cell.boundingSphere=new T.Sphere(center,Math.hypot(width*2,height*2,16))
+    const ground=new T.Mesh(cell,soil)
+    ground.receiveShadow=true
+    ground.rotation.x=-Math.PI/2;ground.position.set(560,0,600);scene.add(ground)
   }
-  const horizon=new T.Mesh(new T.PlaneGeometry(802,135),skyPhoto)
-  horizon.position.set(692,28,-146)
-  scene.add(horizon)
   const water=parts.level(0,()=>lake(scene,parts))
   function paint(){
     rectangle(0,-150,1120,1500,'turf')
-    rectangle(0,1270,1120,100,'#9c9c8f')
-    paintPath('M110 1360Q437 1108 630 1093Q888 1057 1100 1067','#939692',57)
-    for(const brush of [ctx,weights]){brush.save();brush.clip(new Path2D(plan.edge))}
-    for(const id of ['H','T','F'])paintPath(plan.zones.find(a=>a.id===id)!.path,'mulch')
+    // The street follows the lot curve. There is a grass verge and a
+    // separate concrete apron between the walk and the asphalt.
+    const curb='M0 1434L194 1270Q342 1162 520 1106Q685 1040 915 1038L1120 1034'
+    paintPath('M0 1434L194 1270Q342 1162 520 1106Q685 1040 915 1038L1120 1034V1154L915 1158Q685 1160 520 1226Q342 1282 194 1390L0 1554Z','#736e73')
+    paintPath(curb,'#bbb4af',3.9)
+    paintPath(curb,'#605b57',.72)
+    for(const brush of brushes){brush.save();brush.clip(new Path2D(plan.edge))}
+    for(const id of ['H','T','F','W'])paintPath(plan.zones.find(a=>a.id===id)!.path,id==='H'?'creeper':id==='W'?'litter':'mulch')
+    paintPath('M256 1217Q355 1135 500 1091L691 1035L914 1000V1050Q537 1081 291 1227Z','litter')
+    paintPath('M619 357L612 239L760 235L807 324L761 408Z','creeper')
+    paintPath('M456 332Q470 318 500 326L513 361L485 419L447 442Z','straw')
+    // The mown strip between the seat and the cable deck is green and
+    // uneven. The pine litter stays under the trees at either edge.
+    paintPath('M455 262Q563 197 649 283L677 356L491 357Z','creeper')
+    paintPath('M488 274Q515 239 581 278T692 278Q719 299 620 298L535 315Q483 323 488 274','turf')
+    paintPath('M462 251Q500 224 541 244L576 261L511 256L498 281Z','straw')
+    paintPath('M444 464Q372 435 366 526L412 554L470 516Z','creeper')
+    paintPath('M474 662L456 713L331 700L306 798L483 840Z','mulch')
+    paintPath('M400 716Q410 637 480 663L463 570L370 557L312 748Z','creeper')
     // The canes stand on the lawn edge, inside the garden boundary.
     paintPath('M575 806H745L800 892L765 939Q743 977 668 966L590 961Q573 961 564 923Z','mulch')
     paintPath('M244 1114L285 1010L403 1044L393 1116L249 1144Z','mulch')
-    paintPath('M760 300L882 226L900 540L764 580Z','turf')
-    paintPath('M465 250Q493 259 502 247L515 282L461 280Z','mulch')
+    paintPath('M770 326L885 263L900 554L782 559L772 481Z','creeper')
+    paintPath('M460 252Q480 233 498 246L509 274Q482 283 461 270Z','mulch')
+    for(const d of ['M474 264L476 257L488 257L492 264L487 269L475 270Z',
+      'M463 271L472 267L477 274L467 278Z','M483 272L493 268L498 278L485 283Z']){
+      paintPath(d,'slab');paintPath(d,'#453b33',.62)
+    }
     paintPath('M706 273L685 272L678 225L694 223Z','mulch')
-    paintPath(habitat,'mulch',16);paintPath(woodland,'mulch',18)
+    paintPath(habitat,'mulch',11.8);paintPath(woodland,'mulch',14)
+    paintPath('M499 272Q550 282 611 286T700 284','turf',11.6)
+    paintPath('M684 284L700 284','creeper',11.4)
     paintPath('M827 430Q820 472 820 504','straw',22)
     paintPath('M466 447Q470 397 478 366','straw',14)
-    paintPath(pavement,'#b0a798',17)
+    paintPath(pavement,'#edebe7',17)
     for(let i=1;i<front.sidewalk.length;i++){
       const [x,z]=front.sidewalk[i-1],[a,b]=front.sidewalk[i]
       const len=Math.hypot(a-x,b-z)
       for(let j=2;j<len;j+=23){
         const px=x+(a-x)*j/len,pz=z+(b-z)*j/len,ux=8.6*(a-x)/len,uz=8.6*(b-z)/len
-        ctx.strokeStyle='#928b7d';ctx.lineWidth=.39;ctx.beginPath()
+        ctx.strokeStyle='#797674';ctx.lineWidth=.25;ctx.beginPath()
         ctx.moveTo(px-uz,pz+ux);ctx.lineTo(px+uz,pz-ux);ctx.stroke()
       }
     }
-    paintPath(plan.drive,'paving');paintPath(plan.patio,'paving')
+    paintPath('M418 1098L404 1151L518 1105L530 1058L524 1060L427 1094Z','#e7e3e2')
+    paintPath(plan.drive,'paving');paintPath(plan.patio,'#e4e1d9')
     for(const [x,z,w,l] of front.paving)rectangle(x,z,w,l,'paving')
-    rectangle(686,272,47,36,'paving');rectangle(755,581,60,44,'paving')
+    rectangle(701,275,26,18,'paving');rectangle(754,603,23,59,'paving')
+    // Put the bark and dark seams back into the corners of the old crossing.
+    for(const [x,z,w,d] of [[701,275,26,1],[701,275,.79,18],[701,292.26,26,.74],[726.24,275,.76,18]])
+      rectangle(x,z,w,d,'#433327')
+    paintPath('M702 275L704 287L711 293L701 293Z','#5c472b',.32)
+    paintPath('M727 278L720 293H727Z','#4c3a22',.284)
     paintPath('M400 832H417Q423 840 419 850L407 853H400Z','mulch')
     // Pebble strips between porch pavers.
-    for(const z of [874,907]){
-      rectangle(630,z,24,3,'#695341')
-      for(let j=0;j<72;j++){
-        ctx.beginPath();ctx.fillStyle=['#a49175','#927f6e','#beb7a4','#686459'][j%4]
-        ctx.arc(630+(j%24)+.5,z+Math.floor(j/24)+.55,.48,0,Math.PI*2);ctx.fill()
-      }
-    }
+    for(const z of [874,907])rectangle(630,z,24,3,'gravel')
     // The October view below the oaks shows an oval of split stone
     // surrounded by pebbles. Only the service-door run uses square slabs.
     const gravel=new Path2D()
     gravel.ellipse(416,532,17,21,.26,0,2*Math.PI)
-    paintPath(gravel,'#504339')
-    for(let i=0;i<670;i++){
-      const a=i*2.39996,r=Math.sqrt((i+.5)/670)
-      ctx.fillStyle=['#a59984','#89877e','#605038','#56493a','#8a7764'][i%5]
-      ctx.beginPath();ctx.ellipse(416+16*r*Math.sin(a),532+20*r*Math.cos(a),.78,.52,a,0,7);ctx.fill()
-    }
+    paintPath(gravel,'gravel')
     for(const d of ['M400 533L404 522L413 518L414 531L408 535Z','M416 517L423 515L430 521L426 528L417 529Z',
       'M414 534L428 531L431 538L420 546L413 542Z','M402 538L410 537L414 548L407 549Z','M403 508L408 501L422 502L424 513L408 515Z']){
-      paintPath(d,'#ab9776');paintPath(d,'#75654b',.67)
+      paintPath(d,'slab');paintPath(d,'#665d44',.41)
     }
     for(const [x,z] of [...front.stones,...[[401,800],[387,782],[373,764]]]){
-      for(const brush of [ctx,weights]){
+      for(const brush of brushes){
         brush.save();brush.translate(x,z);brush.rotate(x<480?-.57:.097*Math.sin(z))
       }
-      rectangle(-9.5,-9.5,19,19,'#614f38');weights.restore()
-      const stain=ctx.createRadialGradient(0,0,1,0,0,11)
-      stain.addColorStop(0,'#836b49');stain.addColorStop(.64,'#aa875f');stain.addColorStop(1,'#c09e71')
-      ctx.fillStyle=stain;ctx.fillRect(-9,-9,18,18);ctx.restore()
+      rectangle(-9.5,-9.5,19,19,'#614f38')
+      rectangle(-9.25,-9.25,18.5,18.5,'slab')
+      const stain=ctx.createRadialGradient(0,0,1,0,0,12)
+      stain.addColorStop(0,'#62483222');stain.addColorStop(.78,'#75533131');stain.addColorStop(1,'#372e3185')
+      ctx.fillStyle=stain;ctx.fillRect(-9.5,-9.5,19,19)
+      for(const brush of brushes)brush.restore()
     }
     parts.seeded(51781,()=>{
       // Leaf litter collects at the pavement edges, especially below the hedge.
@@ -247,15 +255,45 @@ export function terrain(scene:T.Scene,parts:Parts){
       ctx.fillStyle=i%2?'#10230d0f':'#ffe5a52b'
       ctx.beginPath();ctx.ellipse(x,z,.6+u()*5,.5+u()*2,u()*6,0,7);ctx.fill()
     }
-    ctx.restore();weights.restore()
+    for(const brush of brushes)brush.restore()
     ctx.save();ctx.globalCompositeOperation='destination-out'
     ctx.fill(new Path2D(shore))
-    ctx.beginPath();ctx.rect(0,-150,1120,414);ctx.clip();ctx.fill(new Path2D(pier))
+    ctx.fill(new Path2D(pier))
     ctx.restore()
-    paintPath(plan.pool,'#49a9af');paintPath(plan.pool,'#faf0d7',4)
-    mask.needsUpdate=map.needsUpdate=true
+    patches.needsUpdate=mask.needsUpdate=map.needsUpdate=true
   }
   paint()
+  // Small chips stand proud of the path and cast short shadows. Keep
+  // them away from the deck and driveway and sunk into the actual bank.
+  parts.seeded(34710,()=>{
+    for(const [d,w] of [[habitat,11],[woodland,13]] as const){
+      const trail=new Path2D(d)
+      ctx.save();ctx.resetTransform();ctx.lineWidth=w
+      for(let i=0;i<38000;i++){
+        const x=(d===habitat?315:706)+rand()*193,z=275+rand()*529
+        if(x<730&&z<320||!ctx.isPointInStroke(trail,x,z))continue
+        const scale=.11+rand()**2*.396
+        parts.part('round',[0x55362c,0x7d4f36,0x6d473d,0x956b4e,0x472d21][i%5],x,.038,z,
+          scale,.043+.161*scale,scale*(1.12+rand()),rand()*6.28,.12*rand())
+      }
+      ctx.restore()
+    }
+  })
+  parts.seeded(261,()=>{
+    // Individual blades in the low valley, sparse across the walking line.
+    for(let i=0;i<1350;i++){
+      const x=509+rand()*187,z=266+rand()*33
+      const distance=Math.abs(z-(x<565?277+.11*(x-509):285))
+      if(distance<6.4||x>673&&z<275)continue
+      const h=.14+rand()**2*Math.min(2.68,.152*distance)
+      parts.part('grass',[0x567834,0x5f7b3a,0x8ca34c,0x86a166,0x586639][i%5],
+        x,-.043,z,.376,h,h*.718,rand()*6.28,rand()*.49)
+    }
+    for(let i=0;i<219;i++){
+      const x=465+rand()*34,z=249+rand()*27
+      parts.part('round',i%2?0x674635:0x7c6345,x,.039,z,.047,.047,1.48*rand()+.5,rand()*6.28)
+    }
+  })
   // Fallen leaves along the two mulched walks.
   for(const curve of [habitat,woodland]){
     const trail=new Path2D(curve)
@@ -274,6 +312,6 @@ export function terrain(scene:T.Scene,parts:Parts){
   }
   return {
     update:water.visible,
-    dispose:()=>{mask.dispose();map.dispose();view.dispose();water.dispose();Object.values(surfaces).forEach(t=>t.dispose())}
+    dispose:()=>{mask.dispose();patches.dispose();map.dispose();water.dispose();Object.values(surfaces).forEach(t=>t.dispose())}
   }
 }

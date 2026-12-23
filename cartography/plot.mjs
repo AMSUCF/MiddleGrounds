@@ -2,9 +2,9 @@
 // Paths are approximate traces. Stable identifiers do not depend on list order.
 export const edge="M194 1270 L454 104 Q496 97 545 160 L874 155 L915 1038 Q685 1040 520 1106 Q342 1162 194 1270Z"
 export const house="M476 548L654 551V558H666V579H681L691 570H724L734 582H751V845H658V809H630L622 817H589L575 806V879H475Z"
-export const drive="M404 1163L456 940H405V790H474V879H574L561 1016L517 1107Z"
+export const drive="M418 1098L456 940H405V790H474V879H574L561 1016L530 1058L524 1060L427 1094Z"
 export const pool="M551 485Q552 457 583 453L663 456Q697 458 700 495Q696 526 675 527H593Q582 525 579 514Q550 513 551 485Z"
-export const deck="M627 362V320L742 324V356H686V392H627Z"
+export const deck="M624 320H690V354H686V394H624Z"
 export const patio="M477 549L480 509L519 495L524 452L581 390L754 396V546H729V581L655 551Z"
 export const trail="M407 786C332 782 318 694 389 651S427 558 416 534Q396 489 447 477C528 452 443 363 500 325C535 302 506 269 489 253Q447 211 500 165"
 export const walk="M667 870C716 861 719 905 776 894"
@@ -17,28 +17,6 @@ export const zones=[
 {id:'T',name:'Trellis',art:5,color:'#8a5d8e',at:[349,887],bounds:[208,759,485,1125],path:"M300 793L475 790V879H424V941L455 940L431 1042C362 1035 331 1071 290 1085L226 1125Z",blurb:"Three umbrella trellises mark the former flower garden. The original legend offered eight possible vine choices."},
 {id:'M',name:'Meadow',art:6,color:'#ab772a',at:[315,1142],bounds:[155,968,479,1290],path:"M226 1125L290 1085C331 1071 362 1035 431 1042L404 1153Q297 1197 194 1270Z",blurb:"The tapered street corner beside the driveway. The earlier design shows sod edged by muhly grass. The current sketch marks this as meadow."}
 ]
-export const places=[
-['home','House','',614,693,house,'Residence footprint traced from the original plan.'],
-['drive','Driveway','',486,983,drive,'Paver drive from the curved street to the house.'],
-['pool','Pool','',619,487,pool,'Freeform outline traced from the center of the terrace.'],
-['spa','Spa','',700,518,'','Circular feature adjoining the pool.'],
-['swing','Garden swing','L',491,254,'','Teak swing with a custom wood frame.'],
-['boardwalk','Deck & boardwalk','W',679,339,deck,'The boardwalk connects the patio to the lake side of the garden.'],
-['butterfly','Butterfly path','H',433,595,trail,'Curving path through the habitat planting.'],
-['fountain','Fountain','H',399,708,'','Circular garden ornament in the bend of the path.'],
-['trellis-1','Umbrella trellis 1','T',353,815,'','First umbrella trellis, nearest the curved path.'],
-['trellis-2','Umbrella trellis 2','T',381,874,'','Middle umbrella trellis.'],
-['trellis-3','Umbrella trellis 3','T',331,933,'','Third umbrella trellis by the front bed.'],
-['shed','Potting shed','F',803,651,'M778 625H829V676H778Z','10 × 12 ft shed in the 2019 legend.'],
-['bench','Potting bench','F',758,606,'','Bench and soil containers along the house.'],
-['orchids','Orchid rack','F',806,592,'','3 × 10 ft orchid rack on the patio.'],
-['bed1','Raised beds · lake side','F',805,712,'M786 702H826V722H786Z','4 × 8 ft beds, 18 inches high. The legend lists four beds in total.'],
-['bed2','Raised beds · street side','F',805,750,'M786 740H826V760H786Z','The drawing shows two solid and two dashed bed outlines.'],
-['entry','Front walk','J',632,886,'','Paving pads beside the entrance.'],
-['stones','Stepping stones','J',720,879,walk,'18-inch concrete stepping stones set in mulch.'],
-['corner','Street patio','T',355,1017,'','Paver walk and street-side patio.'],
-['roses','Lattice fence','F',748,781,'','Horizontal fence with a lattice top and climbing roses.']
-].map(([id,name,zone,x,y,path,note])=>({id,name,zone,x,y,path,note}))
 // Individual labels and groups, not a census. Extra x,y coordinate pairs mark repeated symbols.
 export const groups=[]
 function add(zone,lines){

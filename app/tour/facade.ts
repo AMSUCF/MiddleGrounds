@@ -73,6 +73,16 @@ export function facade({box,part,bar,beam,ball}:Parts){
     for(let i=0;i<n;i++)box(blue,...pos(((i+.5)/n-.5)*w,5.19,.379),w/n-.075,3.556,1.286,yaw)
   }
   windowPane(708,846.018,40.13,0,true)
+  // Inside the recess the brick bond runs perpendicular to the front
+  // elevation. The last half-brick stops at the dark window return.
+  box(0x608092,575.51,21.5,844.5,.59,43,69)
+  for(let row=0;row<31;row++)for(let j=-1;j<19;j++){
+    const z=810+j*3.85+row%2*1.925
+    const lo=Math.max(810.1,z),hi=Math.min(879,z+3.712)
+    if(hi-lo>.18)box(blue,575.595,.69+row*1.391,(lo+hi)/2,.627,1.295,hi-lo)
+  }
+  box(cream,575.96,44,844.5,2.25,2.36,69)
+  box(edge,577.91,46.2,844.5,2.98,2.31,69)
   // Three returns of the bay follow the jogs in the footprint. Carry
   // the blue sill around both corners, underneath the dark frames.
   for(const [a,b,c,d] of [[575,809.8,589,817],[589,817,622,817],[622,817,629.8,809.86]]){

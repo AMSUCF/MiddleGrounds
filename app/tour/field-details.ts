@@ -142,7 +142,7 @@ function redStems({part,bar,leaf,frame,rand}:Parts){
       }
     }
   }
-  frame('yellow-heads',x,16.27,z,21.17,.559,.173)
+  frame('yellow-heads',x-1.78,21.74,z-1.38,18.05,.27,.273,.47,.656)
 }
 export function fieldDetails(parts:Parts){
   parts.seeded(102889,()=>grumichama(parts))

@@ -1,35 +1,15 @@
 import {raisedBed,sprays} from './copper'
+import {winter} from './winter'
 import {stoneBases} from './stone'
 import {front} from '../model'
 import type {Parts,XYZ} from './batch'
 
 // Front walk 0:02–2:05, then the reverse view in garden loop 19:41–20:02.
 export function frontBorder(parts:Parts){
-  const {part,bar,ball,beam,frame}=parts
+  const {part,bar,beam,frame}=parts
   parts.seeded(728,()=>stoneBases(parts))
   const bronze=0x434344,red=0xbd2c36,white=0xf3edde,pi=Math.PI
-  part('petal',0xb09873,573,2,962,7,5,6,.6,.18,.09)
-  for(let i=0;i<132;i++){
-    const a=i*2.4,h=Math.abs(Math.sin(i*527)),d=Math.sqrt(1-h*h)
-    part('petal',i%3?0x90835c:0x6a6147,573+6.64*d*Math.sin(a),2+4.71*h,962+5.71*d*Math.cos(a),.412,.226,.27,a)
-  }
-  for(const x of [566,580])bar(bronze,[x,0,966],[x+(573-x)*.31,2,964],.85)
-  // Low seasonal figures and spot lights beside the boulder.
-  for(const [i,x] of [567,572,577,582].entries()){
-    const c=[0x977449,0x8e9371,0xab7c4b,0xe4c990][i]
-    ball(c,x,3,955,2.5,3.15,2.22)
-    ball(c,x,6.1,955,2.17,2,2.14)
-    for(const s of [-1,1]){
-      ball(bronze,x+s*.82,6.35,956.89,.22)
-      ball(c,x+s*1.3,7.6,955,.72,i===1?1.95:.83,.57)
-    }
-    if(i===3)part('cone',red,x,9,955,2.38,3.33,2.38)
-    if(i===2){
-      part('disc',bronze,x,7.9,955,2.94,.4,2.94)
-      part('pole',bronze,x,9,955,1.91,2.8,1.91)
-    }
-    if(i<2)part('disc',red,x,4.64,955,2.42,.76,2.42)
-  }
+  parts.seeded(2312,()=>winter(parts))
   const border=[[561,936],[566,957],[580,964],[602,966],[624,967],[646,968],[668,968],[690,969],[712,967],[734,962],[752,956],[763,943]]
   for(let i=0;i<border.length;i++){
     const [x,z]=border[i]
@@ -42,9 +22,36 @@ export function frontBorder(parts:Parts){
     bar(white,[a,2.6,b],[(x+a)/2,1.26,(z+b)/2],.097)
     bar(white,[(x+a)/2,1.26,(z+b)/2],[x,2.6,z],.097)
   }
-  part('pot',0x969289,695,5,924,1.7,10,1.7)
-  part('pot',0x948579,695,10,924,6.3,1.9,6.3)
-  part('disc',0x627579,695,10.96,924,5.45,.14,5.45)
+  // The coontie overhangs a shallow, weathered pedestal bath. There is
+  // a second raised ring and a seam in the central dry insert.
+  part('pot',0x928d82,695,4.74,924,1.84,9.47,1.84)
+  part('basin',0x978572,695,9.976,924,6.34,2.611,6.34)
+  part('water',0x7a7362,695,10.41,924,5.46,.235,5.46)
+  part('rim',0x8a7567,695,10.784,924,1.822,1.822,2.14,0,pi/2)
+  part('disc',0x685543,695,10.566,924,1.79,.316,1.79)
+  part('disc',0xa18c72,695,10.721,924,1.647,.071,1.647)
+  bar(0x584938,[693.62,10.759,923.199],[696.29,10.759,924.874],.033)
+  bar(0x584938,[694.889,10.759,924.031],[695.082,10.759,923.701],.035)
+  parts.leaf(0xbf844c,696.135,10.538,927.411,.513,1.412,-.064,1.547)
+  bar(0x8a603f,[696.151,10.561,927.275],[696.031,10.594,928.684],.021)
+  // One frond arches above the near rim, as in the overhead close-up.
+  parts.seeded(5811,()=>{
+    const stem:XYZ[]=[[685,0,932],[686.3,6.458,931.465],[687.64,10.72,930.27],[689.4,12.03,928.91],
+      [690.61,12.19,928.27],[691.96,12.331,927.79],[693.357,12.297,927.46]]
+    for(let i=1;i<stem.length;i++){
+      const a=stem[i-1],b=stem[i]
+      bar(0x808440,a,b,.102-.012*i,true)
+      for(const side of [-1,1])for(let k=0;k<2;k++){
+        if(i===1)continue
+        const t=.31+k*.524+side*.039
+        const u=a[0]+t*(b[0]-a[0]),v=a[2]+t*(b[2]-a[2])
+        const h=a[1]+t*(b[1]-a[1]),len=(i<5?3.19:2.63)-(i===6?.63:0)-.37*k
+        part('pinna',k?0x617d27:0x456918,u,h,v,len*.201,len,len*.481,side===1?2.895:1.064,
+          (i<4?.596:1.121)+.074*k,side*.097)
+      }
+    }
+  })
+  frame('bowl',695,10.873,924,20.869,.21,1.069,.531)
   // Long black neck, layered metal wing feathers, pointed bill.
   for(const x of [731,733])bar(bronze,[x,0,935],[x,11,935],.24)
   part('iron',0xffffff,732,0,935,1,1,1,.083)
@@ -86,14 +93,42 @@ export function kitchenBeds(parts:Parts){
     layer(0x493327,8.27,.16,.53)
     for(let j=0;j<125;j++)ball(j%2?0x36281e:0x805841,a+3+rand()*(w-6),8.33,b+3+rand()*(d-6),.24,.14,.29)
     if(bed.kind==='tray'){
-      for(let i=0;i<3;i++){
-        box(rail,x,8.55,b+8+i*11,14,.49,10)
-        for(let j=0;j<12;j++){
-          const u=x-5.1+(j%4)*3.41,v=b+4.7+i*11+Math.floor(j/4)*3.33
-          part('pot',rail,u,9.5,v,1.55,2,1.55)
-          part('disc',0x50402d,u,10.53,v,1.31,.14,1.31)
-        }
+      // Flats with round seed cells, two short nursery labels and loose
+      // starter pots at the far end. Specks of perlite sit in the soil.
+      for(const s of [-1,1]){
+        bar(rail,[x+s*w/2,8.34,b+4.75],[x+s*w/2,8.34,b+d-4.75],.157)
+        for(let k=0;k<5;k++)for(const q of [14,32])part('bud',0x83827e,x+s*(w/2+.03),.942+k*1.55,b+q,.154,.19,.196)
       }
+      parts.seeded(230716,()=>{
+        function cell(u:number,v:number,loose=false){
+          part('pot',0x302d2c,u,9.733,v,1.57,2.418,1.57)
+          part('disc',0x1b1916,u,10.941,v,1.413,.081,1.413)
+          part('disc',0x443026,u,10.976,v,1.265,.045,1.265)
+          for(let k=0;k<36;k++){
+            const a=k*2.4,r=Math.sqrt(rand())*1.196
+            part('round',[0xdad1b9,0x66412e,0xa5896a,0x41291d,0x322119,0xb09e87][k%6],
+              u+r*Math.cos(a),11.01,v+r*Math.sin(a),.044+rand()*.098,.051+rand()*.071,.066+rand()*.099,a)
+          }
+          if(loose)part('disc',rail,u,8.577,v,1.089,.458,1.089)
+        }
+        for(let i=0;i<3;i++){
+          const n=i===2?2:3,m=i===2?3:4,c=b+7.88+i*11.44
+          box(0x232226,x,8.681,c,m*3.51,.39,n*3.51)
+          box(0x383535,x,10.602,c,m*3.51,.691,n*3.51)
+          for(let k=0;k<m;k++)for(let j=0;j<n;j++)cell(x+(k-(m-1)/2)*3.51,c+(j-(n-1)/2)*3.51)
+          for(const s of [-1,1]){
+            const u=x+s*(m-1)*1.72,v=c+s*(n-1)*1.644
+            part('brick',0xe8e7dd,u,11.398,v,2.062,.849,.086,.131*s,-.3)
+            box(0xe8e7dd,u,11.187,v+.121,.433,1.039,.083,.131*s,-.3)
+          }
+        }
+        cell(x+1.8,b+37,true);cell(x-1.8,b+38.4,true)
+        for(let j=0;j<4;j++){
+          const a=j*1.571,tip:XYZ=[x+Math.cos(a)*5,14+j*2,b+43+Math.sin(a)*4]
+          bar(0x765737,[x,10,b+42],tip,.111,true)
+          for(let n=0;n<8;n++)leaf([0x648336,0x427033,0x375128][n%3],tip[0],tip[1]-n*.613,tip[2],1.678,2.871,a+n*2.4,1.22,'leaf')
+        }
+      })
       bar(0x61422d,[x,8,b+41],[x,28,b+41],.34)
       box(0x1e9b81,x,20,b+41,2.42,.74,.8)
     }
@@ -127,6 +162,7 @@ export function kitchenBeds(parts:Parts){
       }
     }
   }
+  parts.frame('hoop',353,17.69,817,54.22,1.44,-.137,.59)
   // Flared black steel and suspended red trays (garden loop 0:23).
   for(let i=0;i<24;i++){
     const a=i*pi/12,u=Math.cos(a),v=Math.sin(a)

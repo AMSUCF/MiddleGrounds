@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {elevation} from './grounds'
+import {elevation,dockY} from './grounds'
 import {meters} from '../model'
 import type {Species} from '../birds/records'
 import {modelFor} from '../wildlife/models'
@@ -10,7 +10,7 @@ import {hearingRadius} from './sound'
 // Narrow loops through the photographed aisles and along the lawn edge.
 // A resting crane probes for food while its neighbors continue walking.
 export const craneTrails=[
-  [350,1112,9,25,0],[305,1148,22,6,-.16],[305,1105.5,24,4,0]
+  [343,1086.5,5.2,13.5,0],[305,1147,22,5.6,-.16],[305,1101.2,24,1.76,0]
 ]
 export function cranePoint(i:number,t:number){
   const [x,z,w,d,slope]=craneTrails[i]
@@ -28,8 +28,9 @@ export function gardenBirds(scene:T.Scene,shadow:T.Mesh){
     const {root,animate,length,bounds}=modelFor(bird,fine)
     const scale=bird.length/(100*meters*length)
     root.position.set(...bird.at)
-    // The dock rail already uses absolute heights.
-    if(bird.code!=='fiscro')root.position.y+=elevation(bird.at[0],bird.at[2])
+    // The Fish Crow stands on the cap of the raised boardwalk rail.
+    if(bird.code==='fiscro')root.position.y=dockY+14.14
+    else root.position.y+=elevation(bird.at[0],bird.at[2])
     root.scale.setScalar(scale)
     root.rotation.y=bird.facing
     const target=root.localToWorld(bounds.getCenter(new T.Vector3()))

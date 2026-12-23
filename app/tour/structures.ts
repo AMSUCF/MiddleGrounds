@@ -1,10 +1,14 @@
+import * as T from 'three'
 import type {Parts} from './batch'
+import {grade} from './grounds'
 import {facade} from './facade'
+import {shed} from './shed'
+import {enclosure} from './pool'
 import {lakeside} from './lakeside'
 import {frontBorder,kitchenBeds} from './front'
 
 export function structures(parts:Parts){
-  const {part,bar,ball,box,leaf,rand,beam}=parts
+  const {part,bar,ball,box,leaf,rand}=parts
   parts.level(0,()=>lakeside(parts))
   frontBorder(parts);kitchenBeds(parts)
   const post=0x735543, rail=0x393c37, white=0xe5e0d0, steel=0x9b9c95, roof=0x69514a
@@ -70,29 +74,25 @@ export function structures(parts:Parts){
     box(0x353d42,465,8,z,10,16,8.9)
     box(c,465,16.46,z,10.7,1.31,9.63)
   }
-  box(0xc3b8a4,525,17,879.1,83,34,1)
-  for(let n=0;n<8;n++)box(0xddd5c6,525,2+n*4.2,880,81,3.95,1)
+  // Horizontal garage panels with small dark, recessed lights at the top.
+  for(const x of [480,570])box(0x98b6c3,x,23,879.33,9,46,.99)
+  box(white,525,37,879.7,86,3.47,1.61)
+  box(0x958f85,525,17,879.1,83,35,1)
+  for(const x of [483.3,566.7])box(white,x,18,880.2,2.19,36,2.22)
+  for(let n=0;n<8;n++){
+    box(0xe4dfd4,525,2.13+n*4.35,879.94,81,4.195,.941)
+    if(n%2)box(0xe4ddd3,525,.07+n*4.35,880.41,81,.148,.26)
+  }
+  for(let i=0;i<8;i++){
+    box(white,490.2+i*9.92,31,880.59,9.42,6.46,.27)
+    part('pane',0x242626,490.2+i*9.92,31,880.76,8.44,5.27,.26)
+  }
   for(const [x,z,yaw] of [[475,765,1],[475,721,1],[475,667,1],[751,731,1],[751,604,1]]){
     box(white,x,24,z,31,33,1.85,yaw*pi/2)
     box(0x383533,x,24,z,27,29,2,yaw*pi/2)
     for(const s of [-1,1])box(s>0?0x495859:0x363d3c,x,24+s*6.96,z,25,13.12,2.48,yaw*pi/2)
   }
-  // Screen enclosure, sloped roof and posts follow the pool perimeter.
-  const cage=[[479,549],[480,509],[519,495],[524,452],[581,390],[754,396],[754,546]]
-  for(let i=1;i<cage.length;i++){
-    const [x,z]=cage[i-1],[a,b]=cage[i]
-    const n=Math.ceil(Math.hypot(a-x,b-z)/30)
-    for(const y of [1,15,44])bar(rail,[x,y,z],[a,y,b],.55)
-    for(let j=0;j<=n;j++){
-      const u=x+j*(a-x)/n,v=z+j*(b-z)/n
-      box(rail,u,22,v,1,44,1)
-      bar(rail,[u,44,v],[u*.63+625*.37,61,v*.6+213],.53)
-    }
-    bar(rail,[x*.63+625*.37,61,z*.6+213],[a*.63+625*.37,61,b*.6+213],.68)
-    for(let j=1;j<n*6;j++)bar(rail,[x+j*(a-x)/(n*6),0,z+j*(b-z)/(n*6)],[x+j*(a-x)/(n*6),44,z+j*(b-z)/(n*6)],.083)
-    for(let j=1;j<44;j+=1.2)bar(0x5f6765,[x,j,z],[a,j,b],.052)
-  }
-  // Pots on the raised deck are reconstructed with the April close-ups.
+  parts.seeded(62313,()=>parts.level(0,()=>enclosure(parts)))
   // The privacy fence follows the slanted edge on the plan.
   for(let z=296;z<=810;z+=5)box(0xe5dbc9,478-z*.223,14,z,.9,28,5,-.22)
   for(let z=296;z<=810;z+=35)box(white,478-z*.223,14,z,1.7,29,1.7)
@@ -126,19 +126,41 @@ export function structures(parts:Parts){
   box(0x9a9d97,474,24,791,3,11,7)
   for(const z of [791,795,800])bar(white,[473,0,z],[473,26,z],.38)
   bar(0x503a31,[473,2,613],[473,49,613],.83)
+  parts.frame('dish',438,9.18,558,25.226,-.489,.453,.338)
+  parts.frame('stone-cluster',416,.14,532,34.9,.14,1.238,.176)
+  parts.frame('trays',327,8.6,739,33.29,1.58,.823,.384)
+  parts.frame('arch',800,17,878,49.87,-.19,.11,.28)
   // Pale blue basin, foot ring and small stone figure.
-  const blue=0x9ac7d9
-  part('pole',blue,438,6,558,.47,12,.47)
-  for(const a of [0,pi/2])box(blue,438,.37,558,7.6,.33,.36,a)
-  part('disc',blue,438,12,558,5,1.8,5)
-  part('disc',0xbcddeb,438,13,558,5.07,.43,5.07)
-  part('disc',0xc2dfe3,438,13,558,4.6,.3,4.6)
-  part('disc',rail,438,13.4,558,1.8,.4,1.8)
-  ball(0xf5be27,438,13.96,558,.6)
-  box(blue,438,14,554,3.1,5,2)
-  box(rail,438,16.6,554,3.1,.43,2)
-  ball(0x2f3b45,438,15.1,555,.59,.59,.39)
-  ball(steel,434,2,573,1.65,2.3);ball(steel,434,4.9,573,1.2)
+  const blue=0xa5c7d9
+  part('disc',blue,438,5.98,558,.418,11.96,.418)
+  for(const a of [0,pi/2])box(blue,438,.371,558,8.46,.189,.207,a)
+  part('disc',blue,438,12,558,5,.507,5)
+  for(let n=0;n<40;n++){
+    const a=n*pi/20
+    box(blue,438+4.935*Math.sin(a),12.618,558+4.935*Math.cos(a),.812,1.423,.221,a)
+    box(0xd5e5ec,438+4.958*Math.sin(a),13.318,558+4.958*Math.cos(a),.814,.134,.263,a)
+  }
+  part('water',0xbacee3,438,12.366,558,4.813,.164,4.813)
+  part('disc',rail,438,12.677,558,1.74,.443,1.74)
+  part('disc',0xc7baa0,438,12.746,558,1.784,.086,1.784)
+  part('disc',0x242425,438,12.916,558,1.633,.141,1.633)
+  part('disc',0xc39229,438,13.118,558,.514,.326,.514)
+  for(let n=0;n<7;n++)part('bud',0xf6c340,438+.481*Math.sin(n*.897),13.304,558+.481*Math.cos(n*.897),.292,.238,.288)
+  box(blue,438,14.347,554.142,3.1,3.756,1.64)
+  part('disc',0xc9c5ad,438,16.34,554.24,2.228,.323,2.11)
+  part('brick',0x293441,438,14.822,555.045,1.583,1.931,.236)
+  for(const y of [14.32,15.163]){
+    part('disc',0x18202a,438,y,555.242,.44,.34,.44,0,pi/2)
+    part('disc',0x525f70,438,y,555.433,.256,.062,.256,0,pi/2)
+    ball(0xb9d7e8,437.89,y+.071,555.49,.048)
+  }
+  part('bud',steel,434,2,573,1.65,2.3,1.417)
+  part('bud',steel,434,4.9,573,1.223,1.187,1.287)
+  for(const s of [-1,1]){
+    part('cone',steel,434+s*.729,5.999,573,.531,1.337,.379,0,.21,s*-.168)
+    part('bud',0x484942,434+s*.45,4.974,574.167,.17,.102,.066)
+    part('bud',steel,434+s*.45,.339,574.284,.583,.351,.654)
+  }
   for(let n=0;n<10;n++)box(rail,452,1+n*1.26,602,.5,.65,18)
   ball(rail,457,.4,376,4,3,4)
   for(let n=0;n<6;n++)box(steel,457,1.3,376,.4,.4,7,n*.55)
@@ -151,11 +173,15 @@ export function structures(parts:Parts){
   function coil(x:number,z:number,c:number,r:number,loops=1,y=.33){
     for(let k=0;k<loops;k++)for(let j=0;j<20;j++){
       const p=(a:number):[number,number,number]=>[x+(r+k*.6)*Math.cos(a),y+k*.1,z+r*Math.sin(a)]
-      bar(c,p(j*pi/10),p((j+1)*pi/10),.32)
+      bar(c,p(j*pi/10),p((j+1)*pi/10),x===438?.104:.32)
     }
   }
   coil(438,558,blue,4.22,1,.22)
-  box(0x8b6447,434,.58,563,4.95,1.17,4,.28)
+  part('brick',0x875c45,436,.687,563,5.485,1.53,5.326,.28,-.074)
+  for(const [x,z] of [[400.6,514.5],[428.6,546.2]]){
+    bar(0x372f2c,[x,0,z],[x,6.244,z],.221)
+    for(const y of [2.161,5.927])part('pole',0xe59fb2,x,y,z,.282,.462,.282)
+  }
   coil(846,376,rail,6.5);coil(873,248,rail,5,5)
   coil(805,539,steel,6,4);coil(670,918,post,8);coil(343,1020,rail,8,2)
   coil(354,887,0x87812c,5,3)
@@ -163,14 +189,7 @@ export function structures(parts:Parts){
   bar(0xb66d37,[874,.35,251],[878,.35,299],.26)
   // The flat line lies on the walk. Interpolate between visible stretches,
   // without assuming a connection to plumbing or the lake pump.
-  const hose=[[846,382],[842,393],[843,399],[837,415],[834,440],[828,448],[827,471],[823,490],
-    [824,506],[826,514],[828,530],[834,542],[837,556],[838,567],[832,580],[820,585],[813,584]]
-  for(let i=1;i<hose.length;i++){
-    const [x,z]=hose[i-1],[u,v]=hose[i]
-    beam(0x2274c7,[x,.22,z],[u,.22,v],1.54,.19)
-    beam(0x4b9ce8,[x,.32,z],[u,.32,v],1.01,.082)
-    part('disc',0x216fc3,x,.23,z,.78,.2,.78)
-  }
+  parts.seeded(133315,()=>flatHose(parts))
   for(const [x,z,c] of [[817,549,0x32638c],[813,556,0xe6e6d8],[817,560,0x879b45]])pot(x,0,z,4.3,c)
   for(const [x,z] of [[835,503],[836,509],[810,524],[812,534],[812,544],[809,571],[805,574]])pot(x,0,z,3.18,0x31332e)
   bar(rail,[328,.34,1040],[337,.34,1026],.44)
@@ -183,27 +202,7 @@ export function structures(parts:Parts){
     box(rail,x,4,z,.18,8,.18)
     box(0x8daf2d,x+1.3,7,z,2.5,1.6,.13)
   }
-  building(804,650,51,51,34,0x94b7c3,white)
-  for(const x of [779,829])for(const z of [625,675])box(white,x,17,z,2,35,2)
-  for(let j=1;j<16;j++){
-    box(0x6e889c,778+j*3.2,16.9,624.36,.19,33,.58)
-    box(0x6e889c,829.68,16.9,624+j*3.2,.58,33,.19)
-  }
-  box(0x7792a5,804,15,623.96,24,30,1.5)
-  for(const x of [792,816])box(white,x,15,622.98,1.86,30,.95)
-  for(const y of [1,15,30])box(white,804,y,622.84,25,1.77,.92)
-  box(rail,814,14,622,1.23,1.74,.76)
-  for(const x of [782,785,787])beam(0xb49166,[x,.36,615],[x+2,22+rand()*8,624],1.42,.76)
-  for(let j=0;j<6;j++){
-    const x=819+j%2*1.683,h=.86+j*1.65,c=[0x365947,0x853934,0xd2cdb2][j%3]
-    box(c,x,h,616,11.78,1.53,6.8,.028*j)
-    for(const side of [-1,1])part('petal',c,x+side*5.66,h,616,.916,.786,3.413,.028*j)
-  }
-  for(let j=0;j<7;j++){
-    for(let n=0;n<j+2;n++)part('pot',j%3?0x393b37:0xb96949,757+j*4,1.9+n*1.24,608,2.11,3.8,2.11)
-  }
-  box(0x473e33,769,14,603,27,1.5,18)
-  for(const x of [757,781])for(const z of [595,611])box(post,x,19,z,1.5,38,1.5)
+  parts.seeded(132532,()=>parts.level(0,()=>shed(parts)))
   for(let i=0;i<3;i++){
     const z=603-i*6,h=2+i*3
     // Air slots run front to back, with a rail at each edge of the shelf.
@@ -216,8 +215,7 @@ export function structures(parts:Parts){
     for(let j=0;j<3;j++)pot(783+j*5,2.4+i*3,z,1.97,0x30312c)
   }
   parts.frame('racks',788,7,596,23.86,1.29,.521)
-  box(0x756853,769,39,603,32,1,24,0,.09)
-  for(let i=0;i<6;i++)pot(759+i*4,15,603,1.8)
+  for(let i=0;i<6;i++)pot(761+i*3.7,0,598,1.8)
   for(let i=0;i<23;i++){
     const x=798+i%4*3.814,z=589+Math.floor(i/4)*3.816
     pot(x+rand()*.38,0,z+rand()*.61,1.1+rand()*.671,0x373832)
@@ -250,4 +248,38 @@ export function structures(parts:Parts){
       last=next
     }
   }
+}
+
+// A folded edge with two fine seams bends along the mulch. Sample
+// the same ground at both edges so the strip follows the low hollow.
+function flatHose(p:Parts){
+  const line=[[846,382],[842,393],[843,399],[837,415],[834,440],[828,448],[823,468],[815,490],
+    [815,504],[819,514],[826,530],[834,542],[837,556],[838,567],[832,580],[820,585],[813,584]]
+  const path=new T.CatmullRomCurve3(line.map(([x,z])=>new T.Vector3(x,0,z)))
+  const section=[[-.74,.007,.41],[-.731,.113,.89],[-.643,.14,1.37],[-.59,.105,.64],
+    [-.46,.13,1.13],[.13,.14,1.06],[.53,.115,1.18],[.61,.093,.677],[.706,.147,1.1],[.743,.007,.52]]
+  const geometry=new T.BufferGeometry(),position:number[]=[],color:number[]=[],indices:number[]=[]
+  const count=Math.ceil(path.getLength()*2.4),m=section.length
+  for(let i=0;i<=count;i++){
+    const {x,z}=path.getPointAt(i/count),d=path.getTangentAt(i/count)
+    const crease=Math.cos(.379*i)*.17+.07*Math.sin(1.531*i)
+    const shade=.761+.086*Math.sin(i*1.13)+.222*p.rand()
+    for(const [j,[side,h,lum]] of section.entries()){
+      const r=side*(1+.037*Math.cos(i*.818)),u=x+d.z*r,v=z-d.x*r
+      const height=grade(u,v)+Math.max(.008,h+side*crease*.524+.043*Math.sin(i*.636+r*4.61))
+      const c=new T.Color(0x4676b8).multiplyScalar(lum*shade*(.82+p.rand()*.31))
+      position.push(u,height,v)
+      color.push(c.r,c.g,c.b)
+      const k=i*m+j
+      if(i&&j)indices.push(k-m-1,k-1,k-m,k-m,k-1,k)
+    }
+    if(i%16===0)p.part('disc',0x21416f,x,.153,z,.048,.019,.057)
+    if(i%13===0)p.leaf(i%3?0x795132:0x95683d,x+.8*p.rand(),.167,z,.31+.13*p.rand(),.88,p.rand()*6,1.52)
+  }
+  geometry.setIndex(indices)
+  geometry.setAttribute('position',new T.Float32BufferAttribute(position,3))
+  geometry.setAttribute('color',new T.Float32BufferAttribute(color,3))
+  geometry.computeVertexNormals()
+  const surface=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,side:T.DoubleSide})
+  p.level(0,()=>p.place(new T.Mesh(geometry,surface),0,0,0))
 }

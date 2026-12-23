@@ -119,7 +119,7 @@ export function photographedDetails(parts:Parts){
     for(let i=0;i<10;i++){
       const x=a+jitter(4.4),z=b+jitter(5.3),h=y*(i?.64+rand()*.52:1.27),red=b===724,fork=b===573
       const n=fork?9:red?13:19
-      if(!i)parts.frame(red?'pentas':fork?'buddha':'cream-pink',x,h+.671,z,red?6.09:fork?5.87:4.25,.431,.684)
+      if(!i)parts.frame(red?'pentas':fork?'buddha':'cream-pink',x,h+.671,z,red?6.09:fork?4.78:4.25,fork?-.643:.431,fork?.92:.684,fork?.977:.52)
       if(!fork)sprig(x,0,z,h,red?2.138:1.571,red?4.03:2.639)
       else bar(0x8e8f4d,[a,0,b],[x,h,z],.092,true)
       for(let j=0;j<n;j++){
@@ -197,10 +197,10 @@ export function photographedDetails(parts:Parts){
 
   // The separate crane photograph locates drifts of pink, white and
   // yellow rays and a little yellow flag by a copper bed.
-  for(const [a,b,c] of [[339,1130,0xf6b714],[335,1137,0xde468a],[319,1151,0xffc118],
-    [328,1149,0xfcf3e6],[285,1141,0xf7c736],[343,1094,0xe9598c]]){
+  for(const [a,b,c] of [[339,1130,0xf6b714],[335,1132,0xde468a],[312,1142,0xffc118],
+    [326,1137,0xfcf3e6],[285,1141,0xf7c736],[343,1094,0xe9598c]]){
     for(let i=0;i<16;i++){
-      const x=a+jitter(4.5),z=b+jitter(3.55),h=3.36+rand()*4.3
+      const x=a+jitter(4.5),z=Math.min(b+jitter(3.55),1126+(352-x)*.526),h=3.36+rand()*4.3
       sprig(x,0,z,h,.66,1.45)
       flower(x,h,z,c===0xde468a?5:9,.54+rand()*.315,c,c===0xde468a?0xffced4:0x562b18)
     }
@@ -238,7 +238,7 @@ export function photographedDetails(parts:Parts){
   }
   for(const [x,z] of [[412,838],[480,323],[352,817],[642,309]]){
     for(let i=0;i<330;i++){
-      const d=2.1+rand()*9,a=rand()*tau
+      const d=x===480?4.877+rand()*6.23:2.1+rand()*9,a=rand()*tau
       leaf(i%3?0x668736:0x7d9c3d,x+d*Math.cos(a),.05,z+d*Math.sin(a),1.36,1.142+rand(),a,rand()+.43)
     }
   }

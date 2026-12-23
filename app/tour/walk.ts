@@ -7,12 +7,14 @@ import {daylight} from './sky'
 import {terrain} from './terrain'
 import {gardenLayers} from './scene'
 import {ornaments} from './ornaments'
-import {isInsect,type Animal} from '../wildlife/records'
+import {dissolve} from './dissolve'
+import {animalCode,angleBetween,duration,ease,guide,halts,type Playback,type WalkState} from './circuit'
+import {isInsect,wildlife,type Animal} from '../wildlife/records'
 import {type TourAudio} from './sound'
 import {gardenBirds} from './birds'
 import {figment} from './dog'
 
-export type Input={turn:number,go:number,run:boolean,paused:boolean,portrait?:boolean,leaveBird?:boolean,purple?:boolean,visit:{area:Zone,target?:Item,bird?:Animal,meet?:boolean}}
+export type Input={turn:number,go:number,run:boolean,paused:boolean,portrait?:boolean,leaveBird?:boolean,purple?:boolean,playback:Playback,keepLocation?:boolean,visit:{guided?:boolean,area:Zone,target?:Item,bird?:Animal,meet?:boolean}}
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
 
 function contactShadow(){
@@ -29,8 +31,12 @@ function contactShadow(){
   return m
 }
 export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,audio:TourAudio,
-  update:(a:Zone,near:Item|undefined,bird?:Animal,watching?:Animal,portrait?:boolean,framed?:Item)=>void, inspect:()=>void,failed:()=>void){
-  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
+  update:(a:Zone,near:Item|undefined,bird?:Animal,watching?:Animal,portrait?:boolean,framed?:Item)=>void, inspect:()=>void,failed:()=>void,
+  reportWalk:(state?:WalkState)=>void){
+  // The outgoing frame copies into an RGBA texture. An RGB-only default
+  // framebuffer can return transparent black when that copy is resolved.
+  // The background and sky keep the composited image opaque.
+  const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
   if(!gl){failed();return}
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
   renderer.shadowMap.enabled=true
@@ -38,7 +44,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene()
   scene.background=new T.Color(0xc9e2f2)
-  scene.fog=new T.FogExp2(0xd4e6e7,.0037)
+  scene.fog=new T.FogExp2(0xb2c3bf,.00188)
   const sky=new T.HemisphereLight(0xf6fbff,0xe5daba,1.59)
   const sun=new T.DirectionalLight(0xfff1d9,2.34)
   sun.castShadow=true
@@ -49,7 +55,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   sun.shadow.intensity=.74
   scene.add(sky,sun,sun.target)
   let shadeX=Infinity,shadeZ=Infinity,detailX=Infinity,detailZ=Infinity
-  const camera=new T.PerspectiveCamera(57,1,.5,495)
+  const camera=new T.PerspectiveCamera(57,1,.5,890)
   const {root,animate,paws,head,harness}=figment()
   const shadow=contactShadow()
   root.add(shadow);scene.add(root)
@@ -89,14 +95,19 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   daylight(scene,parts)
   const ground=terrain(scene,parts)
   for(const [seed,draw] of gardenLayers)parts.seeded(seed,()=>draw(parts))
-  parts.finish()
   ornaments(scene,parts)
+  parts.finish()
   const animals=gardenBirds(scene,shadow)
   const focus:Record<string,string>={J:'heron',M:'pepper',T:'towers',H:'needles',L:'threshold',W:'posts',F:'store'}
   const arrive=({area,target,bird}:Input['visit'])=>({
     ...spawn(area,target,bird),area,featured:bird?undefined:target??findItem(focus[area.id])
   })
   let visit=input.visit,startPoint=arrive(visit)
+  let guiding=visit.guided?guide():undefined,lastStep='',lastSubject='',lookOffset=0
+  let lastTime=0
+  const cut=dissolve(renderer,scene,camera)
+  const walkingAim=new T.Vector3()
+  let cameraLevel=NaN,firstFrame=true
   // Shift to the side for small photo stops. Keep Figment in frame without
   // hiding a low sculpture behind her ears. Ease out when the visitor moves.
   const detail=(item?:Item)=>item&&(details[item.id]||item.time===undefined)&&!['tray-hooks','moon-orchid'].includes(item.id)?1:0
@@ -125,6 +136,15 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   window.addEventListener('blur',clear,options)
   window.addEventListener('keydown',e=>{
     if(input.paused||e.metaKey||e.altKey||e.ctrlKey||e.target instanceof HTMLSelectElement)return
+    if(e.target instanceof HTMLInputElement&&e.code!=='Escape')return
+    if(guiding&&e.code==='Space'&&(e.target===canvas||e.target===document.body)){
+      if(!e.repeat){
+        if(lastTime===duration){input.playback.scrub=0;input.playback.hold=false}
+        else input.playback.hold=!input.playback.hold
+        if(!input.playback.hold)audio.enable()
+      }
+      e.preventDefault();return
+    }
     if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)){
       if(!e.repeat)audio.enable()
       keys.add(e.code);e.preventDefault()
@@ -132,8 +152,9 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     if(e.key==='+'||e.key==='=')changeZoom(.904)
     if(e.key==='-')changeZoom(1.101)
     if(e.code==='KeyF'&&!e.repeat)input.portrait=!input.portrait
+    if(guiding&&e.code==='Escape')input.playback.exit=true
     if(e.code==='Escape'){input.portrait=false;input.leaveBird=true}
-    if(e.code==='KeyE'&&!e.repeat&&!portrait)inspect()
+    if(e.code==='KeyE'&&!e.repeat&&!portrait&&!guiding)inspect()
   },options)
   window.addEventListener('keyup',e=>keys.delete(e.code),options)
 
@@ -161,8 +182,9 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       azimuth-=dx*.011
       tilt=clamp(tilt+dy*.008,-.08,1.13)
     }else{
-      yaw-=dx*.008
-      pitch=clamp(pitch+dy*.006,.13,1.13)
+      if(guiding)lookOffset-=dx*.008
+      else yaw-=dx*.008
+      pitch=clamp(pitch+dy*.005,-.731,1.13)
     }
   },options)
   canvas.addEventListener('wheel',e=>{
@@ -182,6 +204,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
   function render(now:number){
     raf=requestAnimationFrame(render)
     const dt=Math.max(0,Math.min((now-previous)*.001,.067))
+    const previousFrame=previous
     previous=now
     if(input.paused||document.hidden){clear();return}
     // A jump changes Figment's position and opening angle. Keep the
@@ -189,10 +212,19 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     if(visit!==input.visit){
       audio.stop()
       visit=input.visit;watching=visit.bird;input.leaveBird=false;input.portrait=visit.meet
+      guiding=visit.guided?guide():undefined
+      lastStep=lastSubject='';lookOffset=0;firstFrame=true;cut.cancel()
       framed=study();orbit=elevate=0;magnify=1
+      if(guiding)input.playback={pace:input.playback.pace,hold:false}
+      else reportWalk()
       shoulder=detail(visit.target)
       startPoint=arrive(visit)
-      x=startPoint.x;z=startPoint.z;yaw=direction=startPoint.yaw;lift=startPoint.lift
+      if(!input.keepLocation){
+        x=startPoint.x;z=startPoint.z;yaw=direction=startPoint.yaw;lift=startPoint.lift;cameraLevel=NaN
+      }else{
+        startPoint={...startPoint,x,z,yaw,lift,featured:undefined}
+        input.keepLocation=false
+      }
       distance=lift?32:26;pitch=lift>5?.24:.41
       info='';moved=false;shadeX=Infinity;clear()
     }
@@ -201,6 +233,11 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     const go=clamp(input.go+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),-1,1)
     const turn=clamp(input.turn+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),-1,1)
     if(go||turn)input.portrait=false
+    if(guiding&&(go||turn||input.playback.exit||input.portrait)){
+      guiding=undefined;watching=undefined;framed=undefined;info='';shoulder=0
+      input.playback.exit=false
+      reportWalk()
+    }
     if(portrait!==!!input.portrait){
       portrait=!!input.portrait
       azimuth=.461;tilt=.586;zoom=10.36;info=''
@@ -209,11 +246,43 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       watching=undefined;framed=undefined;info=''
       shoulder=0
     }
+    const oldX=x,oldZ=z
+    const moment=guiding?.(firstFrame?0:Math.min(.16,(Math.max(0,now-previousFrame))*.001),input.playback)
+    firstFrame=false
+    let guidedItem:Item|undefined
+    if(moment){
+      const {index,complete,showing,time}=moment
+      lastTime=time
+      const key=[index,showing,complete,input.playback.hold,input.playback.pace,Math.floor(time*2)].join('/')
+      if(key!==lastStep){
+        lastStep=key
+        reportWalk({time,index,complete,showing,hold:input.playback.hold,pace:input.playback.pace})
+      }
+      const id=showing?halts[index].id:''
+      if(id!==lastSubject||moment.seek){
+        if(!moment.seek&&!reduced.matches)cut.capture(time)
+        else cut.cancel()
+        lastSubject=id;info='';orbit=elevate=0;magnify=1
+        framed=parts.details.get(id)
+        watching=wildlife.find(b=>b.code===animalCode(id))
+        if(watching||showing)audio.stop()
+      }
+      guidedItem=framed?findItem(id):undefined
+      const reset=moment.seek||!moved
+      x=moment.x;z=moment.z;lift=shoulder=0;moved=true
+      if(reset){
+        yaw=moment.look;direction=moment.heading;cameraLevel=NaN
+        pitch=.357;distance=25.7;lookOffset=0
+      }
+      if(!fingers.size&&!input.playback.hold)lookOffset*=Math.exp(-dt*2.5)
+      const damp=(a:number,b:number,k:number)=>a+angleBetween(a,b)*(1-Math.exp(-dt*k))
+      yaw=damp(yaw,moment.look+lookOffset,6.8)
+      direction=damp(direction,moment.heading,12)
+    }
     yaw+=turn*2.34*dt
     const speed=go*(input.run||down('ShiftLeft','ShiftRight')?74:35)
     const n=Math.ceil(Math.abs(speed)*dt/1.25)
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
-    const oldX=x,oldZ=z
     for(let j=0;j<n;j++){
       const a=x+speed*dt/n*sin,b=z-speed*dt/n*cos
       if(allowed(a,z))x=a
@@ -237,29 +306,40 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     }
     const y=elevation(x,z)
     root.position.set(x,y,z);root.rotation.y=-direction
-    const travel=Math.hypot(x-oldX,z-oldZ)
+    const travel=moment?.seek?0:Math.min(74*dt,Math.hypot(x-oldX,z-oldZ))
     const dx=Math.sin(direction)*1.34,dz=-Math.cos(direction)*1.34
     const slope=clamp(Math.atan2(elevation(x+dx,z+dz)-elevation(x-dx,z-dz),2.68),-.27,.27)
     shadow.rotation.x=slope-Math.PI/2
     harness(!!input.purple)
-    animate(elapsed,dt?Math.sign(speed)*travel/dt:0,dt,slope,portrait,azimuth,tilt)
+    animate(elapsed,dt?(moment?1:Math.sign(speed))*travel/dt:0,dt,slope,portrait,azimuth,tilt)
     const walking=!framed&&!watching
     earShade.visible=backShade.visible=walking
     for(const {mesh} of feet)mesh.visible=walking
     if(walking)stepShadows(direction)
     const mobile=camera.aspect<.88
     if(go||turn||input.leaveBird||moved)shoulder*=Math.exp(-dt*5)
-    const range=(mobile?distance*1.094:distance*.892)*(1-.48*shoulder)
+    const arrival=moment?.index===halts.length?ease((882-z)/38):0
+    const range=(mobile?distance*1.094:distance*.892)*(1-.48*shoulder)+arrival*(mobile?4.26:6.3)
     const offset=(mobile?8:12)*shoulder
     const behind=range*Math.cos(pitch),ahead=mobile?4+11*shoulder:9+6*shoulder
-    camera.position.set(x-sin*behind+cos*offset,y+4+range*Math.sin(pitch)+2*shoulder,z+cos*behind+sin*offset)
+    // Filter the risers at head height independently of the paws.
+    if(!Number.isFinite(cameraLevel))cameraLevel=y
+    cameraLevel+=(y-cameraLevel)*(1-Math.exp(-dt*9))
+    camera.position.set(x-sin*behind+cos*offset,cameraLevel+4+range*Math.sin(pitch)+2*shoulder,z+cos*behind+sin*offset)
     camera.position.y=Math.max(camera.position.y,grade(camera.position.x,camera.position.z)+1.4)
     if(shoulder&&visit.target?.id==='stone-cluster')camera.position.y+=8*shoulder
     if(shoulder&&visit.target?.id==='water-lily')camera.position.y+=12*shoulder
     if(travel||turn)lift*=Math.exp(-dt*3.5)
-    camera.lookAt(x+sin*ahead,y+4.6+lift*(1+.61*shoulder),z-cos*ahead)
+    const toward=elevation(x+sin*ahead,z-cos*ahead)
+    walkingAim.set(x+sin*ahead,cameraLevel+4.6+lift*(1+.61*shoulder)+clamp((toward-y)*.45,-2,2),z-cos*ahead)
+    // Come back to the same pavers, raising our gaze to the door.
+    walkingAim.y+=(mobile?3.2:4.23)*arrival
+    // Looking into the canopy raises the sight line once the follow
+    // camera reaches the ground. Otherwise the clamp hides the upper limbs.
+    if(pitch<-.051)walkingAim.y+=(-pitch-.051)*range*1.43
+    camera.lookAt(walkingAim)
     ground.update(z)
-    parts.walking.value=!watching&&!framed
+    parts.walking.value=walking
     root.visible=walking
     const macro=watching&&isInsect(watching)
     const clip=macro?.012:framed?Math.min(.36,framed.span*.054):.5
@@ -287,7 +367,7 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     if(framed){
       const {center,span}=framed
       const a=framed.yaw+orbit,t=framed.pitch+elevate
-      const r=span*magnify*Math.max(1,.81/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360))
+      const r=span*magnify*Math.max(1,framed.aspect/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360))
       const cx=center.x+Math.sin(a)*r*Math.cos(t),cz=center.z+Math.cos(a)*r*Math.cos(t)
       camera.position.set(cx,Math.max(center.y+r*Math.sin(t),elevation(cx,cz)+.46),cz)
       camera.lookAt(center)
@@ -295,9 +375,17 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
     }else if(macro&&watching){
       const [a,b,c]=watching.at
       const eye=camera.position
-      parts.clearRadius.value=1.1*Math.hypot(a-eye.x,b+elevation(a,c)-eye.y,c-eye.z)
+      parts.clearRadius.value=(watching.code==='zebra'?1.93:1.19)*Math.hypot(a-eye.x,b+elevation(a,c)-eye.y,c-eye.z)
     }else if(watching)parts.clearRadius.value=.614*camera.position.distanceTo(animals.subject)
     else parts.clearRadius.value=0
+    if(moment?.showing&&!reduced.matches&&(framed||watching)&&!orbit&&!elevate&&magnify===1){
+      // A slow approach along the chosen sightline. Keep the same angle
+      // throughout, even if a tree stands behind the walking camera.
+      const target=framed?.center??animals.subject
+      const draw=1+.052*(1-moment.viewProgress)**2
+      camera.position.sub(target).multiplyScalar(draw).add(target)
+      parts.clearRadius.value*=draw
+    }
     if(framed)parts.subject.value.set(0,0,0,0)
     else if(portrait)parts.subject.value.set(x,y+3.1,z,3.25)
     else if(watching?.code==='sandhill'){
@@ -305,24 +393,28 @@ export function start(canvas:HTMLCanvasElement,radar:HTMLDivElement,input:Input,
       parts.subject.value.set(c.x,c.y,c.z,11)
     }else parts.subject.value.set(x+sin*ahead,y+4.6+lift*(1+.61*shoulder),z-cos*ahead,shoulder*6)
     renderer.render(scene,camera)
+    if(moment){
+      if(input.playback.hold||reduced.matches)cut.cancel()
+      else cut.blend(moment.time)
+    }
     if(travel||!info||elapsed>=checkNearby){
       // The visiting cranes may walk up to a stationary Figment.
       checkNearby=elapsed+.36
       if(Math.hypot(x-startPoint.x,z-startPoint.z)>7)moved=true
       const {area,featured}=startPoint
       const here=moved?areaAt(x,z):area
-      const best=!moved&&featured?featured:nearest(x,z)
-      const near=(!moved&&featured)||Math.hypot(best.x-x,best.y-z)<56?best:undefined
+      const best=guidedItem??(!moved&&featured?featured:nearest(x,z))
+      const near=guidedItem||(!moved&&featured)||Math.hypot(best.x-x,best.y-z)<56?best:undefined
       const bird=animals.nearest(x,z)
       const key=here.id+'/'+near?.id+'/'+bird?.code
-      if(info!==key){info=key;update(here,near,bird,watching,portrait,framed?visit.target:undefined)}
+      if(info!==key){info=key;update(here,near,bird,watching,portrait,framed?guidedItem??visit.target:undefined)}
       radar.style.transform='translate('+(z-1400)*.56+'px,'+(100-x)*.56+'px)'
     }
     radar.parentElement!.style.setProperty('--heading',(yaw+Math.PI*.5)+'rad')
   }
   raf=requestAnimationFrame(render)
   return ()=>{
-    events.abort();cancelAnimationFrame(raf);observer.disconnect();ground.dispose()
+    events.abort();cancelAnimationFrame(raf);observer.disconnect();ground.dispose();cut.dispose()
     const resources=new Set<T.BufferGeometry|T.Material>()
     scene.traverse(obj=>{
       if(obj instanceof T.SkinnedMesh)obj.skeleton.dispose()

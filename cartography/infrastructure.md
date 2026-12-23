@@ -17,11 +17,11 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 | --- | --- | --- | --- | --- |
 | [Metal heron](../public/field/heron.webp) | Front | 0:02 | 732, 935 | A long-necked metal bird rises above the blue-green border. Look past the rows of overlapping wing feathers to the paired windows and offset roof peaks behind the bed. |
 | [Boulder and spotlights](../public/field/rock.webp) | Front | 0:17 | 573, 962 | Low black spotlights point toward the large rock beside the driveway. Candy canes and animal figures decorate the edge in December. |
-| [Small seated figure](../public/field/figure.webp) | Front | 0:28 | 623, 940 | At the bend in the path, two small hands cradle a dark bowl. Folds in the sleeves and crossed legs are carved into the pale stone. A green line passes behind the base. |
+| [Small seated figure by the camellias](../public/field/figure.webp) | Front | 0:28 | 623, 940 | At the bend in the path, two small hands cradle a dark bowl. Folds in the sleeves and crossed legs are carved into the pale stone. A green line passes behind the base. |
 | [Front path lights](../public/field/light.webp) | Front | 0:44 | 660, 887 | A round cap marks the edge where the pavers meet the stepping stones. Another light stands along the bed by the driveway. |
 | [Stone birdbath](../public/field/birdbath.webp) | Front | 0:55 | 695, 924 | A shallow bowl sits among coontie fronds across from the stepping stones. |
 | [Tubing along the front path](../public/field/front-lines.webp) | Front | 1:09 | 670, 918 | Thin dark lines loop around the purple flowers in the mulch. Their endpoints are hidden. |
-| [Carved stone figure](../public/field/stone-post.webp) | Front | 1:13 | 678, 854 | Look for the coils carved into the topknot. The figure sits against the blue brick just left of the window. Fallen leaves collect in the terracotta pot at its feet. |
+| [Stone Buddha](../public/field/stone-post.webp) | Front | 1:13 | 588, 837 | Look for the coils carved into the topknot. The tall Buddha sits among the shrubs where the blue brick garage wall meets the bay window beside the front entrance. Fallen leaves collect in the terracotta pot at its feet. |
 | [Curved sidewalk](../public/field/footway.webp) | Loop | 19:06 | 744, 1016 | Concrete separates the street trees and low groundcover from the lawn by the house. |
 
 ## Meadow
@@ -69,14 +69,14 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 | --- | --- | --- | --- | --- |
 | [Woodland bench](../public/field/seat.webp) | Loop | 4:59 | 481, 253 | A brown slatted seat faces the water. The back forms a row of open crosses between the two armrests. A pink riser stands just behind it. |
 | [Screened pool and deck](../public/field/screen.webp) | Loop | 6:41 | 638, 365 | Dark screen panels rise above the raised deck. Slender horizontal cables run between square posts on the lake side. |
-| [Brick landing](../public/field/landing.webp) | Loop | 7:27 | 712, 286 | Reddish paving, low brick edging and a pale threshold connect the garden to the dock. |
-| [Deck stairs](../public/field/steps.webp) | Loop | 7:39 | 663, 318 | A straight run of pale steps with side rails leads up from the groundcover to the deck. |
-| [Glazed planter](../public/field/blue-pot.webp) | Loop | 8:09 | 708, 231 | A pot with bands of blue and green glaze sits by the wooden rail underneath overhanging fronds. |
+| [Brick landing](../public/field/landing.webp) | Loop | 7:27 | 714, 284 | Reddish paving, low brick edging and a pale threshold connect the garden to the dock. |
+| [Deck stairs](../public/field/steps.webp) | Loop | 7:39 | 697, 332 | From the pool deck, four risers lead down to a turning platform between cable rails. A pale board walk and two more steps lead to the brick crossing. |
+| [Glazed planter](../public/field/blue-pot.webp) | Loop | 8:09 | 672, 235 | A pot with bands of blue and green glaze sits on the side platform, below a palm that leans over the rail. |
 | [Dock and bench](../public/field/dock.webp) | Loop | 8:46 | 690, 69 | A built-in bench with two back rails wraps around the corner. The opposite edge opens to the lake. |
 | [Boardwalk](../public/field/back.webp) | Loop | 8:57 | 721, 198 | Pale boards and a timber handrail follow a bend over dark water. Floating leaves reach close to the deck. |
 | [Swim ladder](../public/field/ladder.webp) | Loop | 9:04 | 684, 43 | Two silver rails curve over the open water edge of the dock. |
 | [Covered slip](../public/field/boathouse.webp) | Loop | 9:10 | 780, 109 | Cross braces support the roof above the slip. Cables suspend a pair of long rails over open water beside the dock. |
-| [Steps onto the boardwalk](../public/field/threshold.webp) | Loop | 10:02 | 714, 270 | A pale threshold and short steps descend from the brick edging to the planks. |
+| [Steps onto the boardwalk](../public/field/threshold.webp) | Loop | 10:02 | 714, 253 | Two weathered, pale steps connect the walk between the brick borders to the lower dock. A second platform projects to the left below the palm. |
 
 ## Woodland
 
@@ -98,6 +98,6 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 | --- | --- | --- | --- | --- |
 | [Nursery shelves](../public/field/racks.webp) | Loop | 15:16 | 788, 596 | Black pots sit on low stepped shelves next to the trays of young plants. |
 | [Potting station](../public/field/potting.webp) | Loop | 15:24 | 770, 606 | A covered work surface shelters stacked pots beside the paving. Bags of soil and loose boards sit nearby. |
-| [Blue shed](../public/field/store.webp) | Loop | 16:48 | 804, 650 | A pale blue outbuilding with white trim stands across the path from the house. Stacked nursery pots and boards occupy the space beside it. |
+| [Blue shed](../public/field/store.webp) | Loop | 16:48 | 804, 650 | A pale blue outbuilding with white trim stands across the path from the house. A plank ramp leads up to the double doors. Black nursery pots stack under the worktable on the window side. |
 | [Garden arch](../public/field/arch.webp) | Loop | 17:36 | 800, 875 | Black metal ribs curve above the path, almost concealed by leafless vines. |
 | [Rabbit ornament](../public/field/rabbit.webp) | Loop | 17:48 | 817, 886 | A small brown rabbit sits beside the trellis foot and green flags. |

@@ -109,14 +109,18 @@ export function fleshyFruit(pepper=false){
 
 
 // Five folds with a raised, light-catching keel. Keep the young fruit
-// green like the October tree, including the smaller, paler fruit.
+// green like the tree in both the October and December photographs.
 export function carambola(){
   const s=sculpt(true)
-  s.surface(28,60,(t,u,v)=>{
-    const rib=Math.pow(.5+.5*cos(5*Math.atan2(v,u)),2.94)
-    const r=sin(t*PI)**.561*(.711+.373*rib)
-    return [u*r,cos(PI*t),v*r]
-  },(_t,u,v)=>cos(5*Math.atan2(v,u))>.917?0xccd54f:0x95b926)
+  s.surface(28,70,(t,u,v)=>{
+    const rib=.5+.5*cos(5*Math.atan2(v,u))
+    const r=sin(t*PI)**.619*(.536+.303*rib**1.9+.269*rib**16)*(.96+.087*t)
+    return [u*r+.019*cos(3*PI*t),cos(PI*t),v*r]
+  },(t,u,v)=>{
+    const keel=cos(5*Math.atan2(v,u))
+    if(t<.04||t>.975)return 0x8a7824
+    return keel>.979?0xd5e86b:keel>.819?0xbaca39:keel>.212?0x9dc00e:keel>-.375?0x83aa0e:0x688c11
+  })
   return s.geometry()
 }
 

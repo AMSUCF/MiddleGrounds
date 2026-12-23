@@ -1,12 +1,31 @@
 import * as T from 'three'
+import {waterY} from './grounds'
 import type {Parts} from './batch'
+
+// Project the real shoreline by bearing and angle above the waterline.
+// Both the reflection surface and sky use this projection. This keeps
+// the far edge of the water mesh from drawing a stripe on the horizon.
+export const shorelineLight=`
+  uniform sampler2D vista;
+  vec3 farWater=vec3(.232,.391,.554);
+  vec3 acrossLake(vec3 r,vec3 color){
+    float side=atan(r.x,-r.z);
+    float elevation=asin(clamp(r.y,-1.,1.))+atan((cameraPosition.y-(${waterY}))/1550.);
+    vec2 uv=vec2(.477+.247*side,.24+4.21*elevation);
+    float limit=smoothstep(.001,.05,uv.x)*(1.-smoothstep(.946,.999,uv.x));
+    float coast=smoothstep(.0,.109,uv.y)*(1.-smoothstep(.799,.997,uv.y));
+    vec3 view=mix(farWater,color,smoothstep(-.042,.021,elevation));
+    view=mix(view,texture2D(vista,uv).rgb,coast*limit);
+    return mix(view,color,smoothstep(295.,518.,cameraPosition.z));
+  }
+`
 
 // Low white cloud bands, blue overhead and a pale horizon as in the dock
 // panorama. Render at infinity so the sky also fills the lake reflection.
-export function daylight(scene:T.Scene,{grain,wind}:Parts){
+export function daylight(scene:T.Scene,{grain,wind,surfaces:{vista}}:Parts){
   const material=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,fog:false,
-    uniforms:{skyMap:{value:grain},dayTime:wind},
+    uniforms:{vista:{value:vista},skyMap:{value:grain},dayTime:wind},
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -16,6 +35,7 @@ export function daylight(scene:T.Scene,{grain,wind}:Parts){
       }`,
     fragmentShader:`
       varying vec3 ray;
+      ${shorelineLight}
       uniform sampler2D skyMap;
       uniform float dayTime;
       void main(){
@@ -33,6 +53,7 @@ export function daylight(scene:T.Scene,{grain,wind}:Parts){
         color=mix(color,mist,.867*cloud);
         color+=vec3(1.,.854,.661)*(.163*pow(sun,18.)+.694*pow(sun,390.));
         color=mix(color,vec3(.388,.493,.35),.62*(1.-smoothstep(-.14,.03,r.y)));
+        color=acrossLake(r,color);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

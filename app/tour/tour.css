@@ -214,6 +214,103 @@ kbd{padding:4px 6px;border-radius:5px;line-height:1;font:600 .74rem 'DM Sans Var
 
 
 .pin-photo small{font-size:.78rem;line-height:1.3;margin:4px 0}
+
+.tour .walk-mode{background:var(--sun);color:var(--ink);padding:0 17px}
+.tour .walk-mode:hover{background:var(--paper)}
+.guided-tray{position:absolute;bottom:max(var(--space),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;width:min(570px,100% - 32px);background:var(--paper);box-shadow:0 6px 36px #19231445;border-radius:21px;overflow:hidden;padding:10px 14px 30px 10px;gap:14px}
+.walk-clock{display:flex;align-items:center;position:absolute;inset:auto 16px 5px;gap:10px;font-size:.75rem;font-variant-numeric:tabular-nums;font-weight:570;color:var(--muted)}
+.walk-clock input{display:block;appearance:none;min-width:0;flex:1;margin:0;padding:0;height:22px;cursor:pointer;background-color:transparent;background-position:center;background-size:100% 4px;background-repeat:no-repeat;touch-action:none}
+.walk-clock input::-webkit-slider-thumb{appearance:none;width:11px;height:11px;background:var(--green);border-radius:50%}
+.walk-clock input::-moz-range-thumb{width:11px;height:11px;background:var(--green);border:0;border-radius:50%}
+.guided-tray .guided-stop{flex:1;min-width:0}
+.guided-stop>*{display:flex;align-items:center;gap:12px;text-align:left;width:100%}
+.guided-stop img,.guided-stop>*>svg:first-child{flex-shrink:0;width:58px;height:58px;border-radius:14px;object-fit:cover}
+.guided-stop>*>svg:first-child{padding:15px;background:#e1ead6;color:var(--green)}
+.guided-stop span{min-width:0}
+.guided-stop small{font-weight:630;font-size:.76rem;color:var(--green);letter-spacing:.02em}
+.guided-stop strong{display:block;font-family:var(--title);font-size:1.18rem;font-weight:550;line-height:1.14;letter-spacing:-.023em;margin-top:3px;text-wrap:balance}
+.guided-stop a:hover strong,.guided-stop button:hover strong{text-decoration:underline}
+.guided-stop svg:last-child{margin-left:auto;flex-shrink:0}
+.guided-controls{display:flex;gap:3px;align-items:center}
+.guided-controls button{min-width:40px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:40px;font-size:.95rem;font-weight:700}
+.guided-controls .play-walk{width:47px;height:47px;color:white;background:var(--green)}
+.guided-controls button:hover:enabled{color:var(--ink);background:var(--sun)}
+.guided-controls button:disabled{opacity:.32;cursor:default}
+.guided-controls button.manual{display:none}
+.guided .bird-tools{max-width:none}
+.guided .radar{top:calc(var(--space) + 60px)}
+@media(max-width:900px){
+ .tour .walk-mode{gap:0;padding:0 13px}
+ .tour .walk-mode span{display:none}
+}
+@media(max-width:590px) and (min-height:511px){
+ .guided-tray{flex-direction:column;align-items:stretch;gap:7px;padding:9px 10px 29px}
+ .guided-stop img,.guided-stop>*>svg:first-child{width:47px;height:47px}
+ .guided-stop strong{font-size:1.04rem}
+ .guided-controls{justify-content:space-between}
+ .guided-controls .play-walk{width:42px;height:42px}
+ .guided-controls button.manual{display:flex;gap:5px;font-size:.8rem;background:#e2eadb;padding:0 11px}
+ .guided-controls .manual svg{width:16px;height:16px}
+ .guided .walk-mode{display:none}
+ .guided .area-select{left:50%}
+}
+@media(max-width:510px){
+ .tour-head>div .tour-btn[aria-label="Return to starting point"]{display:none}
+}
+@media(max-width:374px){
+ .tour-head>div .walk-mode{padding-inline:8px}
+ .tour .area-select{font-size:.78rem;padding:0 7px;gap:3px}
+ .tour:not(.guided) .area-select{left:calc(50% - 21px)}
+}
+@media(max-height:510px){
+ .guided-tray{bottom:9px;width:min(524px,100% - 18px);padding:5px 9px 28px;gap:4px}
+ .guided-stop img,.guided-stop>*>svg:first-child{width:40px;height:40px;border-radius:11px}
+ .guided-stop strong{font-size:.95rem}
+ .guided-controls .play-walk{width:39px;height:39px}
+ .guided-controls button{min-width:34px;height:36px}
+}
+
 .garden-stops>p{margin-bottom:14px}
 .garden-stops h3 small{font-family:inherit}
 .tour-birds>button img{width:42px;height:42px}
+
+dialog:has(.itinerary){width:min(750px,94vw);overflow:hidden}
+.itinerary{display:flex;flex-direction:column;max-height:min(87dvh,840px)}
+.itinerary header{padding:24px 24px 16px;border-bottom:1px solid var(--edge)}
+.itinerary h2{font-size:2.1rem;margin:.36rem 0}
+.itinerary p{font-size:.92rem}
+.itinerary>p{padding:24px}
+.itinerary label{display:flex;align-items:center;padding:9px 16px;background:white;border:1px solid var(--edge);border-radius:30px;gap:9px;margin-top:14px}
+.itinerary label:focus-within{outline:2px solid #8b9b75}
+.itinerary label input{flex:1;min-width:0;background:transparent;border:0;outline:none}
+.itinerary label small{flex-shrink:0;font-variant-numeric:tabular-nums}
+.itinerary ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;overflow:auto;overscroll-behavior:contain;margin:0;padding:12px;gap:4px}
+.itinerary li button{display:flex;align-items:center;gap:11px;text-align:left;line-height:1.22;width:100%;height:100%;padding:9px 11px 9px 6px;font-weight:630;font-size:.94rem;border-radius:12px}
+.itinerary button[aria-current]{background:#e7edda}
+.itinerary li button:hover{background:#f5edce}
+.itinerary li span:first-child{font-size:.82rem;font-weight:500;width:21px;text-align:right;flex:none;font-variant-numeric:tabular-nums;color:var(--muted)}
+.itinerary li img,.itinerary li svg{height:51px;width:51px;border-radius:9px;flex:none}
+.itinerary li svg{padding:12px}
+.itinerary li small{font-size:.8rem;font-weight:470;margin-top:3px}
+.tour dialog .animal-stop.audio-only{display:block;max-width:560px;margin:auto}
+.tour dialog:has(> .dialog-in > .audio-only){width:min(560px,92vw)}
+.animal-stop section{margin-top:18px}
+.animal-stop audio{display:block;width:100%;height:44px;margin-top:8px}
+.animal-stop .inline-link{margin:0}
+.guided .bird-tools .sound-switch svg{display:block}
+@media(max-width:610px){
+  .itinerary ol{grid-template-columns:1fr;gap:0;padding:7px}
+  .itinerary header{padding:16px 17px 13px}
+  .itinerary h2{font-size:1.7rem}
+  .itinerary li button{padding-block:7px}
+  .itinerary p{font-size:.85rem}
+  .itinerary label{padding:7px 10px;gap:6px;margin-top:11px}
+  .itinerary label small{font-size:.77rem}
+  .itinerary label input{font-size:1rem}
+}
+@media(max-height:480px){
+  .itinerary header{padding:9px 16px}
+  .itinerary header p,.itinerary .eyebrow{display:none}
+  .itinerary header h2{font-size:1.4rem}
+  .itinerary label{margin-top:8px;padding-block:4px}
+}

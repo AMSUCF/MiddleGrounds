@@ -46,7 +46,7 @@ export function floweringShrub(p:Parts,x:number,z:number,purple=false){
           fork[2]+(v-fork[2])*t,purple?1.825:1.241,purple?3.62:2.768,dir,1.19+rand()*.417,'herb')
       }
     }
-    if(!i&&(purple||x===594))frame(purple?'princess':'camellia',...node,purple?9.28:7.714,.563,.434)
+    if(!i&&(purple||x===594))frame(purple?'princess':'camellia',...node,purple?6.97:7.714,purple?-.113:.563,purple?.774:.434,purple?.762:.54)
     if(purple){
       const {petal,pos}=corolla(p,node,.784+.101*sin(a))
       for(let k=0;k<5;k++)petal(k%2?0xc032e1:0xad21d0,1.843,1.842,a+k*tau/5,-.142,.017*k)
@@ -84,7 +84,7 @@ export function lowFlowers(p:Parts){
   // Upright narrow shoots with opposite pairs of short rosemary leaves.
   for(let i=0;i<39;i++){
     const a=i*2.399,d=4.56*Math.sqrt(i/39)
-    const x=365+d*sin(a),z=1127+d*cos(a),h=4.83+rand()*6.18
+    const x=365+d*sin(a),z=1116+d*cos(a),h=4.83+rand()*6.18
     const at=(t:number):XYZ=>[x+.623*t*sin(a),h*t,z+.72*t*cos(a)]
     bar(0x907346,at(0),at(1),.069,true)
     for(let j=0;j<29;j++)for(const s of [0,PI]){
@@ -92,7 +92,7 @@ export function lowFlowers(p:Parts){
       leaf([0x699644,0x4f7031,0x7e9855,0x4f883a][j%4],...at(t),.165,1.358-.314*t,a+s+j*1.617,.939-.512*t,'lance')
     }
   }
-  frame('rosemary',365,6.345,1127,17.926,.674,1.056)
+  frame('rosemary',365,6.345,1116,17.926,.674,1.056)
   // Three violet petals, yellow anthers and a folded linear bract
   // above the rake of blades beside the brown irrigation line.
   for(let i=0;i<7;i++){
@@ -187,7 +187,7 @@ export function habitatFlowers(parts:Parts){
         part('petal',j<15?0x4a7128:0x8ca543,p[0]+.087*sin(d),p[1],p[2]+.087*cos(d),.058,.164,.056,d)
         if(j===14||j===15||j===17&&i%3===0)tube(p,j===15?.823:-.788,1.172+(j-15)*.169,.303,true)
       }
-      if(!i)frame('porterweed',...arc(.437),9.44,-.523,.138)
+      if(!i)frame('porterweed',...arc(.437),6.68,-.46,.296,.682)
     }
   })
   parts.seeded(1635,()=>{
