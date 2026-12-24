@@ -7,10 +7,7 @@ import type {Parts} from './batch'
 
 export function lake(scene:T.Scene,{part,rand,box,grain,wind,surfaces}:Parts){
   const outline=new T.Shape(boards.map(([x,z])=>new T.Vector2(x,-z)))
-  // Open water runs through the middle of the covered slip.
-  outline.holes.push(new T.Path([new T.Vector2(764,-64),new T.Vector2(806,-64),
-    new T.Vector2(806,-146),new T.Vector2(764,-146)]))
-  const timber=new T.MeshLambertMaterial({color:0xd1bfb5})
+  const timber=new T.MeshLambertMaterial({color:0xb3afa4})
   timber.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec2 board;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n board=position.xy;')
@@ -18,25 +15,51 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind,surfaces}:Parts){
     shader.uniforms.breeze=wind
     shader.uniforms.woodFiber={value:surfaces.woodFiber}
     shader.fragmentShader=sunlight+'uniform sampler2D woodFiber; varying vec2 board;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-      vec2 p = board.y > -96. ? board.yx : board;
+      // Rows on the long landing run parallel to the first seat.
+      vec2 p=board.y > -96.?mat2(.9905,.1373,-.1373,.9905)*board:board;
       vec2 tile = p / vec2(13.86,2.32);
       float row=floor(tile.y);
-      float edge=abs(fract(tile.y)-.5);
-      vec4 fleck=texture2D(grain,p*vec2(.016,.141)+vec2(.11*row,0.));
-      vec4 streak=texture2D(grain,p*vec2(.0082,.328)+vec2(0.,.013*fleck.g));
-      float timberGrain=sin(p.y*28.+.78*sin(p.x*.231+row)+11.*fleck.r);
-      float groove=smoothstep(.624,.802,streak.b*.88+.24*fleck.g);
-      float fiber=texture2D(woodFiber,p*vec2(.059,.162)+vec2(.384*row,.381*row)).r;
-      float shading=.54+.448*fiber+.135*fract(row*.618)+timberGrain*.023+.168*fleck.g+.102*fleck.a-.238*groove;
-      float aa=min(.079,fwidth(tile.y)*.5);
-      float seam=smoothstep(.471-aa,.492+aa,edge);
-      float highlight=.164*(1.-smoothstep(.0,.029+aa,abs(.455-edge)));
+      // Average the gap over its screen footprint. A point sample aliases
+      // into a dotted line on the diagonal approach to the boat lift.
+      float delta=min(1.,max(.001,fwidth(tile.y)));
+      float gapDist=abs(fract(tile.y+.5)-.5);
+      float seam=clamp((.014+.5*delta-gapDist)/delta,0.,min(1.,.028/delta));
+      float knots=fract(.618*row);
+      vec2 grainUV=p*vec2(.016,.141);
+      vec2 fiberUV=p*vec2(.054,.163);
+      vec4 fleck=textureGrad(grain,grainUV+vec2(.11*row,0.),dFdx(grainUV),dFdy(grainUV));
+      vec4 streak=texture2D(grain,p*vec2(.0062,.293)+vec2(0.,.023*fleck.g));
+      vec2 bow=vec2(.384*row,.381*row+.017*fleck.g+.009*sin(p.x*.36+row));
+      float fiber=textureGrad(woodFiber,fiberUV+bow,dFdx(fiberUV),dFdy(fiberUV)).r;
+      float timberGrain=sin(p.y*28.+.78*sin(p.x*.231+row)+11.*fleck.r)*(1.-smoothstep(.027,.064,delta));
+      float groove=smoothstep(.598,.793,streak.b*.88+.24*fleck.g)*(1.-smoothstep(.074,.34,delta));
+      float shading=.395+.693*fiber+.091*knots+timberGrain*.038+.175*fleck.g+.126*fleck.a-.317*groove;
+      float highlight=(1.-smoothstep(.006,.029,abs(.031-gapDist)))*(1.-smoothstep(.01,.086,delta));
       vec2 local=abs(fract(tile)-.5)*vec2(13.86,2.32);
       float bolt=length(local-vec2(0.,.684));
-      float rim=1.-smoothstep(.02,.043,abs(bolt-.088));
-      float metal=.318+.682*smoothstep(.06,.083+fwidth(bolt)*.43,bolt);
-      diffuseColor.rgb *= (shading+highlight+.18*rim)*(1.-.836*seam)*metal;
-      diffuseColor.rgb *= mix(1.,shadeAt(vec3(board.x,0.,-board.y)),.48);
+      float fastener=1.-smoothstep(.013,.113,bolt);
+      float ring=1.-smoothstep(.005,.026,abs(bolt-.066));
+      float metal=1.-(.741*fastener-.14*ring)*(1.-smoothstep(.04,.146,delta));
+      float age=smoothstep(.31,.766,streak.g*fleck.a+.129*knots);
+      diffuseColor.rgb*=mix(vec3(1.023,1.,.983),vec3(.743,.782,.791),age);
+      diffuseColor.rgb *= (shading+.135*highlight)*(1.-.824*seam)*metal;
+      diffuseColor.rgb *= mix(1.,shadeAt(vec3(board.x,0.,-board.y)),.292);
+      float relief=.023*fiber-(.021*seam+.014*fastener)*(1.-smoothstep(.036,.136,delta))-.009*groove+.0018*timberGrain;
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+      vec3 u=cross(dy,normal),v=cross(normal,dx);
+      float area=dot(dx,u);
+      normal=normalize(normal-sign(area)*(u*dFdx(relief)+v*dFdy(relief))/max(abs(area),.0002));
+    `).replace('#include <opaque_fragment>',`
+      // Morning sky glances off the sealed boards by the water.
+      vec3 eye=normalize(vViewPosition);
+      vec3 refl=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+      float damp=.51+.74*streak.b;
+      float shine=pow(1.-abs(dot(normal,eye)),2.3);
+      float gap=smoothstep(.31,.74,texture2D(grain,refl.xz*vec2(.743,.878)).g);
+      outgoingLight+=vec3(.67,.769,.953)*(.03+.207*gap)*damp*shine*(1.-seam);
+      #include <opaque_fragment>
     `)
   }
   const planks=new T.Mesh(new T.ShapeGeometry(outline),timber)
@@ -58,7 +81,7 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind,surfaces}:Parts){
   const bank=new T.Mesh(lip,new T.MeshLambertMaterial({color:0x56472e,side:T.DoubleSide}))
   bank.receiveShadow=true
   scene.add(bank)
-  box(0x534331,703,dockY-2.58,247,76,5.18,.49)
+  box(0x534331,697,dockY-2.58,247,64,5.18,.49)
   const surface=new Reflector(new T.PlaneGeometry(2650,1630),{
     textureWidth:512,textureHeight:384,multisample:0,
     shader:{
@@ -91,11 +114,39 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind,surfaces}:Parts){
           float distant=1.-abs(view.y);
           float blue=1.-smoothstep(-30.,198.,p.y);
           vec3 base=mix(vec3(.013,.023,.02),vec3(.027,.061,.123),blue);
-          float fresnel=.235+.509*pow(distant,2.75);
+          // Over the lily bed the low viewing height resolves a much
+          // smaller patch of ripple. Preserve the reflected white petals
+          // and cut the veil of pale sky showing through below the dock.
+          float height=cameraPosition.y-(${waterY});
+          float closeWater=1.-smoothstep(6.,10.3,height);
+          float fresnel=.176+.598*pow(distant,2.75);
+          float cove=smoothstep(136.,210.,p.y);
+          base*=vec3(1.-.72*cove,1.-.755*cove,1.-.61*cove);
+          vec2 roof=abs(p-vec2(785.,105.));
+          float slip=(1.-smoothstep(21.,27.,roof.x))*(1.-smoothstep(42.,49.,roof.y));
+          vec2 foot=abs(p-vec2(732.,138.));
+          float walk=(1.-smoothstep(7.,14.,foot.x))*(1.-smoothstep(37.,47.,foot.y));
+          float shade=max(slip,walk);
+          base*=1.-.798*shade;
+          sky*=mix(1.,.377,shade);
+          vec3 still=texture2D(tDiffuse,clamp(uv+d*vec2(.000993,.00178),0.,1.)).rgb;
+          vec3 tint=mix(vec3(.015,.035,.067),vec3(.022,.057,.118),distant);
+          float petal=smoothstep(.521,.863,still.r);
+          vec3 reflectedFlower=mix(tint,still,.049+.344*petal);
+          // Preserved dark edge under the sepals and the inverted
+          // gable. The posts reflect more clearly than the fine ripples.
+          float shadePetals=1.-smoothstep(1.1,1.87,length(p-vec2(720.,108.)));
+          reflectedFlower*=1.-.61*shadePetals;
+          reflectedFlower*=.896+.23*wakes.g;
           vec3 normal=normalize(vec3(.107*d.x,1.,.14*d.y));
-          vec3 sun=normalize(vec3(-.326,1.,.389));
+          vec3 sun=normalize(vec3(-.511,1.,.627));
           float glint=pow(max(0.,dot(reflect(-view,normal),sun)),118.);
           vec3 lake=mix(base,sky,fresnel)+.015*d.y+vec3(.85,.76,.63)*glint;
+          float covered=1.-smoothstep(.048,.169,dot(still,vec3(.27,.61,.12)));
+          float inlet=smoothstep(704.,767.,p.x)*(1.-smoothstep(816.,862.,p.x))*smoothstep(83.,133.,p.y);
+          vec3 dark=still*vec3(.218,.287,.376)+vec3(.001,.002,.004);
+          lake=mix(lake,dark,covered*inlet*.891);
+          lake=mix(lake,reflectedFlower,closeWater);
           float travel=length(cameraPosition.xz-world.xz);
           vec3 farView=acrossLake(-view,farWater);
           lake=mix(lake,farView,smoothstep(179.,791.,travel));
@@ -129,9 +180,12 @@ export function lake(scene:T.Scene,{part,rand,box,grain,wind,surfaces}:Parts){
     const a=455+rand()*436,b=-51+rand()*302
     for(let j=0;j<11;j++){
       const x=a+rand()*28,z=b+rand()*22
-      if(!onWater(x,z)||onDock(x,z))continue
+      if(!onWater(x,z)||onDock(x,z)||x>761&&x<811&&z>62&&z<154)continue
       const r=1.166+rand()*2.21
-      part('pad',[0x4a693f,0x789551,0x7f994e,0x638348][j%4],x,waterY+.04+rand()*.08,z,r,1,r*.97,rand()*6.28)
+      const slip=x>757&&x<814&&z>137&&z<200
+      const cove=x>728&&x<792&&z>173&&z<243
+      if(slip||cove||Math.hypot(x-720,z-108)<r+4.391)continue
+      part('pad',[0x405935,0x72834c,0x708444,0x546727][j%4],x,waterY+.022+rand()*.038,z,r,1,r*.97,rand()*6.28)
     }
   }
   return {

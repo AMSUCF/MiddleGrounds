@@ -3,7 +3,7 @@ import type {Parts,XYZ} from './batch'
 // Garden loop 19:46, front walk 0:47 and 1:12–1:33, plus the oblique
 // garden photograph showing the entry. All dimensions are estimates.
 export function facade({box,part,bar,beam,ball}:Parts){
-  const blue=0x97b8c9,paint=0x91b0c0,cream=0xeee9dd,frame=0x392f2b,edge=0x56423a
+  const blue=0x94b5cd,paint=0x91b0c0,cream=0xeee9dd,frame=0x392f2b,edge=0x56423a
   const slate=0x89675a
   function roof(center:number,ridge:number,run:number,fall:number,back:number,front:number){
     const slope=Math.atan2(fall,run),length=Math.hypot(fall,run)+1.4
@@ -34,7 +34,7 @@ export function facade({box,part,bar,beam,ball}:Parts){
   roof(708,80.1,51,43.5,806,849.4)
   lap(708,80.1,51,43.5,39,844.8,17)
   // Running bond terminates at the jambs and steps up the rake.
-  box(0x718e9e,704.5,20.05,845,93,40.1,.62)
+  box(0x829fb4,704.5,20.05,845.45,93,40.1,.62)
   for(let row=0;row<41;row++){
     const y=.696+row*1.391
     for(let i=0;i<26;i++){
@@ -42,7 +42,7 @@ export function facade({box,part,bar,beam,ball}:Parts){
       const x0=Math.max(left,658,708-(79.2-y)*51/43.5)
       const x1=Math.min(left+3.74,751,708+(79.2-y)*51/43.5)
       if(x1-x0<.21||(x0>685&&x1<731&&y>6))continue
-      box(blue,(x0+x1)/2,y,845.376,x1-x0,1.306,.97)
+      part('painted',blue,(x0+x1)/2,y,845.376,x1-x0,1.314,.97)
     }
   }
   for(const x of [685.96,730.04])box(cream,x,29,846,4,58,2.17)
@@ -70,16 +70,16 @@ export function facade({box,part,bar,beam,ball}:Parts){
     // Header bricks are set upright at the sill.
     const n=Math.round(w/1.534)
     box(0x698797,...pos(0,5.19,0),w,3.63,1.27,yaw)
-    for(let i=0;i<n;i++)box(blue,...pos(((i+.5)/n-.5)*w,5.19,.379),w/n-.075,3.556,1.286,yaw)
+    for(let i=0;i<n;i++)part('painted',blue,...pos(((i+.5)/n-.5)*w,5.19,.379),w/n-.075,3.556,1.286,yaw)
   }
   windowPane(708,846.018,40.13,0,true)
   // Inside the recess the brick bond runs perpendicular to the front
   // elevation. The last half-brick stops at the dark window return.
-  box(0x608092,575.51,21.5,844.5,.59,43,69)
+  box(0x88a3bc,575.548,21.5,844.5,.59,43,69)
   for(let row=0;row<31;row++)for(let j=-1;j<19;j++){
     const z=810+j*3.85+row%2*1.925
     const lo=Math.max(810.1,z),hi=Math.min(879,z+3.712)
-    if(hi-lo>.18)box(blue,575.595,.69+row*1.391,(lo+hi)/2,.627,1.295,hi-lo)
+    if(hi-lo>.18)part('painted',blue,575.595,.69+row*1.391,(lo+hi)/2,.627,1.312,hi-lo+.019)
   }
   box(cream,575.96,44,844.5,2.25,2.36,69)
   box(edge,577.91,46.2,844.5,2.98,2.31,69)

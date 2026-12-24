@@ -1,18 +1,18 @@
 import * as T from 'three'
-import {sculpt} from '../birds/shape'
-import {blade,cluster,goldCup,zinnia} from './nectar'
-import {butterflyWings} from './wings'
+import {sculpt,type ShapeBank} from '../birds/shape'
+import {blade,blend,cluster,goldCup,zinnia} from './nectar'
+import type {butterflyWings} from './wings'
 
 type P=[number,number,number]
 const ink=0x241c21,ivory=0xfff7dc
 
-export function butterflyModel(code:string,fine:boolean,frame?:string){
-  const root=new T.Group(),body=sculpt(fine),wings=butterflyWings(code,fine)
+export function butterflyModel(code:string,fine:boolean,frame?:string,bank?:ShapeBank,wings?:ReturnType<typeof butterflyWings>){
+  const root=new T.Group(),body=sculpt(fine,bank)
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.71})
   const gulf=code==='gulf',tiger=code==='tiger',peacock=code==='peacock',zebra=code==='zebra'
   const thorax=peacock?0x9e8969:gulf?0x935022:ink
   const dots=zebra||tiger?0xffde78:gulf?0xffc075:ivory
-  const bloom=sculpt(fine)
+  const bloom=sculpt(fine,bank)
   const yellow=frame==='gulf-yellow'
   const tubes=(tiger&&frame!=='tiger-side')||zebra||code==='spicebush'
   if(yellow)goldCup(bloom,fine)
@@ -20,13 +20,37 @@ export function butterflyModel(code:string,fine:boolean,frame?:string){
   else zinnia(bloom,code,fine,frame)
   if(!yellow)bloom.taper([0,-4.7,0],[0,-.4,0],.116,.086,0x567935)
   if(!tubes&&!yellow)for(const a of [.379,3.49])blade(bloom,[0,-2.38,0],a,2.84,.751,.955,fine)
-  body.loft([[-2.36,.581,.018,.018],[-2.24,.605,.096,.106],[-1.69,.62,.158,.157],
-    [-.58,.692,.174,.172],[-.31,.697,.11,.111]],(t,u)=>tiger&&Math.abs(u)<.47?dots:
-      u<-.55&&gulf?ivory:t*10%1<.09?0x59423b:thorax,30,24,0,{count:fine?1440:160,length:.047,width:.004,lift:.36,reverse:true})
-  body.oval([0,.704,0],[.493,.293,.259],gulf?(t,u,v)=>Math.cos(t*35+v*6+u*4)>.34?0x754224:0xb17138:thorax,0,30,{count:fine?1940:210,length:.072,width:.006,lift:.57,reverse:true})
+  // The abdomen has overlapping plates, paired rows of dull spots
+  // and a much paler underside. At this scale the sutures are visible.
+  const warm=peacock||gulf
+  const tip=peacock?-1.925:gulf?-2.153:-2.36
+  body.loft([[tip,.548,.018,.018],[tip+.15,.58,.095,.098],[-1.593,.62,.126,.134],
+    [-.76,.662,.157,.148],[-.31,.685,.111,.111]],(t,u,v,x)=>{
+      const plate=(10*t+.162*u+.044*v)%1
+      if(tiger&&Math.abs(u)<.45)return dots
+      if(warm){
+        const gold=gulf?0xd4884e:0xcabda2
+        if(u<-.46)return ivory
+        const streak=Math.cos(22*t-7*v)+.5*Math.cos(67*t+v*35)+.39*Math.sin(119*x+12*u)
+        const band=plate<.078?.082:u>.983?.25:.58
+        return blend(gulf?0x4a2c1c:0x796147,gold,band+.253*streak+.32*Math.abs(v))
+      }
+      return plate<.072?0x43312e:thorax
+    },48,27,0,{count:fine?3040:160,length:.065,width:.008,lift:.38,reverse:true})
+  body.oval([0,.704,0],[.493,.283,.243],warm?(t,u,v)=>blend(gulf?0x582912:0x4f483e,
+    gulf?0xc68147:0xbcac8b,.449+.255*Math.cos(t*36+v*5+u*3)+.15*Math.cos(t*131+v*31)+.194*Math.cos(v*14)):
+    thorax,0,38,{count:fine?3710:210,length:.085,width:.008,lift:.686,reverse:true})
   body.oval([.56,.693,0],[.235,.234,.258],thorax,0,24,{count:fine?540:60,length:.04,width:.003,lift:.42,reverse:true})
   for(const side of [-1,1]){
     const p=(x:number,y:number,z:number):P=>[x,y,side*z]
+    if(warm&&fine)for(let i=0;i<8;i++){
+      const length=.53+(1.285-(peacock?.18:0))*i/7
+      const width=.154-.037*(length/1.74)**2
+      const y=.704-.064*length
+      body.oval(p(-length,y+width*.61,width*.765),[.044,.026,.025],i%2?0x523525:0xffd6a3,0,6)
+      body.oval(p(-length+.018,y+.007,width),[.072,.035,.017],gulf?0xffe2b8:0xebe2cc,0,6)
+      if(gulf)body.oval(p(-length-.046,y+width*.856,width*.48),[.034,.024,.022],ink,0,6)
+    }
     if(gulf){
       for(let j=0;j<3;j++){
         const h=.514+j*.141
@@ -61,31 +85,39 @@ export function butterflyModel(code:string,fine:boolean,frame?:string){
       body.taper(knee,ankle,.026,.017,ink)
       body.taper(ankle,foot,.019,.009,ink)
     }
+    if(warm)for(let k=0;k<4;k++){
+      body.oval(p(.423+.076*k,.862+.056*Math.sin(k*.84),.121),[.034,.026,.024],ivory,.22,6)
+    }
     let prev=p(.664,.829,.099)
     for(let j=1;j<=16;j++){
-      const t=j/16,end=p(.664+1.33*t,.829+.42*t+.104*Math.sin(t*Math.PI),.099+.578*t)
+      const t=j/16,end=p(.664+(warm?1.702:1.43)*t,.829+.482*t+.132*Math.sin(t*Math.PI),
+        .099+(.65+(warm?.427:.17))*t**1.32)
       body.taper(prev,end,t>.875?.024:.012,t>.87?.025:.012,peacock&&j%2?0xe9d8b9:ink);prev=end
     }
-    body.oval(prev,[.094,.032,.032],gulf||peacock?0xe9ae65:ink,.23)
+    body.oval(prev,[.073,.023,.025],gulf||peacock?0xf9cd83:ink,.168)
   }
   let last:P=[.693,.487,0]
   for(let i=1;i<=18;i++){
     const t=i/18,next:P=[.693-.326*t+.254*Math.sin(t*Math.PI),.487-.55*t,0]
     body.taper(last,next,.017,.014,ink);last=next
   }
-  root.add(body.mesh(mat),wings.root,bloom.mesh(mat))
+  const corolla=bloom.mesh(mat)
+  if(peacock){corolla.position.x=-.85;corolla.scale.set(1.021,.932,1.138)}
+  root.add(body.mesh(mat),corolla)
+  if(wings)root.add(wings.root)
+  const resting=frame==='garden'&&code==='spicebush'?1.282:peacock?.126:gulf?.14:.226
   let closed=code==='monarch'||zebra||tiger
-  let angle=closed?1.43:.24
-  wings.tilt(angle)
+  let angle=closed?1.43:resting
+  wings?.tilt(angle)
   function fold(value:boolean,instant:boolean){
     closed=value
-    if(instant){angle=closed?1.43:.16;wings.tilt(angle);root.rotation.z=yellow&&closed?.937:0}
+    if(instant){angle=closed?1.43:resting;wings?.tilt(angle);root.rotation.z=yellow&&closed?.937:0}
   }
   function animate(t:number){
     if(yellow)root.rotation.z+=((closed?.937:0)-root.rotation.z)*.137
     const beat=Math.sin(2.3*t)*.056+Math.sin(3.67*t)*.016
-    angle+=((closed?1.415:.23)+beat-angle)*.113
-    wings.tilt(angle)
+    angle+=((closed?1.415:resting)+beat-angle)*.113
+    wings?.tilt(angle)
   }
   // Frame the painted silhouette and flower, excluding the transparent UV
   // border and lower stem. The body is 3.16 units from head to abdomen.

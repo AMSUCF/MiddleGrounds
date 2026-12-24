@@ -84,17 +84,102 @@ export function bankPlanting(p:Parts){
       }
     })
   }
-  for(const [a,b] of [[633,311],[645,314],[671,310],[681,304],[691,308],[696,302]]){
-    for(let i=0;i<9;i++){
-      const x=a+vary(4),z=b+vary(3),h=6+rand()*7
-      bar(0x688244,[x,0,z],[x,h,z],.061)
-      for(let j=0;j<9;j++)leaf(pick(fern),x,h*(.23+.061*j),z,.945,2.625,j*2.4,.84+j*.101)
-      for(let j=0;j<7;j++){
-        const yaw=i+j*2.4
-        part('petal',j%3?0xbd3018:0xf43d22,x+.34*Math.sin(yaw),h-j*.422,z+.34*Math.cos(yaw),.203,.692,.21,yaw,.788)
+  p.seeded(132740,()=>{
+    // Waterside shoots overhang the left edge as seen from the boat
+    // lift. Older brown twigs remain visible below the narrow foliage.
+    for(const [x,z,h] of [[733,249,28],[739,242,41],[747,241,44],[768,244,33]]){
+      level(grade(x,z),()=>{
+        for(let i=0;i<11;i++){
+          const a=i*2.398,d=6+rand()*12
+          const y=h*(.417+rand()*.63)
+          const top:XYZ=[Math.max(736,x+d*Math.sin(a)),y,z-d*Math.abs(Math.cos(a))]
+          const knee:XYZ=[x+(top[0]-x)*.31,.52*y,z-2.546]
+          p.limb(0x695645,[x,-.53,z],knee,i%3?.503:.827)
+          p.limb(0x594539,knee,top,.339)
+          for(let j=0;j<7;j++){
+            const q=j*2.39+a,t=.197+.133*j
+            const base:XYZ=[knee[0]+(top[0]-knee[0])*t,knee[1]+(y-knee[1])*t,knee[2]+(top[2]-knee[2])*t]
+            const end:XYZ=[Math.max(732.519,base[0]+4.61*Math.sin(q)),base[1]+vary(4.15),base[2]-6.842*Math.abs(Math.cos(q))]
+            bar(0x524838,base,end,.069,true)
+            for(let k=0;k<11;k++){
+              const f=.217+.078*k
+              leaf(pick([0x3f652e,0x34572e,0x486c37,0x406037,0x698041]),
+                base[0]+f*(end[0]-base[0]),base[1]+f*(end[1]-base[1]),base[2]+f*(end[2]-base[2]),
+                .538+rand()*.31,1.84+rand()*1.32,q+2.399*k,1.187+rand()*.917,'lance')
+            }
+          }
+        }
+      })
+    }
+  })
+  // Only a few widely separated red sprays rise above the creepers.
+  // A very thin, taller shoot leans out beside the lowest stair.
+  for(const [a,b,h] of [[634,310,11.71],[642,309,10.63],[674,311,9.66],[698.31,297,10.277]]){
+    level(grade(a,b),()=>{
+      let prev:XYZ=[a,0,b]
+      for(let i=1;i<=9;i++){
+        const t=i/9
+        const end:XYZ=[a+(a>694?-2.971:1.36)*t+.53*Math.sin(i*.783),t*h,b+Math.sin(i*.636)*.53+1.172*t]
+        bar(i<4?0x785833:0x53632e,prev,end,.117-.0076*i,true)
+        if(i>3)for(const s of [-1,1]){
+          const u=i*2.361+s*1.304
+          leaf(pick(fern),...end,.633,1.937,u,1.228)
+          if(i>5&&i%2===1){
+            const tip:XYZ=[end[0]+Math.sin(u)*2.123,end[1]+1.053,end[2]+Math.cos(u)*2.123]
+            bar(0x6d7339,end,tip,.047,true)
+            for(let j=0;j<4;j++){
+              const az=j*2.397+u
+              part('salvia',j%2?0xd63721:0xc52724,tip[0],tip[1]+j*.269,tip[2],
+                .754,.781,.974,az,-.46+.163*j)
+            }
+          }
+        }
+        prev=end
+      }
+    })
+  }
+  p.seeded(274312,()=>{
+    // The bank is closely carpeted at the cable stairs. Break up the
+    // outline with tiny paired leaves and weeds gathered at board edges.
+    for(let j=0;j<619;j++){
+      const x=j<491?681+vary(20.95):726.28+rand()*7.53
+      const z=291.53+rand()*28.43,h=rand()**2*2.439+.737
+      level(grade(x,z),()=>{
+        const tip:XYZ=[x+vary(.527),h,z+vary(.393)]
+        bar(0x39512f,[x,-.1,z],tip,.039,true)
+        for(let n=0;n<5;n++){
+          const t=.353+n*.143
+          leaf(pick(fern),x+t*(tip[0]-x),h*t,z+t*(tip[2]-z),.619,.789+rand()*.474,n*2.392+j,1.44+vary(.47),'herb')
+        }
+        if(j%17===0)for(let k=0;k<4;k++)
+          part('petal',0xe4e2d3,...tip,.15,.088,.212,k*1.57,.78)
+      })
+    }
+    // Straw and folded blades lean back over the dark cut beside the
+    // lower tread. The outer fans have several ochre, bent tips.
+    for(let j=0;j<22;j++){
+      const x=673+rand()*22.14,z=249.47+rand()*15.36
+      for(let i=0;i<17;i++){
+        const a=i*2.4+j,dried=i<6
+        const reach=dried?9.343:6.754+rand()*5.96
+        let az=Math.sin(a)*reach>701-x?-a:a
+        if(x<684&&z<260&&Math.cos(az)<0)az=Math.PI-az
+        part(dried?'grass':'lance',pick(dried?dry:strap),x,0,z,.437+rand()*.742,
+          reach*(dried?.639:1.447),reach,az,dried?.661+vary(.246):vary(.393),vary(.133))
       }
     }
-  }
+    for(const [x,z,h] of [[727,251,9.11],[735,264,10.37],[745,267,13.21],[739,309,10.64],
+      [744,335,21.29],[733,356,20.42],[716,363,17.78],[710,379,21.74],[604,354,32.19],[590,313,24.52],[589,346,39.37]]){
+      const bronze=x===744||x===733
+      for(let j=0;j<29;j++){
+        const a=j*2.3993,u=x+Math.sin(a)*h*.414,v=z+Math.cos(a)*h*.319
+        const color=bronze?pick([0x738336,0x867a39,0xa56529,0x686731]):pick([0x355431,0x456237,0x344d36,0x4a5c32])
+        if(x>726&&v<343&&u-h*.591<725.5)continue
+        if(v>343&&u>660&&u-h*.685<691)continue
+        part('bough',color,u,-.741,v,h*1.27,h*(.812+rand()*.426),h*.393,a,.318+rand()*.591,vary(.21))
+      }
+    }
+  })
   for(const [x,z,top] of [[703,313,heights.walk],[725,304,heights.walk],[703,270,heights.brick],[701,297,heights.tread]]){
     level(top,()=>{
       for(let j=0;j<12;j++){

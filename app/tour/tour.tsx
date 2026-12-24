@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {ArrowLeft,ListOrdered,Play,Pause,SkipBack,SkipForward,Bird,Dog,Flower2,Box,Image as PhotoIcon,X,Binoculars,ChevronDown,ChevronRight,CircleHelp,Map as MapIcon,MapPin,Navigation2,PawPrint,RotateCcw,Volume2,VolumeX,AudioLines} from 'lucide-react'
 import {closeupIds,items,areaName,photo,findItem,imageFor,isPlant,mapPath,tourOrder,tourPath,type Item,type Zone} from '../model'
 import {birds,count,range,stationURL,type Species} from '../birds/records'
-import {photographed,wildlife,butterflies,bees,taken,type Animal} from '../wildlife/records'
+import {photographed,photoFrames,wildlife,butterflies,bees,taken,type Animal} from '../wildlife/records'
 import {Detail} from '../guide'
 import {Entrance} from '../entrance'
 import {Modal} from '../modal'
@@ -62,8 +62,11 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
     if(location.hash===path)restart(i=>i+1)
     else location.hash=path
   }
+  // The camera can look into the next bed while Figment waits on
+  // the other side of its boundary. Label the area being shown.
+  const shownArea=framed?.zone??watching?.area??here.id
   const comparison=framed?imageFor(framed):watching&&(!('count' in watching)||photographed.includes(watching))?
-    photo('yard-'+watching.code):undefined
+    photo('yard-'+photoFrames(watching)[0][0]):undefined
   function seek(index:number){
     input.current.playback.seek=index
     open(null)
@@ -108,8 +111,8 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
     <canvas ref={canvas} onPointerUp={()=>audio.current?.enable()} tabIndex={0} aria-label={guided?"Guided walk with Figment. Space pauses or resumes. Escape to walk freely.":"3D garden tour with Figment. Walk with W and S, turn with A and D. Shift to run. E to inspect. F to meet Figment."}/>
     <div className="tour-head">
       <a href="#home" className="tour-btn" aria-label="Leave tour"><ArrowLeft/><span>Middle Grounds</span></a>
-      <label className="area-select"><MapPin/>{here.name}<ChevronDown/>
-        <select aria-label="Jump to a garden area" value={here.id} onChange={e=>{
+      <label className="area-select"><MapPin/>{areaName(shownArea)}<ChevronDown/>
+        <select aria-label="Jump to a garden area" value={shownArea} onChange={e=>{
           audio.current?.enable()
           const path=tourPath(e.target.value)
           if(location.hash===path)restart(i=>i+1)

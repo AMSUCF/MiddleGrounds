@@ -83,7 +83,7 @@ export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, g
   line(sidewalk, '#e5e0cd', 17)
   path('M418 1098L404 1151L518 1105L530 1058L524 1060L427 1094Z','#ccc6b4',ink,.9)
   path(drive, paving, ink)
-  for (const b of walk.paving) rect(...b, paving, ink)
+  for (const b of [...walk.paving,walk.towerPatio]) rect(...b, paving, ink)
   for (const [x,y] of walk.stones) rect(x-9,y-9,18,18,'#dec59e',ink,0.8,1)
   rect(364,1010,6,20,'#bd7449',ink)
   for(const [x,y] of [[343,1020],[354,887],[670,918]])round(x,y,6,'none',ink,1.5)
@@ -110,13 +110,13 @@ export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, g
   for (let i=0;i<8;i++) grass(402+i*5,816+i*10,12,greens[5],['#cba26c','#e4d0ae'])
   bush(429,943,21,greens[5])
   bush(390,837,24,greens[1])
-  round(353,817,17,'none',ink,2)
   for (let i=0;i<18;i++) bush(309+rnd(43),806+rnd(49),9,pick(greens))
   for (let i=0;i<13;i++) bush(289+rnd(58),925+rnd(52),10,greens[1],i%4===0?'#e46079':null)
   for (let i=0;i<8;i++) bush(287+rnd(23),860+rnd(48),11,pick(greens))
   for (let i=0;i<6;i++) palm(268+12*i,1009,10,greens[0])
   for (let i=0;i<7;i++) bush(310+i*2,928+6*i,12,greens[0])
-  for (const [x,y,c] of [[323,1038,'#bd5448'],[362,1036,'#ece4c8']]) {
+  rect(...walk.redBench,'#ac393a',ink)
+  for (const [x,y,c] of [[...walk.towers.pale,'#ece4c8'],[...walk.towers.red,'#bd5448']]) {
     round(x,y,8,c,ink)
     for(let i=0;i<4;i++)round(x+5*Math.cos(i*1.57),y+5*Math.sin(i*1.57),2.6,'#799649')
   }
@@ -138,6 +138,10 @@ export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, g
     round(x,y,2.6,'#775e44',ink)
   }
   path('M547 1082L552 1080L555 1090L550 1092Z','#3a3531',ink)
+  for (const [x,y,w,h] of walk.trellisBeds) {
+    rect(x,y,w,h,greens[1],'#ebe9d8',2.6,5)
+    for(let i=0;i<11;i++)round(x+w/2+(w/2-4)*Math.sin(2.4*i),y+h/2+(h/2-4)*Math.cos(i*1.31),2,greens[i%4])
+  }
   for (const {rect:[x,y,w,h],kind} of walk.beds) {
     rect(x-2,y+2,w,h,'#71573b',ink,0.5,4)
     rect(x,y,w,h,'#714d39',kind==='shoot'?'#fcf5d8':'#dfa37b',3,4)
@@ -147,5 +151,9 @@ export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, g
       else if(kind!=='wire') bush(a,b,kind==='herb'?3:4,greens[3],kind==='herb'?null:'#cb5531')
     }
     if(kind==='tomato'||kind==='wire') line('M'+pt(x+3,y+2)+'v'+(h-4),'#d8cfc0',1.2)
+  }
+  for(const [x,z] of [[353,817],[326,865]]){
+    round(x,z,14,'none',ink,1.6)
+    round(x,z,4,'none',ink,1)
   }
 }

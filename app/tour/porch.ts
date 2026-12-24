@@ -79,8 +79,11 @@ export function porch(p:Parts){
       for(let k=0;k<3;k++)bar(0x887045,at(k/3),at((k+1)/3),.109-.017*k,true)
       for(let k=0;k<7;k++){
         const length=2.81+rand()*1.68,dir=a+1.571*k
-        for(const s of [0,Math.PI])leaf(dark[(k+j)%5],...at(.283+.118*k),
-          length*.407,length,dir+s,1.87-.16*k+vary(.33),'leaf')
+        for(const s of [0,Math.PI]){
+          const close=x===581&&z<850||x===584||x===590
+          leaf(dark[(k+j)%5],...at(.283+.118*k),length*(close?.359:.407),length,dir+s,
+            1.87-.16*k+vary(.33),close?'toothed':'leaf')
+        }
       }
       if(x===614&&j%3===0){
         for(let k=0;k<5;k++)part('spoon',0xeaba2f,...at(1),.631,.472,1.121,k*1.257,-.39)

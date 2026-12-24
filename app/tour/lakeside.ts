@@ -12,13 +12,13 @@ export function lakeside(p:Parts){
   }
   const box=(c:number,x:number,y:number,z:number,w:number,h:number,d:number,a=0,b=0,r=0)=>
     part('plank',c,x,y,z,w,h,d,a,b,r)
-  const post=0x948677,wood=0xb5b198,pale=0xd5d5ce,iron=0x566574,steel=0xd6dbe0
+  const post=0xa29880,wood=0xb5b198,pale=0xd4d5d4,iron=0x52647c,steel=0xd6dbe0
   const pi=Math.PI,{pool,turn,brick,tread,walk,lower}=heights
   function cables(a:XYZ,b:XYZ){
-    beam(0xc5bfae,a,b,1.84,.58)
+    beam(0xe3e2dc,a,b,2.381,.728)
     for(let j=1;j<=10;j++){
       const u:XYZ=[a[0],a[1]-j*1.37,a[2]],v:XYZ=[b[0],b[1]-j*1.37,b[2]]
-      bar(steel,u,v,.066)
+      bar(steel,u,v,.083)
       for(const [x,y,z] of [u,v])part('bud',0x6a6d68,x,y,z,.891,.096,.893)
     }
   }
@@ -32,7 +32,7 @@ export function lakeside(p:Parts){
       const v=z+(j+.5)*depth
       box(j%5===1?0xd7d5c9:pale,x,y-.253,v,w,.506,depth-.071)
       for(const side of [-1,1])for(const sign of [-1,1])
-        part('disc',0x706b5c,x+side*(w/2-1.25),y+.009,v+sign*.296*depth,.062,.022,.062)
+        part('disc',0x817f77,x+side*(w/2-1.25),y+.009,v+sign*.296*depth,.062,.022,.062)
     }
     for(const side of [-1,1])box(wood,x+side*(w/2-.68),y-1.63,z+d/2,1.19,2.41,d)
   }
@@ -59,7 +59,10 @@ export function lakeside(p:Parts){
   const rise=(pool-turn)/4
   for(let j=0;j<4;j++){
     const x=705-5*j,y=turn+j*rise
-    box(0xc6c5bc,x-.1,y+rise*.43,331.5,.76,rise+.214,21)
+    box(0xa4a49b,x-.1,y+rise*.43,331.5,.76,rise+.214,21)
+    // Short overhang and the shadow line beneath each stair nosing.
+    part('plank',0xe4e1d3,x+.358,y+rise-.214,331.5,.644,.428,21.216)
+    box(0x66594c,x+.305,y+rise-.545,331.5,.152,.22,21)
     if(j<3)for(const d of [1.25,3.75])box(pale,x-d+.25,y+rise-.23,331.5,2.464,.46,21.2)
   }
   for(const z of [321,342]){
@@ -85,15 +88,16 @@ export function lakeside(p:Parts){
     const yaw=(side?pi/2:0)+.019*Math.sin(z*x)
     // The bank falls away under the last blocks. Run the courses down
     // below the soil, including at the outside corners.
-    for(let i=0;i<4;i++)part('brick',i?0x734838:0x895848,x,y+1.42-i*2.96,z,4.39,2.956,5.803,yaw)
-    part('brick',0xad775d,x,y+3.46,z,4.773,1.31,5.76,yaw)
+    const cap=y+.551*(z-274)/18+.33
+    for(let i=0;i<4;i++)part('brick',i?0x775a4c:0x916653,x,cap-1.878-i*2.96,z,4.39,2.956,5.803,yaw)
+    part('brick',0xb68772,x,cap+.162,z,4.773,1.31,5.76,yaw)
     for(let i=0;i<17;i++){
       const u=(i%2?1:-1)*2.24,v=rand()*5.55-2.77
-      part('round',i%4?0x805241:0x605337,x+(side?v:u),y+3.29+rand()*.671,z+(side?u:v),.162,.113,.139)
+      part('round',i%4?0x805241:0x605337,x+(side?v:u),cap-.13+rand()*.671,z+(side?u:v),.162,.113,.139)
     }
   }
-  for(let i=0;i<4;i++)for(const x of [700,728])curb(x,253.78+i*5.814,brick)
-  for(const x of [694.84,689,683.16])curb(x,271.22,brick,true)
+  for(let i=0;i<4;i++)for(const x of [700,728])curb(x,258.082+i*5.814,brick)
+  for(const x of [694.84,689,683.16])curb(x,275.523,brick,true)
   boardsAcross(714,256,22,19,brick,8)
   boardsAcross(714,251,22,5,lower,2)
   box(pale,714,(brick+lower)/2,256,22,brick-lower,.54)
@@ -106,17 +110,52 @@ export function lakeside(p:Parts){
       const x=714+(j%2?1:-1)*10.81*Math.sqrt(rand()),z=z1+.45+(z2-z1-.9)*rand()
       const ground=z1===275?grade(x,z):y
       part('round',[0x403227,0x594e3e,0x897751,0x65472b][j%4],x,ground+.052,z,
-        .05+.103*rand(),.043,.072+.292*rand(),rand()*6)
-      if(j%11===0)leaf(0x685032,x,ground+.089,z,.384,.786,j*2.4,1.53)
+        .065+.136*rand(),.046,.084+.338*rand(),rand()*6)
+      if(j%11===0)leaf(j%3?0x685032:0x79744c,x,ground+.094,z,.396,.997,j*2.4,1.53)
       if(j%18===0)bar(0x4f4333,[x,ground+.061,z],[x+rand()*3-1.5,ground+.069,Math.min(z2-.13,z+2.7)],.043)
     }
   }
-  frame('steps',698,1.34,325,55.9,2.713,.258,.14)
-  frame('threshold',713,brick+3.19,266,42.1,3.025,.357,.19)
-  frame('screen',662,17.1,396,58,3.11,.065,.19)
-  frame('pier',715,dockY+9,218,55.24,2.713,.209,.197)
-  frame('boathouse',781,dockY+22.23,126,71.18,-.552,.056,.194)
-  frame('dock',677,dockY+7.322,76,58.71,1.765,.387,.167)
+  // Parallel dirt lines below each projecting tread, weathered sides
+  // under the deck and twig litter across the turn and the lower boards.
+  p.seeded(231526,()=>{
+    for(let j=0;j<4;j++){
+      const x=705-5*j,y=turn+rise*(j+1)
+      box(0x534e44,x+.298,y-.544,331.5,.092,.211,20.944)
+      for(const z of [321.1,341.899])
+        box(0xc6c7bd,x-2.25,y-rise*.58,z,5.49,rise*.875,.388)
+    }
+    box(0x675e51,657,pool-2.324,320,65.946,.208,1.064)
+    for(const x of [625,646.44,667.56,689]){
+      const bottom=grade(x,321)
+      const h=pool-bottom
+      box(0x786952,x,pool-.573*h,322.476,1.341,.903*h,1.53)
+      beam(0x9a886a,[x,pool-h*.725,321.071],[x,pool-1.04,327.461],1.122,1.156)
+    }
+    for(const [a,b,h] of [[244,251,dockY],[251,256,lower],[256,275,brick],[275,293,brick],
+      [293,298,tread],[298,320,walk],[320,328,turn]]){
+      for(let j=0;j<(b-a)*.93;j++){
+        const x=714+(rand()>.5?1:-1)*(rand()**.5*9.911),z=a+.138+rand()*(b-a-.37)
+        const y=h+.083
+        const end:XYZ=[x+rand()*2.356-1.178,y,Math.min(b-.139,z+rand()*4.841)]
+        bar(j%3?0x41322c:0x93785c,[x,y,z],end,.042+rand()*.029,true)
+        if(j%4===1)bar(0x59493d,end,[end[0]-.741,y+.152,end[2]-.645],.033,true)
+        if(j%2===0)leaf([0x70452c,0x7b623f,0x717b49,0x94743a][Math.floor(j/2)%4],x,y+.068,z,.376,.896+rand()*.602,2.4*j,1.581)
+      }
+    }
+    for(const [x,z] of [[701,264],[700,270],[695,275],[728,264],[727,271]]){
+      for(let j=0;j<44;j++){
+        const a=j*2.3984,r=2.14*Math.sqrt(rand())
+        const u=x+Math.sin(a)*r,v=z+Math.cos(a)*r
+        part('round',j%5?0x7f715b:0xbfb999,u,brick+.969+(z-274)*.034,v,.043,.026,.073,a)
+      }
+    }
+  })
+  frame('steps',695.8,-1.51,325,50.317,2.671,.179,.157,.953,1.24)
+  frame('threshold',711.5,brick+.932,262.674,35.46,3.044,.524,.112,.859,1.196)
+  frame('screen',666,6.571,329,98.034,2.70,.048,.058,1.094,1.292)
+  frame('pier',716,dockY+3.184,206,72.874,2.868,.312,.072,.85,1.179)
+  frame('boathouse',783,dockY+11.427,139,72.275,-.568,.235,.151,.943,1.081)
+  frame('dock',684,dockY+4.539,84.111,40.826,1.208,.566,.093,.907,1.132)
 
   // Landing beside the palm, one-sided handrail, then the bend in
   // the boardwalk. The side landing and the lower walk are one level.
@@ -125,12 +164,12 @@ export function lakeside(p:Parts){
     const [x,z]=edge[i-1],[endX,endZ]=edge[i]
     beam(wood,[x,dockY-1,z],[endX,dockY-1,endZ],1.1,2)
     box(post,x,waterY+1.97,z,1.75,8.75,1.75)
-    if(i>6)continue
+    if(i>4)continue
     // The single rail turns toward the bench, stopping at its first upright.
-    const a=i===6?713:endX,b=i===6?97.06:endZ
+    const a=i===4?713:endX,b=i===4?97.06:endZ
     const n=Math.ceil(Math.hypot(a-x,b-z)/23)
     const cap=dockY+13.814
-    beam(pale,[x,cap,z],[a,cap,b],2.04,.65)
+    beam(0xcac4b9,[x,cap,z],[a,cap,b],2.731,.675)
     for(const y of [dockY+5.81,cap-1.39])beam(post,[x,y,z],[a,y,b],.76,2.12)
     for(let k=0;k<n;k++){
       const u=x+(a-x)*k/n,v=z+(b-z)*k/n
@@ -141,6 +180,20 @@ export function lakeside(p:Parts){
   box(post,713,dockY+4.09,97.06,1.55,18.87,1.55)
   for(let j=0;j<28;j++)leaf(0x95764d,675+rand()*50,dockY+.093,230+rand()*16,.38,1.02,j*2.4,1.43)
 
+  // Water is visible between the submerged crosspieces under the side
+  // landing. Their reflections can be seen through the stained railing.
+  p.seeded(123132,()=>{
+    for(const z of [225.14,217.42,209.7,201.98]){
+      beam(0x514633,[670,waterY+.631,z],[704+(226-z)*.197,waterY+.631,z],1.367,1.57)
+      box(0x493c31,670,waterY-.141,z,1.689,2.76,1.748)
+    }
+    for(const [x,z] of [[665,246.62],[665,226],[702,226],[710.333,183.667],[718.667,141.333],[727,99]]){
+      for(const y of [dockY+5.81,dockY+12.425]){
+        bar(0x555046,[x-.81,y,z],[x+.82,y,z],.317)
+        bar(steel,[x-.944,y,z],[x+.91,y,z],.183)
+      }
+    }
+  })
   level(dockY+2.8,()=>{
   // Slip, suspended lift, guide cables and triangular end bracing.
   for(const x of [763,807]){
@@ -159,8 +212,22 @@ export function lakeside(p:Parts){
       beam(iron,[785,49,z],[785+24*s,41,z],1.6,1.9)
     }
   }
+  // Housings, spools and paired black cables just inboard of the
+  // cross beams. The dark cradles remain suspended above the lake.
+  p.seeded(785134,()=>{
+    for(const z of [76,134]){
+      const steel=0x232930
+      box(steel,785,39.007,z,5.28,2.78,2.37)
+      bar(0x485159,[766,39.663,z],[804,39.663,z],.411)
+      for(const x of [766,804,785]){
+        bar(steel,[x-1.18,38.716,z],[x+1.18,38.716,z],1.146)
+        for(const s of [-1,1])bar(0x49505c,[x+s*1.193,38.716,z],[x+s*1.317,38.716,z],1.217)
+        if(x!==785)bar(0x313233,[x+.723,38.716,z+1],[x+.367,-4.236,z+.367],.076)
+      }
+    }
+  })
   for(const z of [76,134]){
-    box(0x957d61,785,-4.4,z,39,1.5,2)
+    box(0x606267,785,-4.4,z,39,1.5,2)
     for(const x of [766,804])bar(iron,[x,-4.4,z],[x,41,z],.12)
   }
   for(const x of [774,796]){
@@ -201,6 +268,23 @@ export function lakeside(p:Parts){
     bar(0xcabfab,previous,next,.116)
     previous=next
   }
+  // The near upright carries a short gray pipe and an outdoor faucet.
+  p.seeded(130210,()=>{
+    const y=dockY+2.836
+    bar(0xb3b4af,[761.79,y,148.71],[761.79,y+10.21,148.71],.224)
+    bar(0xb2af9d,[761.79,y+10.21,148.71],[760.68,y+10.21,148.71],.289)
+    bar(0xbfb697,[760.76,y+10.36,148.71],[760.31,y+9.716,148.71],.241)
+    bar(0x87785a,[760.913,y+10.213,148.71],[760.913,y+10.889,148.71],.12)
+    bar(0x887047,[760.913,y+10.917,148.088],[760.913,y+10.917,149.337],.142)
+    // A single tied line trails toward the diagonal rim.
+    let prev:XYZ=[756.53,dockY+.13,146.227]
+    for(let j=0;j<21;j++){
+      const t=(j+1)/21
+      const end:XYZ=[756.53-5.863*t-1.04*Math.sin(t*6.864),dockY+.127,146.227+10.38*t]
+      bar(0xabac98,prev,end,.119)
+      prev=end
+    }
+  })
   // Bent silver tube returns over the water. Two planks form each back.
   for(const x of [680,689]){
     box(steel,x,dockY+.19,44.7,1.75,.38,10.5)
@@ -236,13 +320,23 @@ export function lakeside(p:Parts){
     // on past the end of the seat to meet the long side at the corner.
     for(const h of [11.033,14.387])beam(pale,at(0,h,2.011),at(length+backExtension,h,2.011),.883,2.411)
   }
+  p.seeded(112125,()=>{
+    // Squared end boards on both arms, with uprights recessed behind
+    // the backrest and visible from the open water.
+    beam(0xbcb8ac,[655.977,dockY+6.033,81.25],[655.977,dockY+6.033,88.84],.943,2.228)
+    beam(0xbdb7ae,[663.327,dockY+6.012,44.742],[666.749,dockY+6.012,44.918],.891,2.21)
+    for(let j=0;j<8;j++){
+      const x=656.956+7.894*j,z=89.122+1.085*j
+      box(0x887b6b,x,dockY+8.448,z,1.419,14.74,1.417,-.138)
+    }
+  })
   bench(656.27,89.038,712.85,96.88,7)
   bench(660.02,44.21,657,80.84,5,5.975)
   // The wooden seat at the other end of the path has a lattice back.
   level(grade(481,253),()=>{
-  frame('seat',481,9.35,253,35.4,.49,.464,.31)
-  const cedar=0x90664f
-  for(let i=0;i<6;i++)box(cedar,481,8.11,249.976+i*1.467,29.37,.748,1.388)
+  frame('seat',481,9.05,253,31.16,-.572,.608,.41,1.129)
+  const cedar=0x907469
+  for(let i=0;i<6;i++)box(cedar,481,8.11,249.976+i*1.467,29.37,.767,1.349)
   for(const x of [467,495]){
     const s=Math.sign(x-481)
     box(cedar,x,9.56,249,1.436,19.26,1.33,0,-.044)
@@ -264,6 +358,20 @@ export function lakeside(p:Parts){
     }
     for(const y of [7.111,12.576,18.173])bar(0xc7b7a2,point(14,y,.523),point(14,y,.81),.106)
   }
+  p.seeded(481253,()=>{
+    // The left end and the bottom lattice rail are speckled with lichen.
+    for(let j=0;j<163;j++){
+      const u=rand()*26.39-13.2,r=.038+.121*rand()**2
+      const y=j<44?6.583+rand()*.98:8.336+rand()*.986
+      const z=j<44?257.61:249.382-y*.043+.651
+      part('petal',j%4?0xa0a192:0x798572,481+u,y,z,r,r*.736,.034,j*.34)
+    }
+    for(let k=0;k<21;k++){
+      const x=481+(rand()-.5)*22,z=249.74+rand()*7.39
+      if(k%4)bar(0x96846a,[x,8.512,z],[x+1.214*rand(),8.522,z+.639*rand()],.023,true)
+      else leaf(0x9d7137,x,8.563,z,.287,.628,k*2.578,1.571)
+    }
+  })
   for(const y of [8.85,17.942])box(cedar,481,y,249.382-y*.043,28.443,1.237,1.253)
   })
 }

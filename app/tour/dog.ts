@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Footing} from './footing'
 import {vest} from './harness'
 import {sculpt,type Sculpt} from '../birds/shape'
 import {cord,cream,fawn,finish,headSculpt,honey,section,smooth,tau,tint,toast,upright,type Point,type Profile} from './coat'
@@ -65,25 +66,27 @@ function makeLeg(body:T.Group,fur:T.MeshStandardMaterial,front:boolean,side:numb
   paw.position.y=-c-.169
   finish(hip,upper,fur);finish(knee,lower,fur);finish(paw,foot,fur)
   const bend=front?-1:1
-  const stepFoot=(phase:number,stride:number,amount:number,bob:number,run:number,ground:number)=>{
+  const stepFoot=(phase:number,stride:number,amount:number,bob:number,run:number,support?:Footing)=>{
     const q=(phase+(side===1?.5:0)+(front?0:.5-.104*run))%1
-    const stance=.357-run*.115
+    const climb=support?.incline??0
+    const stance=.357-run*.115+.077*climb
     const swing=max(0,(q-stance)/(1-stance)),flex=sin(PI*swing)
     const step=q<stance?q/stance-.5:.5-smooth(swing)
     const back=step*stride*stance*amount
-    const lift=flex*flex*amount*(.507+.318*run)
+    const lift=flex*flex*amount*(.507+.318*run+.258*climb)
+    const ground=support?.contact(x,z+back+(front?-.071:.165))??0
     const shift=back*(front?.296:.226)
     hip.position.z=z+shift
     const angle=(front?-.21:.13)+back*.31+flex*(front?.652:-.311)*amount
     const reach=back-shift+(front?-.071:.165)-c*sin(angle)
     const drop=y+bob-.169-lift-c*cos(angle)-ground
-    const d=min(a+b-.001,Math.hypot(drop,reach))
+    const d=min(a+b-.001,max(abs(a-b)+.001,Math.hypot(max(.218,drop),reach)))
     const angleA=Math.acos(min(1,(a*a+d*d-b*b)/(2*a*d)))
     const angleB=Math.acos(min(1,(b*b+d*d-a*a)/(2*b*d)))
-    hip.rotation.x=-Math.atan2(reach,drop)+bend*angleA
+    hip.rotation.x=-Math.atan2(reach,max(.218,drop))+bend*angleA
     knee.rotation.x=-bend*(angleA+angleB)
     ankle.rotation.x=-angle-hip.rotation.x-knee.rotation.x
-    paw.rotation.x=angle+flex*(front?.552:-.308)*amount
+    paw.rotation.x=angle+flex*(front?.552:-.308)*amount-climb*(support?.slope??0)*.827
     paw.position.z=-.169*sin(angle)
     paw.position.y=-c-.169*cos(angle)
   }
@@ -119,17 +122,20 @@ export function figment(){
   finish(tail,curl,fur)
   const legs=[true,false].flatMap(front=>[-1,1].map(side=>makeLeg(body,fur,front,side)))
   let phase=0,amount=0,breath=0
-  function animate(t:number,speed:number,dt:number,slope=0,portrait=false,azimuth=0,tilt=0){
+  function animate(t:number,speed:number,dt:number,slope=0,portrait=false,azimuth=0,tilt=0,support?:Footing){
     const look=portrait?1:0
-    const run=smooth((abs(speed)-38)/34),stride=7.94+run*5.408
-    amount+=(min(1,abs(speed)/22)-amount)*(1-Math.exp(-dt*19))
+    // Match the support phase to the ground speed, including the
+    // shorter deliberate steps along the five-unit stair treads.
+    const run=smooth((abs(speed)-38)/34)
+    const stride=5.018+2.922*smooth((abs(speed)-9.4)/13.6)+run*5.408
+    amount+=(min(1,abs(speed)/10)-amount)*(1-Math.exp(-dt*19))
     phase=(phase+speed*dt/stride+1)%1
     const step=phase*tau,beat=sin(step*2)
     const bob=amount*(.021+(.093+.074*run)*cos(step*2+.44))+.017*sin(t*2.631)
     body.position.y=bob
     body.rotation.x=slope
     body.rotation.z=.008*sin(t*2.53)+.019*amount*cos(step)
-    for(const leg of legs)leg.stepFoot(phase,stride,amount,bob,run,0)
+    for(const leg of legs)leg.stepFoot(phase,stride,amount,bob,run,support)
     const idle=1-amount
     const sniff=idle*max(0,sin(t*1.024-.423))**5*(1-look)
     const excited=max(amount*(.537+.463*run),look*smooth(.63+.746*cos(.775*t)))

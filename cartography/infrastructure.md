@@ -37,8 +37,8 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 
 | Feature and photo | Walk | Time | Drawing x, y | Visible detail |
 | --- | --- | --- | --- | --- |
-| [Hose across the brick path](../public/field/patio-lines.webp) | Front | 4:31 | 343, 1020 | Black hose loops across the brickwork beside a large dark bin. The hose may move between visits. |
-| [Pocket planters](../public/field/tower-berries.webp) | Front | 4:31 | 323, 1038 | Red and pale planting towers flank the brick paving. |
+| [Hose across the brick path](../public/field/patio-lines.webp) | Front | 4:31 | 321, 1017 | Black hose loops across the brickwork beside a large dark bin. The hose may move between visits. |
+| [Pocket planters](../public/field/tower-berries.webp) | Front | 4:31 | 338, 1017 | From the copper beds, the pale tower stands to the left of the red tower. A low red bench sits behind the dark bin on the paved terrace. |
 | [Rectangular planter](../public/field/tub.webp) | Front | 4:53 | 367, 1020 | A long terracotta-colored container with an open grid sits beside the pavers and loose hose. |
 | [Vine canopy](../public/field/vine.webp) | Front | 4:57 | 314, 950 | Trailing stems meet in a dense green roof over the side path. Only a few lengths of the support show through the leaves. |
 | [L-shaped bed](../public/field/shoots.webp) | Front | 5:49 | 325, 898 | Rows of shoots follow the bend of a light corrugated bed. A path runs behind it. |

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {wingSamples} from './wing-samples'
 
 // One half of the insect, viewed from above. The leading edge is at the
 // top of the pattern. Each half has two independent overlapping membranes.
@@ -9,7 +10,7 @@ const tailed=[
 const shapes:Record<string,string[]>={
   tiger:tailed,spicebush:tailed,
   monarch:['M11 208C116 118 357 0 430 18C506 41 402 172 334 220Q301 247 258 260L10 252Z',
-    'M17 215Q148 172 342 212C359 241 325 339 270 371Q241 396 210 397Q165 417 130 403Q34 400 17 266Z'],
+    'M17 215Q148 168 334 204C382 224 359 302 321 368Q286 423 242 440Q177 455 117 371Q25 319 17 266Z'],
   zebra:['M11 210C114 153 356 19 441 44Q519 61 454 125C369 207 238 231 146 245L8 252Z',
     'M15 216Q247 168 315 213Q339 254 244 310Q140 374 63 334Q12 309 15 216Z'],
   gulf:['M11 210C162 125 381 1 449 34Q502 58 453 94Q427 103 428 124Q393 130 392 150Q362 158 364 180Q331 184 325 204Q278 232 232 244L10 254Z',
@@ -242,11 +243,12 @@ function paint(code:string,back:boolean,under:boolean,fine:boolean){
 }
 
 export function butterflyWings(code:string,fine:boolean){
-  const root=new T.Group(),hinges:T.Group[]=[]
+  const root=new T.Group(),hinges:{pivot:T.Group,back:boolean}[]=[]
+  const sample=wingSamples(code)
   for(const back of [true,false]){
     const faces=[false,true].map(under=>paint(code,back,under,fine))
     const g=new T.BufferGeometry(),pos=[],uv=[],tri=[]
-    const n=fine?50:22
+    const n=fine?72:22
     for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){
       const u=j/n,v=i/n,d=Math.atan2(v-.43,u)
       const camber=u*(.195*Math.cos(v*5-1.97)+.029*Math.sin(34*d)+.012*Math.cos(d*71))+.081*(u-u*u)
@@ -258,7 +260,9 @@ export function butterflyWings(code:string,fine:boolean){
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(tri);g.computeVertexNormals()
     const pair=new T.Group()
+    const edge=new Path2D(shapes[code][+back])
     for(const mat of faces){
+      if(fine)sample(mat,g,edge,back,mat.side===T.BackSide)
       const wing=new T.Mesh(g,mat)
       wing.castShadow=mat.side===T.FrontSide
       pair.add(wing)
@@ -267,13 +271,27 @@ export function butterflyWings(code:string,fine:boolean){
       const pivot=new T.Group(),wing=pair.clone()
       pivot.position.set(-.01,.785,side*.097)
       pivot.scale.z=side
-      pivot.add(wing);hinges.push(pivot);root.add(pivot)
+      pivot.add(wing);hinges.push({pivot,back});root.add(pivot)
     }
   }
   function tilt(value:number){
-    for(const pivot of hinges){
-      pivot.rotation.x=-pivot.scale.z*value
-      pivot.children[0].rotation.y=-value*(code==='zebra'?.675:.57)
+    for(const {pivot,back} of hinges){
+      // The overlapping wings sweep independently as they fold up.
+      // The hindwing remains broad while the forewing rises to the apex.
+      const folded=T.MathUtils.smoothstep(value,.24,1.48)
+      const monarch=code==='monarch'
+      const sweep=code==='zebra'?.617:monarch?(back?.717:.526):code==='tiger'?(back?.675:.397):
+        code==='peacock'||code==='gulf'?(back?.436:.351):code==='spicebush'?(back?.573:.598):.461
+      pivot.rotation.x=-pivot.scale.z*(value+(back?.029:-.015))
+      const panel=pivot.children[0]
+      panel.rotation.y=-value*sweep
+      panel.position.x=back?-.096:0
+      panel.scale.x=monarch?(back?1.032:1.173):back&&code==='gulf'?1.364:code==='peacock'?(back?1.223:1.172):code==='spicebush'?.924:1
+      panel.scale.z=1+(back&&monarch?.193:code==='spicebush'?.045:.012)*folded
+      if(back){
+        // Keep the inner margin alongside the abdomen during the fold.
+        panel.position.z=folded*(monarch?.349:code==='tiger'?.347:0)
+      }
     }
   }
   return {root,tilt}

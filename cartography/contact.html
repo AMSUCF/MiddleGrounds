@@ -11,24 +11,51 @@
   canvas{display:block;width:100%;height:auto}
   main canvas{width:356px;height:214px}
   section{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
-  article{background:#182920}
+  article{background:#182920;min-width:0}
+  .vertical:not(.pairs){grid-template-columns:repeat(6,1fr)}
+  .vertical canvas{max-height:24vw;object-fit:contain}
+  .vertical span{display:block;font-size:12px}
+  .pairs{grid-template-columns:repeat(3,1fr)}
+  .pairs article{display:grid;grid-template-columns:59fr 41fr;align-items:center}
+  .pairs article span{grid-column:1/-1;padding:0 5px}
+  .pairs img{width:100%;height:100%;max-height:11.52vw;object-fit:contain}
+  .pairs canvas{max-height:11.52vw;object-fit:contain}
+  .pairs article i{font-size:12px;color:#b7cfc0;text-align:center}
+  dialog{width:min(96vw,1370px);padding:0;background:#111;color:#fff;border:none}
+  dialog::backdrop{background:#000c}
+  dialog form{display:flex;justify-content:space-between;align-items:center;margin:6px 10px}
+  dialog article{display:flex;align-items:center;justify-content:space-evenly}
+  dialog canvas,dialog img{width:auto;max-width:100%;max-height:84vh;object-fit:contain}
+  dialog canvas:has(+img){width:60%}
+  dialog img{width:40%}
+  section canvas{cursor:zoom-in}
+  .pairs span b{font-size:12px;font-weight:400;color:#a5d4bf;margin-left:8px}
 </style>
 <header>
   <button id="back">Previous</button>
   <button id="next">Next</button>
   <select id="view" aria-label="Camera">
-    <option>Stops</option><option>Route</option><option>Transitions</option>
+    <option>Stops</option><option>Route</option><option>Transitions</option><option>Photo pairs</option>
   </select>
   <select id="page" aria-label="Sheet"></select>
   <label><input type="checkbox" id="upright"> Portrait</label>
+  <button id="measure">Profile playback</button>
+  <button id="sight" disabled>Check sightlines</button>
   <span id="progress"></span>
 </header>
 <main><canvas></canvas><div></div></main>
 <section></section>
+<dialog aria-labelledby="detail">
+  <form method="dialog"><strong id="detail"></strong><button>Close</button></form>
+  <article></article>
+</dialog>
 <script type="module">
+import {sightlines} from './sightlines.mjs'
 import {start} from '../app/tour/walk.ts'
 import {clockText,duration,guide,halts,arrivalTime} from '../app/tour/circuit.ts'
-import {zone} from '../app/model.ts'
+import {zone,findItem,photo,imageFor} from '../app/model.ts'
+import {wildlife,photographed,isInsect,photoFrames} from '../app/wildlife/records.ts'
+import {animalCode} from '../app/tour/circuit.ts'
 import * as T from 'three'
 // Local Vite-only review page. Use the actual cameras, masks, poses, and
 // navigation code. No uploaded images, mock WebGL or capture dependencies.
@@ -54,7 +81,8 @@ let current
 let shots=halts
 let loaded=false,serial=0
 function options(){
-  shots=[halts,route,lenses][mode.selectedIndex]
+  shots=[halts,route,lenses,halts][mode.selectedIndex]
+  sheet.classList.toggle('pairs',mode.selectedIndex===3)
   page.replaceChildren()
   for(let i=0;i<shots.length;i+=perPage){
     const option=document.createElement('option')
@@ -64,16 +92,88 @@ function options(){
 }
 options()
 mode.onchange=()=>{options();if(loaded)show()}
+function enlarge(frame,label,img){
+  const full=select('dialog'),copy=document.createElement('canvas')
+  copy.width=frame.width;copy.height=frame.height
+  copy.getContext('2d').drawImage(frame,0,0)
+  select('#detail').textContent=label.textContent
+  select('dialog article').replaceChildren(copy)
+  if(img)select('dialog article').append(img.cloneNode())
+  full.showModal()
+}
+// Sample real playback, including the switch from a walking view to
+// each study. Count animation frames, with no image capture in the loop.
+const button=select('#sight')
+button.onclick=()=>{
+  if(button.textContent!=='Check sightlines')return
+  const id=++serial
+  measure.disabled=true
+  input.previewHeight=portrait.checked?844:720
+  sightlines({canvas,input,sheet,progress,vertical:portrait.checked,button,
+    active:()=>id===serial,done:()=>{measure.disabled=false},enlarge})
+}
+const measure=select('#measure')
+measure.disabled=true
+measure.onclick=()=>{
+  const id=++serial
+  sheet.classList.remove('pairs','vertical')
+  const checks=['stone-post','sandhill','ripe-berry','seat','threshold','dove','store','pigeon']
+  sheet.replaceChildren()
+  const vertical=portrait.checked
+  input.previewHeight=vertical?844:720
+  canvas.style.width=vertical?'390px':'1280px'
+  canvas.style.height=vertical?'844px':'720px'
+  measure.disabled=button.disabled=true
+  input.paused=false
+  let j=0
+  const sample=()=>{
+    const key=checks[j++]
+    if(!key){
+      progress.textContent='Finished '+checks.length+' playback samples'
+      input.paused=true;measure.disabled=button.disabled=false
+      return
+    }
+    const stop=halts.findIndex(h=>h.id===key)
+    input.playback={pace:1,hold:false,scrub:arrivalTime(stop)-1.48}
+    progress.textContent='Playing '+key
+    const times=[]
+    const log=document.createElement('article')
+    sheet.append(log)
+    let start,last,slowest=0,offset=0
+    requestAnimationFrame(function count(now){
+      if(id!==serial)return
+      start??=now
+      if(last!==undefined&&now-start>252){
+        times.push(now-last)
+        if(now-last>slowest){slowest=now-last;offset=last-start-1480}
+      }
+      last=now
+      if(now-start<3150){requestAnimationFrame(count);return}
+      const fps=1000*times.length/times.reduce((a,b)=>a+b,0)
+      times.sort((a,b)=>a-b)
+      const ms=f=>Math.round(times[Math.floor(f*(times.length-1))])
+      log.textContent=key+' · '+canvas.width+'×'+canvas.height+' · '+fps.toFixed(1)+' fps · median '+ms(.5)+' ms · p95 '+ms(.95)+' ms · max '+ms(1)+' ms at '+Math.round(offset)+' ms'
+      sample()
+    })
+  }
+  sample()
+}
 const error=text=>{progress.textContent=text}
 window.addEventListener('error',e=>error(e.message))
 T.DefaultLoadingManager.onError=url=>error('Missing '+url)
-T.DefaultLoadingManager.onLoad=()=>{if(!loaded){loaded=true;show()}}
+let loading=false
+T.DefaultLoadingManager.onStart=()=>{loading=true}
+T.DefaultLoadingManager.onLoad=()=>{loading=false;if(!loaded){loaded=true;show()}}
 start(canvas,select('main div'),input,audio,()=>{},()=>{},()=>error('WebGL unavailable'),s=>{current=s})
 function show(){
+  sheet.classList.toggle('vertical',portrait.checked)
+  sheet.classList.toggle('pairs',mode.selectedIndex===3)
+  measure.disabled=button.disabled=false
   const id=++serial
   const vertical=portrait.checked
-  canvas.style.width=vertical?'194px':'356px'
-  canvas.style.height=vertical?'356px':'214px'
+  input.previewHeight=vertical?844:720
+  canvas.style.width=vertical?'292px':'600px'
+  canvas.style.height=vertical?'613px':'360px'
   const from=page.selectedIndex*perPage,to=Math.min(from+perPage,shots.length)
   sheet.replaceChildren()
   select('#back').disabled=!from;select('#next').disabled=to===shots.length
@@ -93,6 +193,7 @@ function show(){
     let since
     requestAnimationFrame(function capture(now){
       if(id!==serial)return
+      if(loading)return requestAnimationFrame(capture)
       if(shots===lenses){
         if(current?.index===i&&current.showing)since??=now
         if(since===undefined||now-since<280)return requestAnimationFrame(capture)
@@ -100,7 +201,34 @@ function show(){
       const item=document.createElement('article'),frame=document.createElement('canvas')
       frame.width=canvas.width;frame.height=canvas.height
       frame.getContext('2d').drawImage(canvas,0,0)
-      item.append(frame,(i+1)+' '+shots[i].id)
+      const label=document.createElement('span')
+      const key=shots[i].id
+      label.textContent=(i+1)+' '+key
+      item.append(frame)
+      if(mode.selectedIndex===3){
+        const itemData=findItem(key),animal=wildlife.find(a=>a.code===animalCode(key))
+        const url=itemData?imageFor(itemData):animal&&(isInsect(animal)||photographed.includes(animal))?
+          photo('yard-'+photoFrames(animal)[0][0]):null
+        if(url){
+          const img=new Image()
+          img.src=url;img.alt=key+' reference'
+          img.onerror=()=>error('Missing '+url)
+          item.append(img)
+        }else{
+          const note=document.createElement('i')
+          note.textContent='No yard portrait'
+          item.append(note)
+        }
+        const name=document.createElement('b')
+        name.textContent=itemData?.name??animal?.name
+        label.append(' · ',name)
+      }
+      frame.tabIndex=0
+      frame.setAttribute('role','button')
+      frame.setAttribute('aria-label','Inspect '+(i+1)+' '+key)
+      frame.onclick=()=>enlarge(frame,label,item.querySelector('img'))
+      frame.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();frame.click()}}
+      item.append(label)
       sheet.append(item)
       i++;view()
     })

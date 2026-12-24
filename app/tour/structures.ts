@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Parts} from './batch'
+import type {Parts,XYZ} from './batch'
 import {grade} from './grounds'
 import {facade} from './facade'
 import {shed} from './shed'
@@ -17,12 +17,16 @@ export function structures(parts:Parts){
     // Dark, shallow nursery cans. The top dressing is recessed below
     // a thin rolled rim and mottled with grit, twigs and pale perlite.
     part('pot',c,x,y+r*.773,z,r,r*1.546,r)
-    part('disc',0x3c2b1c,x,y+r*1.409,z,r*.876,.12,r*.876)
+    part('soil',0x493622,x,y+r*1.409,z,r*.876,.12,r*.876)
     parts.seeded(Math.floor(x*1327+z*17),()=>{
       for(let k=0;k<31;k++){
         const a=2.4*k,d=r*Math.sqrt(rand())*.756
         part('petal',[0x76513c,0x573823,0xb0a089,0x483120,0x30241a,0x604733][k%6],
-          x+Math.sin(a)*d,y+r*1.46,z+Math.cos(a)*d,r*.087,.081,r*.055,a)
+          x+Math.sin(a)*d,y+r*1.466,z+Math.cos(a)*d,r*(.056+.02*Math.cos(a)),.044,r*.031,a,.338*Math.sin(a))
+      }
+      if(x>780&&x<813&&z>587&&z<609){
+        nurseryPlant(parts,x,y+r*1.454,z,r,y>.25)
+        return
       }
       const h=r*(1.4+rand()*2.7)
       const reedy=z<570
@@ -99,7 +103,9 @@ export function structures(parts:Parts){
   for(let z=252;z<849;z+=3)box(rail,866+z*.046,12,z,.38,24,.38)
   for(const y of [3,21])for(let z=252;z<849;z+=9)
     bar(rail,[866+z*.046,y,z],[866+(z+9)*.046,y,z+9],.43)
-  for(const [x,z] of [[660,887],[581,963],[413,613],[455,449],[395,810]]){
+  // The short adjustable lamps at the boulder are modeled with the
+  // stone. A full-height path lantern here would obscure the display.
+  for(const [x,z] of [[660,887],[413,613],[455,449],[395,810]]){
     box(rail,x,4,z,.64,8,.64)
     part('disc',0xe3d4af,x,8,z,1.3,1.5,1.3)
     part('cone',0x61676c,x,9.5,z,3,1.7,3)
@@ -126,12 +132,12 @@ export function structures(parts:Parts){
   box(0x9a9d97,474,24,791,3,11,7)
   for(const z of [791,795,800])bar(white,[473,0,z],[473,26,z],.38)
   bar(0x503a31,[473,2,613],[473,49,613],.83)
-  parts.frame('dish',438,9.18,558,25.226,-.489,.453,.338)
+  parts.frame('dish',438,8.936,558,22.215,-.117,.388,.447,.637)
   parts.frame('stone-cluster',416,.14,532,34.9,.14,1.238,.176)
-  parts.frame('trays',327,8.6,739,33.29,1.58,.823,.384)
-  parts.frame('arch',800,17,878,49.87,-.19,.11,.28)
+  parts.frame('trays',328,8.814,739.947,28.76,1.763,.941,.512,1.227)
+  parts.frame('arch',799.23,18.619,876.127,55.122,-.334,.129,.256,1.036)
   // Pale blue basin, foot ring and small stone figure.
-  const blue=0xa5c7d9
+  const blue=0x84b7e2
   part('disc',blue,438,5.98,558,.418,11.96,.418)
   for(const a of [0,pi/2])box(blue,438,.371,558,8.46,.189,.207,a)
   part('disc',blue,438,12,558,5,.507,5)
@@ -140,12 +146,19 @@ export function structures(parts:Parts){
     box(blue,438+4.935*Math.sin(a),12.618,558+4.935*Math.cos(a),.812,1.423,.221,a)
     box(0xd5e5ec,438+4.958*Math.sin(a),13.318,558+4.958*Math.cos(a),.814,.134,.263,a)
   }
-  part('water',0xbacee3,438,12.366,558,4.813,.164,4.813)
+  part('water',0x98c7e4,438,12.366,558,4.813,.164,4.813)
   part('disc',rail,438,12.677,558,1.74,.443,1.74)
   part('disc',0xc7baa0,438,12.746,558,1.784,.086,1.784)
   part('disc',0x242425,438,12.916,558,1.633,.141,1.633)
-  part('disc',0xc39229,438,13.118,558,.514,.326,.514)
-  for(let n=0;n<7;n++)part('bud',0xf6c340,438+.481*Math.sin(n*.897),13.304,558+.481*Math.cos(n*.897),.292,.238,.288)
+  part('disc',0xb89930,438,13.239,558,.218,.664,.218)
+  for(let n=0;n<7;n++)part('bud',0xd8ba37,438+.32*Math.sin(n*.897),13.584,558+.32*Math.cos(n*.897),.239,.095,.192)
+  parts.seeded(438558,()=>{
+    for(let k=0;k<11;k++){
+      const a=k*2.399,u=Math.sin(a),v=Math.cos(a)
+      part('round',k%2?0x533623:0x645449,438+u*1.131,16.509,554.24+v*1.663,.161,.071,.085)
+    }
+    leaf(0x7c5b35,440.912,12.482,559.534,.638,.946,1.066,1.441,'herb')
+  })
   box(blue,438,14.347,554.142,3.1,3.756,1.64)
   part('disc',0xc9c5ad,438,16.34,554.24,2.228,.323,2.11)
   part('brick',0x293441,438,14.822,555.045,1.583,1.931,.236)
@@ -164,7 +177,8 @@ export function structures(parts:Parts){
   for(let n=0;n<10;n++)box(rail,452,1+n*1.26,602,.5,.65,18)
   ball(rail,457,.4,376,4,3,4)
   for(let n=0;n<6;n++)box(steel,457,1.3,376,.4,.4,7,n*.55)
-  box(0xaa3e2c,798,31,495,8,1,6)
+  // The tray hangs from the outer hook. Only the sleeve meets the pole.
+  part('pole',0x323031,798,24.928,495,.536,.587,.536)
   part('pole',0x3f779a,855,4,278,3.6,10,3.6,0,pi/2)
   bar(white,[849,0,278],[849,12,278],.81)
   bar(white,[849,12,278],[855,12,278],.81)
@@ -183,7 +197,7 @@ export function structures(parts:Parts){
     for(const y of [2.161,5.927])part('pole',0xe59fb2,x,y,z,.282,.462,.282)
   }
   coil(846,376,rail,6.5);coil(873,248,rail,5,5)
-  coil(805,539,steel,6,4);coil(670,918,post,8);coil(343,1020,rail,8,2)
+  coil(805,539,steel,6,4);coil(670,918,post,8);coil(321,1017,rail,6.5,2)
   coil(354,887,0x87812c,5,3)
   box(white,349,4,888,.83,8,.83)
   bar(0xb66d37,[874,.35,251],[878,.35,299],.26)
@@ -192,9 +206,9 @@ export function structures(parts:Parts){
   parts.seeded(133315,()=>flatHose(parts))
   for(const [x,z,c] of [[817,549,0x32638c],[813,556,0xe6e6d8],[817,560,0x879b45]])pot(x,0,z,4.3,c)
   for(const [x,z] of [[835,503],[836,509],[810,524],[812,534],[812,544],[809,571],[805,574]])pot(x,0,z,3.18,0x31332e)
-  bar(rail,[328,.34,1040],[337,.34,1026],.44)
-  bar(rail,[337,.34,1026],[354,.37,1017],.44)
-  bar(rail,[354,.37,1017],[359,.37,1002],.44)
+  bar(rail,[318,.34,1042],[317,.34,1021],.44)
+  bar(rail,[317,.34,1021],[326,.37,1022],.44)
+  bar(rail,[326,.37,1022],[353,.37,1029],.44)
   part('pot',0x474649,312,6.3,1027,6.27,12.6,6.27)
   part('disc',0x353731,312,12.66,1027,5.9,.2,5.9)
 
@@ -212,15 +226,15 @@ export function structures(parts:Parts){
       for(const dz of [-2.57,2.57])box(rail,788+sign*6.61,h*.49,z+dz,.414,h,.437)
     }
     for(let k=0;k<18;k++)box(0x323633,781.527+.762*k,h+.179,z,.469,.43,5.622)
-    for(let j=0;j<3;j++)pot(783+j*5,2.4+i*3,z,1.97,0x30312c)
+    for(let j=0;j<3;j++)pot(783+j*5,2.4+i*3,z,[2.016,2.273,1.893][(i+j)%3],0x2a2b2b)
   }
-  parts.frame('racks',788,7,596,23.86,1.29,.521)
+  parts.frame('racks',790.947,9.219,593.846,14.351,1.204,.766,.453,.991)
   for(let i=0;i<6;i++)pot(761+i*3.7,0,598,1.8)
   for(let i=0;i<23;i++){
     const x=798+i%4*3.814,z=589+Math.floor(i/4)*3.816
     pot(x+rand()*.38,0,z+rand()*.61,1.1+rand()*.671,0x373832)
   }
-  parts.frame('nursery',799,4,593,13.54,1.05,.691)
+  parts.frame('nursery',801.874,4.961,594.468,13.719,.837,1.151,.418,.972)
   for(let i=0;i<30;i++)pot(777+3.12*(i%6),0,571+Math.floor(i/6)*3.1,1.52,rail)
   for(let j=0;j<10;j++)pot(830+5.89*(j%2),0,598+Math.floor(j/2)*5.89,2.7,j%3?rail:white)
   // The spring view with the brown rabbit reveals complete double
@@ -234,16 +248,35 @@ export function structures(parts:Parts){
     bar(rail,gate(i/48,z),gate((i+1)/48,z),.467)
     if(i%4===0)bar(rail,gate(i/48,870),gate(i/48,880),.293)
   }
-  for(let i=0;i<45;i++){
-    let last=gate(0,870+rand()*10)
-    for(let j=1;j<=29;j++){
-      const a=rand()*2*pi
-      const next=gate(j/29,875+Math.sin(a)*6.41,21.44+Math.cos(a)*2.15)
-      bar(i%3?0x685244:0x856b52,last,next,.093+rand()*.106,true)
-      if(i%4===0&&j>7&&j<22){
-        const fork=gate((j+.65)/29,878+Math.sin(a)*8.41,22+Math.cos(a)*3.21)
-        bar(0x654834,next,fork,.087,true)
-        if(i%12===0)leaf(0x516735,...fork,1,2.36,a,1.38)
+  // Long canes follow each arch rail, with smaller shoots wrapping
+  // round neighboring canes. Leave the bare black feet visible.
+  for(let i=0;i<28;i++){
+    const f=rand(),z=870+10*f,phase=rand()*2*pi
+    let last=gate(0,z)
+    for(let j=1;j<=41;j++){
+      const t=j/41,a=phase+j*(.631+.051*i)
+      const next=gate(t,z+Math.sin(a)*1.981+.437*(rand()-.5),21.44+Math.cos(a)*2.121)
+      bar([0x654232,0x554034,0x806454,0x58422e][i%4],last,next,.095+rand()*.121,true)
+      if(j>2&&j<40&&rand()<.284){
+        const b=a+rand()*2.316,sign=i%2?1:-1
+        const length=(.83+rand()*.974)*Math.sin(pi*t)
+        const dry=[0x907260,0x75503c,0x816c62,0x66493a,0x96765a][i%5]
+        let prev=next
+        for(let k=1;k<=9;k++){
+          const w=k/9,d=length*w,curve=b+2.671*w
+          const tip=gate(t+sign*d*.054+Math.sin(curve)*.006*w,
+            next[2]+(Math.sin(b)+Math.sin(curve)*.263)*d*5.573,21.44+Math.cos(a)*2.121+
+            d*(2.55+Math.cos(curve)*1.093)+.951*w*(rand()-.5))
+          bar(dry,prev,tip,.082-.044*w,true)
+          if(k===4||k===7){
+            const q:XYZ=[tip[0]+Math.cos(k*2.4+b)*1.294,tip[1]+1.943*rand()-.801,tip[2]+2.513*Math.sin(b+k)]
+            bar(dry,tip,q,.046,true)
+            const tail:XYZ=[q[0]+Math.sin(b*6)*1.3,q[1]-rand()*1.829,q[2]+1.69*Math.sin(b+k)]
+            bar(dry,q,tail,.028,true)
+            if(rand()<.036)leaf(0x5f7038,...tail,.521,1.364,b,1.037)
+          }
+          prev=tip
+        }
       }
       last=next
     }
@@ -282,4 +315,64 @@ function flatHose(p:Parts){
   geometry.computeVertexNormals()
   const surface=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,side:T.DoubleSide})
   p.level(0,()=>p.place(new T.Mesh(geometry,surface),0,0,0))
+}
+
+// Some cans have just a few leaves. Others are well past the pot rim,
+// with a fine, offset pair at each node and dry branches caught between.
+function nurseryPlant(p:Parts,x:number,y:number,z:number,r:number,shelf:boolean){
+  const {rand,bar,part,leaf}=p,turn=2.399
+  const colors=[0x527031,0x79a14b,0x658b46,0x3e642a,0x699450]
+  const needle=shelf&&x>791&&z<594
+  const dry=shelf&&(x<785||z>598)
+  const habit=rand(),small=habit<.269,thin=habit>.751
+  const count=needle?4:dry?3:small?3:4
+  const height=needle?5.923:dry?3.09:r*(1.47+3.927*rand())
+  const center:XYZ=[x,y,z]
+  for(let j=0;j<count;j++){
+    const a=turn*j+habit*3.1,h=height*(.48+rand()*.69),reach=r*(.617+1.211*rand())
+    const branch=(t:number):XYZ=>{
+      const len=reach*(.157*t+.843*t*t)
+      return [x+len*Math.sin(a),y+h*t-(needle?h*.846*t**3:0),z+len*Math.cos(a)]
+    }
+    const tan=dry||needle&&j===1
+    let last=center
+    for(let n=1;n<=6;n++){
+      const end=branch(n/6)
+      bar(tan?0x9c784b:thin?0x948670:0x526d33,last,end,.061-.0051*n,true)
+      last=end
+      if(n<2)continue
+      for(const sign of [-1,1]){
+        const angle=a+sign*(.949+.369*Math.sin(n*4.42))+.281*rand()
+        const l=.329+rand()*.936
+        if(needle){
+          const q:XYZ=[end[0]+Math.sin(angle)*1.635*l,end[1]+1.118*l,end[2]+Math.cos(angle)*l*1.693]
+          bar(tan?0x935129:0x787c2d,end,q,.025,true)
+          for(let k=0;k<10;k++){
+            const t=k*.101
+            part('grass',tan?0xb76a29:0x719443,end[0]+(q[0]-end[0])*t,end[1]+(q[1]-end[1])*t,
+              end[2]+(q[2]-end[2])*t,.053,.646,.825,angle+k*turn,.74+rand())
+          }
+        }else if(dry&&n<6){
+          if(n>4)bar(0x73654a,end,[end[0]+l*Math.sin(angle),end[1]+l,end[2]+l*Math.cos(angle)],.028,true)
+        }else{
+          const hue=colors[(n+j)%colors.length],size=(small?1.056:thin?.896:1.163)*l
+          leaf(hue,...end,(thin?.42:.684)*size,size,angle,1.19+.632*rand()-.031*n,thin?'leaf':'herb')
+          if(!shelf&&!small&&n%2===0){
+            const q:XYZ=[end[0]+Math.sin(a+.71*sign)*1.573*l,end[1]+l*.76,end[2]+Math.cos(a+.71*sign)*1.573*l]
+            bar(0x6b7439,end,q,.029,true)
+            for(let k=0;k<3;k++)leaf(colors[(k+n)%5],...q,.317,.532+rand()*.291,angle+k*turn,.543+rand(),'herb')
+          }
+        }
+      }
+    }
+    if(!shelf||dry){
+      const u=x+.197*Math.sin(j*5),v=z+.241*Math.cos(j*4)
+      bar(0x734b30,[u,y,v],[u+.678*Math.sin(a),y+.037,v+.834*Math.cos(a)],.049,true)
+    }
+  }
+  if(!shelf&&x>801&&x<802.33&&z>591&&z<598){
+    const stake:XYZ=[x+.63,y+8.32,z+.814]
+    bar(0x917451,center,stake,.097)
+    bar(0xbe9b61,[x+.562,y+7.047,z+.732],[x+.971,y+8.427,z+.926],.033,true)
+  }
 }

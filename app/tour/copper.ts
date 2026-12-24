@@ -3,14 +3,14 @@ import type {Parts,XYZ} from './batch'
 
 // Front walk 3:03–3:39. A single corrugated sheet wraps all four ends,
 // with a narrow silver safety strip over the dark rolled upper edge.
-export function raisedBed(p:Parts,x:number,z:number,w:number,d:number){
+export function raisedBed(p:Parts,x:number,z:number,w:number,d:number,pale=false){
   const points:number[]=[],colors:number[]=[],faces:number[]=[]
   const corner=4.75,m=w/2-corner,n=d/2-corner
   const row=12,count=row*4
-  const copper=new T.Color(0xc58867),rim=new T.Color(0xb9b2a8)
+  const paint=new T.Color(pale?0xe5e3d9:0xc58867),rim=new T.Color(pale?0xa49d8b:0xb9b2a8)
   const profile=Array.from({length:66},(_,i)=>{
     const y=-.07+i*.128,a=2*Math.PI*(y-.738)/1.557
-    return {y,r:corner-.237+.237*Math.cos(a),color:copper,light:.931+.102*Math.cos(a)}
+    return {y,r:corner-.237+.237*Math.cos(pale?a*.621:a),color:paint,light:.931+.102*Math.cos(pale?a*.621:a)}
   })
   for(const [y,inset,c] of [[8.314,.437,.47],[8.478,.312,.63],[8.585,.137,.89],[8.621,.043,1.07],
     [8.598,-.172,.89],[8.493,-.323,.693],[8.312,-.512,.542],[8.013,-.69,.434]])
@@ -30,10 +30,30 @@ export function raisedBed(p:Parts,x:number,z:number,w:number,d:number){
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.setIndex(faces);g.computeVertexNormals()
   const metal=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.529,metalness:.264})
-  p.place(new T.Mesh(g,metal),x,0,z)
+  // A thin powder coat with fine streaks below the rolled lip. Splash
+  // marks collect around the first corrugation at mulch level.
+  metal.onBeforeCompile=shader=>{
+    shader.uniforms.coat={value:p.grain}
+    shader.vertexShader='varying vec3 corrugation;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n corrugation = position;')
+    shader.fragmentShader='uniform sampler2D coat; varying vec3 corrugation;\n'+
+      shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 axis=vec2(corrugation.x-.817*corrugation.z,corrugation.y);
+        vec4 rain=texture2D(coat,axis*vec2(.119,.029));
+        vec4 paint=texture2D(coat,axis*vec2(.257,.461));
+        float dirt=1.-smoothstep(.13,1.41,axis.y-.625*(rain.g-.357));
+        float flake=smoothstep(.772,.88,paint.b+.245*(paint.a-.51));
+        diffuseColor.rgb*=(.871+.162*rain.g+.097*paint.b+.09*(paint.a-.5))*(1.-dirt*(.131+.612*rain.r));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.326,.229,.174),flake*.351);
+      `)
+  }
+  const panel=new T.Mesh(g,metal)
+  if(pale)panel.scale.y=.644
+  p.place(panel,x,0,z)
   // Two vertical lines of screws plus fasteners at the seams in long runs.
-  for(const sign of [-1,1])for(let i=0;i<5;i++){
-    const y=.738+1.557*i
+  for(const sign of [-1,1])for(let i=0;i<(pale?3:5);i++){
+    const y=(pale?.475:.738)+1.557*i
     for(const u of (w>24?[-m,.125*m,m]:[0])){
       const at:XYZ=[x+u,y,z+sign*d/2]
       p.part('disc',0x685047,...at,.173,.133,.173,0,Math.PI/2)
@@ -50,7 +70,7 @@ export function raisedBed(p:Parts,x:number,z:number,w:number,d:number){
 // flowers, a few dry shoots hanging over the rim and tall hollow blades.
 // Keep this seasonal layer away from the drip lines visible in December.
 export function sprays({part,leaf,bar,rand,frame}:Parts){
-  frame('metal',313,8.46,1088,52.9,.604,.449,.573)
+  frame('metal',331.7,12.36,1078.3,48.4,-.303,.286,.212,.996,1.306)
   const drift=(r:number)=>r*(2*rand()-1)
   const olive=[0x748843,0x79963d,0x6d8038,0x94a64e]
   for(const [cx,cz,num] of [[326,1083,37],[327,1090,42],[316,1093,25],[311,1081,26],

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sculpt,type Sculpt} from '../birds/shape'
+import {sculpt,type Sculpt,type ShapeBank} from '../birds/shape'
 import {blend} from './nectar'
 
 type Point=[number,number,number]
@@ -10,20 +10,20 @@ const shell=()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.62})
 
 // Local x runs from the abdomen to the head. Each folded pair has a curved
 // membrane and a separate network of raised leading edges and cross veins.
-function wings(coat:Coat,s:number,fine:boolean){
-  const group=new T.Group(),ribs=sculpt(fine),amber=coat==='amber'
+function wings(coat:Coat,s:number,fine:boolean,bank?:ShapeBank){
+  const group=new T.Group(),ribs=sculpt(fine,bank),amber=coat==='amber'
   const points=[],index=[]
   const vein=amber?0x986338:0x413542
-  const membrane=new T.MeshStandardMaterial({color:amber?0xe4b06b:0x91879d,roughness:.31,
-    metalness:.1,side:T.DoubleSide,transparent:true,opacity:amber?.32:.47,depthWrite:false})
+  const membrane=new T.MeshStandardMaterial({color:amber?0xf5c783:0x746d87,roughness:.31,
+    metalness:.1,side:T.DoubleSide,transparent:true,opacity:amber?.36:.508,depthWrite:false})
   const length=coat==='collar'?1.32:coat==='dark'?1.83:1.6
   for(const back of [true,false]){
     const point=(t:number,v:number):Point=>{
       const f=(back?.72:1)*t
       const spread=Math.sin(t*Math.PI)**.49*(.172+.109*t)
       const d=(v-.5)*2*spread
-      return [-length*f,.03+.048*Math.sin(t*Math.PI)-f*(amber?-.18:.19)+d*.61-(back?.068:0),
-        s*(.02+f*(amber?.58:coat==='straw'?.055:.079)+d*(back?.68:.86)-(back?.081:0))]
+      return [-length*f,.03+.058*Math.sin(t*Math.PI)-f*(amber?-.151:.13)+d*.61-(back?.068:0),
+        s*(.02+f*(amber?.563:coat==='straw'?-.171:.079)+d*(back?.68:.86)-(back?.081:0))]
     }
     const base=points.length/3
     for(let i=0;i<=26;i++)for(let j=0;j<=6;j++){
@@ -59,8 +59,8 @@ function wings(coat:Coat,s:number,fine:boolean){
   return group
 }
 
-function bee(coat:Coat,fine:boolean){
-  const root=new T.Group(),body=sculpt(fine),head=sculpt(fine)
+function bee(coat:Coat,fine:boolean,bank?:ShapeBank){
+  const root=new T.Group(),body=sculpt(fine,bank),head=sculpt(fine,bank)
   const amber=coat==='amber',dark=coat==='dark',straw=coat==='straw',collar=coat==='collar'
   const fuzz=amber?0xbd955f:dark?0x5a4a43:straw?0xbca369:cream
   const chitin=amber?0x563125:0x211d28
@@ -68,32 +68,43 @@ function bee(coat:Coat,fine:boolean){
   body.loft([[-abdomen,.418,.007,.007],[-1.29,.423,.207,.224],[-1.02,.465,.346,.348],
     [-.73,.504,.39,.396],[-.48,.53,.329,.343],[-.32,.532,.196,.203],[-.24,.553,.049,.06]],
     (t,u)=>{
-      const ring=(t+.036*u)*5.9%1
-      if(amber)return ring<.19?0xdac7a7:ring<.58?0x5a3021:0x855035
+      const ring=(t+.031*u+.002*Math.cos(u*31))*5.9%1
+      if(amber)return blend(ring<.236?0xe4d3b8:0x41241e,0xac652f,ring<.214?.16:.362+.208*Math.sin(6*ring+1.3*u)+.079*Math.sin(81*t+28*u))
       if(straw&&t>.61)return ring<.86?gold:0xb39765
       return ring<.154?dark?0x41373a:0x342e31:0x15141c
     },52,20,0,{count:fine?780:175,length:.047,width:.004,lift:.54,reverse:true})
   const coatColor=(x:number,y:number,z:number)=>{
     if(dark)return x>.19?cream:y>.15?0x242028:0x493c37
-    if(straw&&x*x+(y-.39)**2+z*z<.044)return 0x302728
+    if(straw){
+      const radius=x*x+(y-.39)**2+z*z
+      const grain=Math.sin(z*81+17*y-x*6)+.81*Math.cos(y*49-x*64)
+      return blend(0x1a1419,blend(0x876b45,0xffed9d,.673+.294*grain),
+        .943*Math.min(1,(radius-.021)/.051)+.124*grain)
+    }
     return y<-.27?chitin:fuzz
   }
-  body.oval([.012,.576,0],[.49,.401,.443],(_,u,v,x,y)=>coatColor(x,y-.576,.443*v),.033,45)
+  body.oval([.012,.576,0],[.49,.401,.443],(_,u,v,x,y)=>coatColor(x,y-.576,.443*v),.033,45,{count:fine?8600:450,length:amber?.074:straw?.123:.094,width:.008,lift:.77,reverse:true})
   // Short, individually tapered hairs follow the surface normal. The black
   // abdomen of the right-hand bee stays glossy and nearly bare.
   function hairs(x:number,y:number,rx:number,ry:number,rz:number,n:number,thorax:boolean){
+    if(bank?.load)return
     const count=fine?n:Math.floor(n*.25)
     for(let i=0;i<count;i++){
-      const h=1-2*(i+.5)/count,a=i*2.39996+.07*Math.sin(107*i),r=Math.sqrt(1-h*h)
+      const h=1-2*(i+.5+.43*Math.cos(i*59.527))/count,a=i*2.39996+.302*Math.sin(107*i),r=Math.sqrt(1-h*h)
       const dx=r*Math.cos(a),dz=r*Math.sin(a),u=dx*rx,v=h*ry
-      const c=thorax?coatColor(u,v,dz*rz):straw&&u>.16?fuzz:amber?0xdcb076:black
-      const len=(thorax?.074:.049)*(.785+.47*Math.sin(i*7)+.181*Math.sin(i*34.36))
+      const c=thorax?coatColor(u,v,dz*rz):straw&&u>.072?fuzz:black
+      const len=(thorax?straw?.114:.074:.049)*(.785+.47*Math.sin(i*7)+.181*Math.sin(i*34.36))
       body.taper([x+u*.957,y+v*.957,rz*.957*dz],[x+u+(dx-.38)*len,y+v+len*h,(rz+len)*dz],
         fine?.008:.012,0,i%5===0&&c===fuzz?cream:c)
     }
   }
   hairs(.012,.576,.49,.401,.443,3300,true)
-  if(!collar)hairs(-.86,.48,.556,.382,.38,1080,false)
+  if(amber&&fine)for(let k=0;k<1140;k++){
+    const t=Math.sin(k*791.53)*.92,r=Math.sqrt(1-t*t),a=2.4*k,d=.389*r*(1+.188*t)
+    const x=-.875+.601*t,y=.461+.078*t+d*Math.cos(a),z=d*Math.sin(a)
+    body.taper([x+.015,y-.012,z*.92],[x-.075,y+.033*Math.cos(a),z+.036*Math.sin(a)],.006,0,k%3?0xc89f6f:0xdfcdaa)
+  }
+  if(!collar&&!amber)hairs(-.86,.48,.556,.382,.38,1080,false)
   head.oval([0,0,0],[.283,.289,.329],chitin,-.33,28,{count:fine?1040:150,length:.066,width:.005,lift:.75,reverse:true})
   head.oval([.17,-.081,0],[.121,.174,.19],amber?0x85532f:0x33272a,.32)
   const membranes:T.Group[]=[]
@@ -120,11 +131,20 @@ function bee(coat:Coat,fine:boolean){
         // below the upper flower. End each tarsus against the spike.
         leg[2]=[dx+.046,.19,s*.33]
         leg[3]=[.20-.475*j,-.235-.15*j,s*.424]
-        leg[4]=[.223-.337*j,-.425-.121*j,s*.357]
-        leg[5]=[.248-.318*j,-.513-.144*j,s*.26]
+        leg[4]=[j===2?-.608:.223-.302*j,-.462-.177*j,s*.359]
+        leg[5]=j===2?[-.473,-1.037,s*.317]:[.276-.273*j,-.496-.219*j,s*.287]
       }
       for(let k=0;k<leg.length-1;k++){
-        const radius=[.058,.065,j===2?.081:.051,.027,.013][k]
+        const radius=[.038,.045,j===2?.055:.036,.018,.009][k]
+        if(fine&&k<4){
+          const a=leg[k],b=leg[k+1]
+          for(let h=0;h<38;h++){
+            const t=(h+.5)/38,yaw=h*2.397
+            const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t
+            const len=radius*(1.754+.386*Math.sin(h*1.556))
+            body.taper([x,y,z],[x+len*Math.cos(yaw),y+len*Math.sin(yaw),z+len*s*.73],.005,0,h%11===0?fuzz:chitin)
+          }
+        }
         body.taper(leg[k],leg[k+1],radius,radius*.76,chitin)
         body.oval(leg[k],[radius,radius,radius],chitin,0,7)
       }
@@ -141,7 +161,7 @@ function bee(coat:Coat,fine:boolean){
         body.taper([x,y,z],[x-.123,y+.039*Math.sin(i*3),z+.072*s],.011,0,black)
       }
     }
-    const wing=wings(coat,s,fine)
+    const wing=wings(coat,s,fine,bank)
     membranes.push(wing);root.add(wing)
   }
   head.taper([.215,-.194,0],[.338,-.523,0],.032,.009,0x552518)
@@ -161,30 +181,51 @@ function bee(coat:Coat,fine:boolean){
 // Fluted rays and a raised disc of curled florets, built into the model so
 // all six feet remain at the flower even when the portrait is turned over.
 function flower(s:Sculpt,x:number,y:number,z:number,r:number,orange:boolean,fine:boolean){
-  const rays=orange?12:7
+  const rays=orange?12:6
   for(let i=0;i<rays;i++){
     const a=i*tau/rays+.079*Math.sin(i*8),dx=Math.cos(a),dz=Math.sin(a)
     s.surface(fine?29:16,fine?20:12,(t,u,v)=>{
-      const d=r*(.226+t*(.78+.029*Math.sin(i*23))-.024*t**12*Math.cos(v*9))
-      const w=r*(orange?.212:.247)*v*Math.sin(t*Math.PI)**.4*(.71+.46*t)
-      const h=r*(-.106*t+.079*Math.sin(t*Math.PI)+.084*t*Math.sin(i*2.2)+
-        (.028*u+.009*Math.cos(15*v)+.063*v*v)*Math.sin(t*Math.PI)**.41)
+      // The white rays spread like a fan and break into shallow lobes.
+      // Push their corners outward, scoring a notch on either side.
+      const tip=orange?-.024*t**12*Math.cos(v*9):
+        t**6*(.039+.037*v*v-.073*Math.exp(-((Math.abs(v)-.36)**2)*108)+.011*Math.cos(19*v+i))
+      const d=r*(.226+t*(.762+.061*Math.sin(i*23))+tip)
+      const w=r*(orange?.212:.289)*v*Math.sin(t*Math.PI)**(orange?.4:.26)*(.71+.46*t)
+      const h=r*(-.106*t+.079*Math.sin(t*Math.PI)+.117*t*Math.sin(i*2.2)+
+        (.019*u+.021*Math.cos(15*v)+.008*Math.sin(32*v+1.5*t)+.076*v*v)*Math.sin(t*Math.PI)**.41)
       return [x+dx*d-dz*w,y+h,z+dz*d+dx*w]
     },(t,u,v)=>{
-      const stripe=.098*Math.cos(v*15+.31*t)+.043*Math.sin(v*31-t*1.91)
+      const stripe=.145*Math.cos(v*15+.31*t)+.087*Math.sin(v*31-t*1.91)+.073*Math.sin(i*2)
       if(orange)return blend(0xb81b08,0xff4314,.36+.46*t+stripe+.159*Math.sin(i*8)+.124*u)
-      return blend(0xe6c283,blend(0xbcc9df,0xf7f8f5,.522+.175*u+stripe),.17+2.87*t)
+      return blend(0xd3a961,blend(0x8298bc,0xf2faff,.424+.205*u+stripe),.17+2.87*t)
     })
   }
   const radius=r*(orange?.407:.306)
   s.oval([x,y+.039*r,z],[radius,.117*r,radius],0xdb8612,0,20)
-  const florets=fine?257:151
+  const florets=orange?fine?243:131:fine?129:77
   for(let i=0;i<florets;i++){
     const a=i*2.39996,f=Math.sqrt((i+.4)/florets),u=Math.cos(a),v=Math.sin(a)
     const px=x+radius*f*u,pz=z+radius*f*v,py=y+r*(.148-.054*f*f+.03*Math.cos(7*i))
+    if(!orange){
+      const tilt=(.019+.038*Math.sin(i*4.19))
+      const rise=py+r*(.038+.037*Math.cos(i*1.69))
+      const top:Point=[px+r*tilt*u,rise,pz+r*tilt*v]
+      s.taper([px,y+.043*r,pz],top,r*.032,r*.023,i%4?0xbb6905:0x934010)
+      // Curved lobes fan away from each dark centre.
+      for(let j=0;j<(fine?3:2);j++){
+        const dir=a*.693+j*2.0944
+        const xx=r*Math.sin(dir),zz=r*Math.cos(dir)
+        const base:Point=[top[0]+.006*xx,rise-.013*r,top[2]+.006*zz]
+        const bend:Point=[top[0]+.019*xx,rise+.037*r,top[2]+.019*zz]
+        const tip:Point=[top[0]+.034*xx,rise+.024*r,top[2]+.034*zz]
+        s.taper(base,bend,.012*r,.016*r,j===0?0xe78404:0xe5990b)
+        s.taper(bend,tip,.016*r,.003*r,i%3===1?0xffb806:0xffc437)
+      }
+      continue
+    }
     const top:Point=[px+u*r*.013,py+r*.047,pz+v*r*.013]
-    s.taper([px,y+.032*r,pz],top,r*.034,r*.017,i%5===1?0xe58411:0xf7aa06)
-    s.taper(top,[px+.043*r*u,py+r*.052,pz+.043*r*v],r*.018,r*.013,i%3===0?0xffba0e:0xffd43b)
+    s.taper([px,y+.032*r,pz],top,r*.034,r*.017,i%5===1?0xe58411:0xcb7408)
+    s.taper(top,[px+.043*r*u,py+r*.052,pz+.043*r*v],r*.018,r*.013,i%3===0?0xf89c0e:0xffbe31)
     s.taper([px+.043*r*u,py+r*.052,pz+.043*r*v],[px+.052*r*u,py+r*.031,pz+.052*r*v],r*.012,.002,0xffbd09)
   }
   s.oval([x,y-.12*r,z],[r*.296,r*.151,r*.296],0x698134)
@@ -234,20 +275,20 @@ function spike(s:Sculpt,fine:boolean){
   s.taper([0,-2.7,0],[0,1.993,0],.066,.042,0x79384f)
 }
 
-export function pollinatorModel(code:string,fine=false){
-  const root=new T.Group(),flowers=sculpt(fine),stalks=sculpt(fine)
+export function pollinatorModel(code:string,fine=false,bank?:ShapeBank){
+  const root=new T.Group(),flowers=sculpt(fine,bank),stalks=sculpt(fine,bank)
   const visitors:ReturnType<typeof bee>[]=[]
   const pair=code==='pair',banded=code==='banded'
   const length=2.32
   function place(coat:Coat,p:Point,yaw:number,tilt:number,size:number){
-    const model=bee(coat,fine)
+    const model=bee(coat,fine,bank)
     model.root.position.set(...p);model.root.rotation.set(0,yaw,tilt,'YXZ')
     model.root.scale.setScalar(size)
     root.add(model.root);visitors.push(model)
   }
   if(banded){
     spike(flowers,fine)
-    place('amber',[1.057,-.089,.06],Math.PI,1.08,.94)
+    place('amber',[1.096,-.055,.06],Math.PI,.932,.914)
     stalks.taper([0,-5,0],[0,-2.4,0],.056,.055,0x678137)
   }else if(pair){
     flower(flowers,0,0,0,3.31,true,fine)

@@ -1,6 +1,6 @@
 {
   "date":"2026-12-22",
-  "paths":{"habitat":"M404 798C344 771 315 705 391 650S420 566 415 530Q410 494 466 459L478 366L496 308L494 266","woodland":"M715 284C820 291 838 373 820 513L847 590L851 693L801 872L847 916","branch":"M826 448Q830 341 862 280","pier":"M665 247L665 226L702 226L702 201L727 178L727 99L655 89L660 39L811 59L809 153L761 151L762 170L741 190L741 247Z"},
+  "paths":{"habitat":"M404 798C344 771 315 705 391 650S420 566 415 530Q410 494 466 459L478 366L496 308L494 266","woodland":"M715 284C820 291 838 373 820 513L847 590L851 693L801 872L847 916","branch":"M826 448Q830 341 862 280","pier":"M665 247L665 226L702 226L727 99L655 89L660 39L811 59L811 63L762 63L762 145L761 151L744 166L738 190L729 247Z"},
   "areas":[
     {"id":"H","name":"Habitat Garden","at":[399,545],"start":[445,472],"look":[476,434],"time":54,"until":269,"text":"A narrow mulched trail threads between the house and the fence. Look for path lights among the ferns, a stand of silver fan palms and orange flowers near the bend."},
     {"id":"L","name":"Lakeside","at":[550,250],"start":[716,273],"look":[716,133],"time":269,"until":614,"text":"A cross-backed bench faces the path near the water. Across the clearing, steps lead to a boardwalk. From the end of the dock you can look back over lily pads toward the palms."},

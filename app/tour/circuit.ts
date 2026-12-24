@@ -8,7 +8,7 @@ const route:Mark[]=[
   [478,971],[452,1051],[435,1099],[383,1124],[354,1138,'sandhill'],
   [334,1148,'pair'],[315,1159,'sunshine-mimosa','owl'],[299,1167,'rebwoo'],
   [280,1173,'ginger'],[260,1160,'gulf'],[260,1144],[271.6,1136],[271.6,1110,'fruit-truss'],
-  [274,1105],[289,1105,'metal'],[333,1105],[352,1105,'monarch'],
+  [274,1106.6],[289,1106.6,'metal'],[333,1106.6],[352,1106.6,'monarch'],
   [356,1112,'lobed','peacock'],[356,1121,'rosemary'],[359,1111],
   [350,1060,'ripe-berry'],[350,1042,'tower-berries'],[350,988,'tiger'],
   [377,986],[377,940,'sage','banded'],[377,904,'trailing'],[377,879,'daisy'],
@@ -118,12 +118,17 @@ function schedule(){
       if(ds)time+=2*ds/(speeds[i]+speeds[i+1])
       times.push(time)
     }
+    // Leave a readable stretch of walking between fades, even in the
+    // short aisles. Consecutive studies at the same spot cut directly.
+    const stretch=ds?Math.max(1,1.89/(time-start)):1
+    time=start+(time-start)*stretch
     const arrive=time,origin=from
     if(id)time+=still
     from=distance
     function at(seconds:number){
       if(seconds>=arrive)return distance
       if(seconds<=start)return origin
+      seconds=start+(seconds-start)/stretch
       let left=0,right=n
       while(left+1<right){
         const m=(left+right)>>1
@@ -142,6 +147,120 @@ export const arrivalTime=(index:number)=>legs[Math.min(halts.length-1,Math.max(0
 export const stopTime=(index:number)=>arrivalTime(index)+blend+.001
 export const clockText=(t:number)=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 
+// Work in time, not distance. At a switchback the chord through the
+// rounded corner can be almost zero. Unwrap the angle first, spread a
+// reversal across the rest at the bench and ease into it on both sides.
+// The same track drives a slow device, 2x playback and a direct seek.
+function bearings(){
+  const hz=24,n=Math.ceil(duration*hz)
+  const raw=new Float64Array(n+1)
+  let k=0
+  for(let i=0;i<=n;i++){
+    const t=i/hz
+    while(t>=legs[k].end&&k<legs.length-1)k++
+    const s=legs[k].at(t),a=circuit.tangent(s,1.65)
+    raw[i]=i?raw[i-1]+angleBetween(raw[i-1],a):a
+  }
+  // A paused dog can turn around while the close-up is on screen.
+  // Extend the entry and exit bearings into the pause to avoid swinging
+  // across a bed just before a cut, or looking backwards on departure.
+  for(let i=0;i<halts.length;i++){
+    const a=Math.round(legs[i].arrive*hz)
+    while(i+1<halts.length&&halts[i+1].distance===halts[i].distance)i++
+    const b=Math.round(legs[i].end*hz)
+    const enter=raw[a-9],exit=raw[b+9]
+    for(let j=a-9;j<=b+9;j++)raw[j]=enter+(exit-enter)*ease((j-a)/(b-a))
+  }
+  function smooth(values:Float64Array,r:number){
+    const result=new Float64Array(values.length)
+    let sum=values[0]*(r+1)
+    for(let i=1;i<=r;i++)sum+=values[i]
+    for(let i=0;i<=n;i++){
+      result[i]=sum/(2*r+1)
+      sum+=values[Math.min(n,i+r+1)]-values[Math.max(0,i-r)]
+    }
+    return result
+  }
+  function limited(input:Float64Array,speed:number){
+    const max=speed/hz
+    const out=input.slice(),back=input.slice()
+    const cap=(from:number,to:number)=>from+Math.max(-max,Math.min(max,to-from))
+    for(let i=1;i<=n;i++)out[i]=cap(out[i-1],input[i])
+    for(let i=n-1;i>=0;i--)back[i]=cap(back[i+1],input[i])
+    for(let i=0;i<=n;i++)out[i]=(out[i]+back[i])*.5
+    return out
+  }
+  const dog=smooth(limited(smooth(raw,2),2.68),2)
+  // The camera cannot swing through the tall tomatoes or the rolled
+  // steel rim as the dog leaves the wire trellis. Pan down the aisle
+  // from the last open corner and turn later than Figment on this bend.
+  const metal=legs.findIndex(l=>l.id==='metal')
+  const enter=legs[metal-1].end,leave=legs[metal].arrive
+  const forward=Math.round(raw[Math.round(enter*hz)]/(2*Math.PI))*2*Math.PI
+  for(let i=Math.floor((enter-1.5)*hz);i<=(leave+1.5)*hz;i++){
+    const angle=.027+.996*ease((i/hz-enter-.21)/(leave-enter))
+    raw[i]=forward+angle
+  }
+  // Sight along the middle of the gap between the copper beds as the
+  // cranes forage on the north side. The small offset keeps the lens
+  // clear of their backs as well as the leaves on the opposite rim.
+  const crossing=legs.findIndex(l=>l.id==='monarch')
+  const from=legs[crossing-1].end,to=legs[crossing].arrive
+  for(let i=Math.floor((from-.67)*hz);i<=(to+1.1)*hz;i++){
+    const t=i/hz
+    raw[i]-=.081*ease((t-from+.67)/.921)*ease((to+1.1-t)/.963)
+  }
+  // Keep the lens in the brick aisle until the tower has passed.
+  // Beginning the pan with Figment puts it inside the red pockets,
+  // particularly with the longer camera distance on narrow screens.
+  const terrace=legs.find(l=>l.id==='tiger')!.arrive
+  for(let i=Math.floor((terrace-3.81)*hz);i<=(terrace+1.68)*hz;i++){
+    const home=Math.round(raw[i]/(2*Math.PI))*2*Math.PI
+    raw[i]=home-.038+.187*ease((i/hz-terrace-.128)/1.673)
+  }
+  // From the opposite side of the trunk, keep looking toward the
+  // driveway until the rabbit comes into view.
+  const rabbit=legs.find(l=>l.id==='white-rabbit')!.arrive
+  for(let i=Math.floor((rabbit-2.75)*hz);i<=(rabbit+1.641)*hz;i++){
+    const home=Math.round(raw[i]/(2*Math.PI))*2*Math.PI
+    raw[i]=home+.806+.518*ease((i/hz-rabbit+2.25)/1.818)
+  }
+  // Start on the door side of the oak after the trellis study. Turning
+  // the camera behind the dog here would pass through the forked trunk.
+  const oak=legs.find(l=>l.id==='hoop')!.end
+  for(let i=Math.floor((oak-1.87)*hz);i<=(oak+1.651)*hz;i++){
+    const a=i/hz-oak
+    const home=Math.round(raw[i]/(2*Math.PI))*2*Math.PI
+    raw[i]=home-.414-.329*ease((a-.616)/1.576)
+  }
+  const lens=smooth(smooth(limited(smooth(raw,13),.76),9),8)
+  function sample(values:Float64Array,time:number){
+    const f=Math.max(0,Math.min(n,time*hz)),i=Math.min(n-1,Math.floor(f))
+    return values[i]+(f-i)*(values[i+1]-values[i])
+  }
+  return (t:number)=>({heading:sample(dog,t),look:sample(lens,t+.157)})
+}
+const bearing=bearings()
+
+// On tight treads the outside of a normal following arc runs straight
+// through the rail cap. Raise the camera gently and shorten its reach
+// before the turn, using the same physical clearance on narrow screens.
+export function followView(x:number,z:number,next:string,mobile:boolean){
+  if(next==='metal'||next==='fruit-truss')return {distance:18.82,pitch:.555,ahead:4.29}
+  // Come a little higher in the confined gaps between the oak and
+  // the two hanging feeders, and between the fan palm and the hedge.
+  if(next==='white-rabbit'||next==='porterweed')return {distance:mobile?22.3:20.26,pitch:.571,ahead:4.813}
+  if(next==='fan'||next==='tower-berries')return {distance:mobile?23:20.631,pitch:.523,ahead:5.217}
+  const base=25.7*(mobile?1.094:.892)
+  const ramp=(v:number,a:number,b:number)=>ease((v-a)/(b-a))
+  const bend=ramp(x,652,681)*ramp(x,756,718)*ramp(z,286,323)*ramp(z,375,343)
+  const steps=ramp(x,670,707)*ramp(x,763,724)*ramp(z,211,254)*ramp(z,391,346)
+  const raised=steps*(1-bend)
+  return {distance:base+(19.63-base)*bend,
+    pitch:.357+.397*bend+.141*raised,
+    ahead:mobile?4:9-4.635*bend-2.026*raised}
+}
+
 export function guide(){
   let time=0
   return (dt:number,controls:Playback)=>{
@@ -157,7 +276,7 @@ export function guide(){
     const leg=legs[index],s=leg.at(time)
     const showing=!!leg.id&&time>=leg.arrive
     const blendIn=showing?ease(Math.min(time-leg.arrive,leg.end-time)/blend):0
-    return {viewProgress:showing?(time-leg.arrive)/still:0,...circuit.point(s),heading:circuit.tangent(s),look:circuit.tangent(s+3,11),
+    return {viewProgress:showing?(time-leg.arrive)/still:0,...circuit.point(s),...bearing(time),distance:s,
       time,index,showing,complete,blend:blendIn,seek:seek!==undefined||scrub!==undefined,
       progress:time/duration}
   }

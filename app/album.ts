@@ -9,7 +9,7 @@ export const seasonalPlants:Specimen[]=[
   {id:'fruit-truss',zone:'M',x:259,y:1103,walk:'Mar 20, 2025',name:'Cherry tomatoes on wire',latin:'Solanum lycopersicum',status:'Seen',
     source:'https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/',
     note:'The tomato stems hook over a rectangular wire panel tied to black posts. Lower clusters are green. Higher ones are yellow-orange and bright red.'},
-  {id:'ripe-berry',zone:'T',x:361,y:1045,walk:'Apr 27, 2025',name:'Strawberry fruit',latin:'Fragaria sp.',status:'Seen',
+  {id:'ripe-berry',zone:'T',x:325,y:1040,walk:'Apr 27, 2025',name:'Strawberry fruit',latin:'Fragaria sp.',status:'Seen',
     source:'https://gardeningsolutions.ifas.ufl.edu/plants/edibles/fruits/strawberries/',
     note:'A ripe red strawberry hangs over the pale lip on a thin stalk. Above it is a much smaller green berry. The tour shows both stages on the pale tower.'},
   {id:'white-cluster',zone:'H',x:474,y:316,walk:'May 24, 2025',name:'Giant milkweed',latin:'Calotropis gigantea',status:'Likely',

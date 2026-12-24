@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {front,photo,plan} from '../model'
-import {grid,relief,shore,pier,trees,habitat,woodland,pavement,hardscape,onDock} from './grounds'
+import {grid,relief,shore,pier,trees,habitat,woodland,pavement,rockBed,oakBed,hardscape,onDock} from './grounds'
 import {sunlight} from './surfaces'
 import {lake} from './lake'
 import type {Parts} from './batch'
@@ -109,7 +109,16 @@ export function terrain(scene:T.Scene,parts:Parts){
         vec3 aggregate=texture2D(concrete,pos/18.).rgb;
         tile+=max(0.,1.-weights.a-patches.a)*mix(vec3(.53),aggregate*1.53,.774);
       }
-      float daylight=shadeAt(vec3(pos.x,0.,1350.-pos.y));
+      vec2 site=vec2(pos.x,1350.-pos.y);
+      float daylight=shadeAt(vec3(site.x,0.,site.y));
+      vec2 joint=abs(site-vec2(714.,284.));
+      float edge=smoothstep(.457,1.,max(joint.x/13.,joint.y/9.));
+      float crossing=1.-smoothstep(.957,1.141,max(joint.x/13.,joint.y/9.));
+      tile=mix(tile,tile*vec3(.746,.631,.666),crossing*edge);
+      // Bounce falls off a few boards inside the open raised deck.
+      vec2 rim=abs(site-vec2(657.,357.))-vec2(33.,37.);
+      float shelter=1.-smoothstep(-8.,3.,max(rim.x,rim.y));
+      daylight*=1.-.762*shelter;
       float heightField=dot(sqrt(tile),vec3(.25,.6,.15))*(.125-.076*weights.g);
       diffuseColor.rgb*=daylight*tile*(.761+.493*texture2D(grain,pos/62.).g);
     `).replace('#include <normal_fragment_maps>',`
@@ -195,14 +204,21 @@ export function terrain(scene:T.Scene,parts:Parts){
     }
     paintPath('M418 1098L404 1151L518 1105L530 1058L524 1060L427 1094Z','#e7e3e2')
     paintPath(plan.drive,'paving');paintPath(plan.patio,'#e4e1d9')
-    for(const [x,z,w,l] of front.paving)rectangle(x,z,w,l,'paving')
+    for(const [x,z,w,l] of [...front.paving,front.towerPatio])rectangle(x,z,w,l,'paving')
+    // The December closeup shows a small rounded pocket of pine bark
+    // past the inside corner of the pavers, under both lamps and the rock.
+    paintPath(rockBed,'mulch')
     rectangle(701,275,26,18,'paving');rectangle(754,603,23,59,'paving')
     // Put the bark and dark seams back into the corners of the old crossing.
-    for(const [x,z,w,d] of [[701,275,26,1],[701,275,.79,18],[701,292.26,26,.74],[726.24,275,.76,18]])
-      rectangle(x,z,w,d,'#433327')
+    for(const x of [701,714,727])for(let i=0;i<26;i++){
+      const side=x!==714
+      const a=side?x+Math.sin(i*3.74)*.736:702+i*.926
+      const b=side?275+.71*i:i%2?292.63:275.272
+      rectangle(a,b,.37+.33*Math.sin(x+i),.41+.163*Math.sin(7*i),'#534032')
+    }
     paintPath('M702 275L704 287L711 293L701 293Z','#5c472b',.32)
     paintPath('M727 278L720 293H727Z','#4c3a22',.284)
-    paintPath('M400 832H417Q423 840 419 850L407 853H400Z','mulch')
+    paintPath(oakBed,'mulch')
     // Pebble strips between porch pavers.
     for(const z of [874,907])rectangle(630,z,24,3,'gravel')
     // The October view below the oaks shows an oval of split stone

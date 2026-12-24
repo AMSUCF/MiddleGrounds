@@ -4,7 +4,10 @@ import {front,loop,plan,items,zone,type Zone,type Item} from '../model'
 // The original drawing's x,y axes become x,z on the ground. The player,
 // overhead map, and cameras all use these same drawing units.
 export const shore='M0 103Q210 144 302 105C405 53 441 85 471 118C529 169 534 187 605 218C670 244 708 230 777 243C840 251 864 200 885 161C931 99 986 168 1120 152V-250H0Z'
-export const {pier,habitat}=loop.paths
+export const {habitat}=loop.paths
+// The long rail runs straight to the return behind the L-shaped bench.
+// On the other side the corner cuts in diagonally below the slip faucet.
+export const pier=loop.paths.pier
 export const woodland=loop.paths.woodland+' '+loop.paths.branch
 export const pavement='M'+front.sidewalk.map(p=>p.join(' ')).join('L')
 export const trees=[
@@ -15,9 +18,9 @@ export const trees=[
 export const hardscape=[
   [508,322,6,6],[746,246,4,5],[407,811,2,2],[476,319,8,8],[410,836,4,4],[797,494,2,2],[710,1024,2,2],[778,625,51,51],[466,248,30,11],[442,684,19,20],
   [319,716,18,49],[756,632,22,30],[764,611,27,13],[794,609,35,16],[452,587,20,30],[848,273,14,11],
-  [317,1032,12,12],[356,1032,12,12],[475,548,275,84],
+  ...Object.values(front.towers).map(([x,z])=>[x-6,z-6,12,12]),[475,548,275,84],
   [454,777,20,25],[436,555,5,6],[865,235,6,6],[669,232,6,6],
-  [549,1084,4,6],[467,506,6,6],[602,940,6,6],[568,957,10,10],[784,868,4,14],[812,868,4,14],[815,884,4,4],[730,932,4,6],[690,919,10,10],[364,1010,6,20],[656,43,12,44],[584,833,9,8],[619,936,7,7],[698,251,4,23],[683,270,16,4],[726,251,4,23],
+  [549,1084,4,6],[467,506,6,6],[602,940,6,6],[568,957,10,10],[784,868,4,14],[812,868,4,14],[815,884,4,4],[730,932,4,6],[690,919,10,10],[364,1010,6,20],[656,43,12,44],[584,833,9,8],[619,936,7,7],[698,255,4,23],[683,273,16,5],[726,255,4,23],
   [460,832,10,28],[306,1021,12,12],[787,589,9,17],[814,613,13,7],[666,81,47,14],
   ...front.beds.map(b=>b.rect)
 ]
@@ -101,12 +104,14 @@ export function grade(x:number,z:number){
   return p+q<=1?relief[i]*(1-p-q)+relief[i+1]*p+relief[i+stride]*q:
     relief[i+stride+1]*(p+q-1)+relief[i+1]*(1-q)+relief[i+stride]*(1-p)
 }
-export function elevation(x:number,z:number){
+export function elevation(x:number,z:number,pad=0){
   if(z>397||x<615||x>815)return grade(x,z)
   if(z<=247&&onDock(x,z))return dockY
   // Round only the noses for the body. Each tread has a flat contact
   // patch, and the actual riser faces are drawn separately.
-  const step=(d:number,r=1.92)=>ramp(.5+.5*d/r)
+  // The lift-side risers stand about .28 out from their reference
+  // line. The separate cap of each pool tread projects .68 beyond it.
+  const step=(d:number,nose=.279)=>ramp(.5+.5*(d+nose+pad)/(pad?.672:1.92))
   if(x>=703&&x<=725&&z>=247&&z<=322){
     const {brick,lower,tread,walk}=heights
     return dockY+(lower-dockY)*step(z-251)+(brick-lower)*step(z-256)
@@ -115,7 +120,7 @@ export function elevation(x:number,z:number){
   }
   if(z>=320&&z<=342&&x>=688&&x<=725){
     const rise=(heights.pool-heights.turn)/4
-    return heights.turn+rise*(step(705-x)+step(700-x)+step(695-x)+step(690-x))
+    return heights.turn+rise*(step(705-x,.68)+step(700-x,.68)+step(695-x,.68)+step(690-x,.68))
   }
   if(deck(x,z))return heights.pool
   return grade(x,z)
@@ -126,16 +131,31 @@ const side=stroked(pavement,21), trail=stroked(habitat+' '+woodland,21)
 export function inside(x:number,z:number,rect:number[],pad=0){
   return x>=rect[0]-pad&&x<=rect[0]+rect[2]+pad&&z>=rect[1]-pad&&z<=rect[1]+rect[3]+pad
 }
+// Two small unpaved beds cut into the front walks. Keep their outlines
+// identical in the surface atlas and in the checks on groundcover roots.
+export const rockBed='M558 942Q565 936 580 932L599 943L601 959Q597 969 582 974Q566 977 556 962Z'
+export const oakBed='M383 848Q376 843 381 834Q383 828 389 827Q396 827 400 832H423Q428 847 416 852L401 854Z'
+const pockets=test(rockBed+' '+oakBed),footpath=stroked(pavement,17)
+export function onPaving(x:number,z:number){
+  if(z>=600&&z<700)return inside(x,z,[754,603,23,59])
+  if(z<790)return inside(x,z,[701,275,26,18])
+  return (drive(x,z)||inside(x,z,front.towerPatio)||front.paving.some(b=>inside(x,z,b))||footpath(x,z))&&!pockets(x,z)
+}
 export function clearPath(x:number,z:number){
   return inside(x,z,[682,245,54,100],6)||inside(x,z,[466,251,57,34],3)||trail(x,z)||side(x,z)||drive(x,z)||onDock(x,z)||deck(x,z)||pool(x,z)||house(x,z)||
     front.paving.some(b=>inside(x,z,b,2))||front.stones.some(([a,b])=>Math.hypot(x-a,z-b)<12)
 }
+// Leafy runners can grow between the uprights and over the edge
+// of the two pale beds. Keep the pots and steel solid underfoot.
 export function allowed(x:number,z:number){
+  return plantable(x,z)&&Math.hypot(x-353,z-817)>5.63&&!inside(x,z,front.redBench,2)&&
+    !front.trellisBeds.some(b=>inside(x,z,b,1.623))
+}
+export function plantable(x:number,z:number){
   if(!onDock(x,z)&&(!inYard(x,z)||onWater(x,z)))return false
   if(z<=249.5&&dockRim(x,z)&&!(z>=244&&x>=705&&x<=723))return false
   if(z>=296&&z<810&&x<480-z*.223)return false
   if(z>=252&&z<849&&x>864+z*.046)return false
-  if(x>699&&x<705&&z>197&&z<226)return false
   if(house(x,z)||pool(x,z)||hardscape.some(b=>inside(x,z,b,2)))return false
   if(z>316&&z<397&&x>620&&x<728){
     // Only enter the raised deck via the cable-railed return.
@@ -168,7 +188,7 @@ export function nearest(x:number,z:number,all:Item[]=items) {
 // Each entry sets a camera stop on the plan, separate from the observation.
 // The optional third number raises the sightline for a taller subject.
 const views:Record<string,number[]>={
-  'sunshine-mimosa':[317,1157,-2.2],'fruit-truss':[271,1114,7],'ripe-berry':[352,1051,5],'white-cluster':[490,343,5],
+  'sunshine-mimosa':[317,1157,-2.2],'fruit-truss':[271,1114,7],'ripe-berry':[329,1052,5],'white-cluster':[490,343,5],
   'purple-fans':[711,277,6],'water-lily':[734,111,-5],'moon-orchid':[674,372,11],
   'orange-rays':[829,559,5],'loop-edge':[350,987],'oak-feeder':[395,824,10],
   gargoyle:[442,507,1],'camellia-frog':[605,922],'stone-cluster':[415,551,-2.6],frog:[494,331,2],'screen-pots':[680,302,5],

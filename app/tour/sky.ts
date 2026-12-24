@@ -41,17 +41,17 @@ export function daylight(scene:T.Scene,{grain,wind,surfaces:{vista}}:Parts){
       void main(){
         vec3 r=normalize(ray);
         float high=max(0.,r.y);
-        float sun=max(0.,dot(r,normalize(vec3(-.326,1.,.389))));
-        vec3 horizon=vec3(.677,.806,.858);
-        vec3 color=mix(horizon,vec3(.116,.394,.736),pow(high,.58));
+        float sun=max(0.,dot(r,normalize(vec3(-.511,1.,.627))));
+        vec3 horizon=vec3(.581,.737,.841);
+        vec3 color=mix(horizon,vec3(.102,.224,.526),pow(high,.477));
         vec2 sky=r.xz/(high+.13)*vec2(.071,.104)+vec2(dayTime*.00062,0.);
         vec4 bank=texture2D(skyMap,sky);
         float cap=texture2D(skyMap,sky*1.74).g;
         float billow=.63*bank.r+.21*bank.g+.16*cap;
-        float cloud=smoothstep(.43,.648,billow)*smoothstep(.01,.175,high);
+        float cloud=smoothstep(.491,.684,billow)*smoothstep(.01,.175,high)*(1.-.874*smoothstep(.119,.579,high));
         vec3 mist=mix(vec3(.61,.708,.806),vec3(1.,.986,.927),smoothstep(.45,.71,billow));
         color=mix(color,mist,.867*cloud);
-        color+=vec3(1.,.854,.661)*(.163*pow(sun,18.)+.694*pow(sun,390.));
+        color+=vec3(1.,.854,.661)*(.147*pow(sun,18.)+.738*pow(sun,430.)+3.67*pow(sun,6000.));
         color=mix(color,vec3(.388,.493,.35),.62*(1.-smoothstep(-.14,.03,r.y)));
         color=acrossLake(r,color);
         gl_FragColor=vec4(color,1.);

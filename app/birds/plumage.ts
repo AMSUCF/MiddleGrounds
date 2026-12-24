@@ -1,5 +1,39 @@
 import * as T from 'three'
-import {sculpt} from './shape'
+import {sculpt,type ShapeBank} from './shape'
+
+// Fine diagonal barbs leave a lighter shaft down each separate feather.
+// Resolve them only when the vane covers several screen pixels. At a
+// distance its averaged albedo is already present in the vertex colors.
+export function featherMaterial(fine:boolean,skin:T.MeshStandardMaterial){
+  if(!fine)return skin
+  const material=skin.clone()
+  material.onBeforeCompile=program=>{
+    program.vertexShader='attribute vec3 vane; varying vec3 vanePos;\n'+program.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nvanePos=vane;')
+    program.fragmentShader='varying vec3 vanePos;\n'+program.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float width=abs(vanePos.x);
+      float along=vanePos.y;
+      float span=vanePos.z;
+      float arch=width*(.139-.068*along+.041*width)+.008*sin(27.*along+width*5.6);
+      float phase=(along-arch)*(97.+572.*span)+2.1*sin(99.*span+27.*along);
+      float fine=1.-smoothstep(.701,3.24,fwidth(phase));
+      float ridge=cos(phase)+.41*cos(phase*1.237+vanePos.x);
+      float shaft=1.-smoothstep(.017,.067+.267*fwidth(width),width);
+      float fringe=smoothstep(.684,.989,width);
+      float down=sin(137.*vanePos.x+65.*along+sin(phase*.23));
+      float filament=(.102*ridge+.054*down+.128*shaft)*fine;
+      float edge=smoothstep(.83,.994,along+.113*width);
+      if(span>.004){
+        diffuseColor.rgb*=1.+filament-.077*fringe-.083*edge+.028*cos(12.*along+1.37*vanePos.x);
+      }
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      if(span>.004)roughnessFactor=clamp(roughnessFactor-.099*shaft-.293*filament,.34,1.);
+    `)
+  }
+  return material
+}
 
 type Pt=[number,number,number]
 type Ring=[number,number,number,number,number] // back x/y, breast x/y, half breadth
@@ -9,7 +43,7 @@ type Pattern=(t:number,u:number,v:number,x:number,y:number)=>number
 // horizontal, at the throat it rises through the skull. Skinning the neck
 // avoids the sliding edge between an independent head and breast.
 export function plumage(fine:boolean,material:T.Material,code:string,angle:number,pivot:number,size:number,
-  center:Pt,radii:Pt,bodyPattern:Pattern,facePattern:(x:number,y:number,v:number)=>number){
+  center:Pt,radii:Pt,bodyPattern:Pattern,facePattern:(x:number,y:number,v:number)=>number,bank?:ShapeBank){
   const [cx,cy]=center,[hx,hy,hz]=radii
   const {sin,cos,max,min,abs}=Math
   const c=cos(angle),s=sin(angle)
@@ -43,7 +77,7 @@ export function plumage(fine:boolean,material:T.Material,code:string,angle:numbe
       return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
     })
   })
-  const skin=sculpt(fine)
+  const skin=sculpt(fine,bank)
   const primary=new T.Color(),secondary=new T.Color()
   skin.surface(rings,around,(t,u,v)=>{
     const [dx,dy,vx,vy,width]=sections[Math.round(t*rings)]
@@ -62,7 +96,16 @@ export function plumage(fine:boolean,material:T.Material,code:string,angle:numbe
     if(q>0)primary.lerp(secondary.setHex(cheek),q)
     if(code==='blujay'&&t>.532&&t<.669&&u>-.13&&x<.35+.11*y-.23*u)primary.setHex(0x23242a)
     if(q>.1&&q<1)shade-=.083*(1-abs(q*2-1))
-    if(wren&&t<.616)shade-=.029*sin(64*y+sin(22*x))
+    if(wren){
+      // Uneven, dark-edged throat feathers just below the ear stripe.
+      const arc=(y-cy)/hy-.344*a-.256*abs(z)
+      const scallop=.096*sin(17*z+3*a)+.054*sin(21*x-7*z)+.09*wash
+      const beard=1-T.MathUtils.smoothstep(abs(arc+.846-scallop),.024,.13)
+      const chin=1-T.MathUtils.smoothstep(abs(arc+1.18-.69*scallop),.018,.097)
+      const flecks=T.MathUtils.smoothstep(z*.653+sin(23*x+19*z)+.813*cos(27*y),.28,1.6)
+      if(t>.446&&t<.749)shade*=1-(.691*beard+.632*chin)*(.667+.331*flecks)
+      shade+=.096*roll+.067*sin(47*y+sin(22*x))
+    }
     return primary.multiplyScalar(shade).getHex()
   },{count:fine?8670:685,length:dove?.048:wren?.087:.068,width:.0068,lift:.283,reverse:true})
   return articulated(skin.geometry(),material,center,hy)

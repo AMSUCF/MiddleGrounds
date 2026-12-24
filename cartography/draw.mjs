@@ -88,7 +88,7 @@ line(shore,'#698976',9,.34);line(shore,light,3,.84)
 const dock=JSON.parse(readFileSync('app/garden-loop.json')).paths.pier
 start(-4,4,0,.34);path(dock,'#374837');end()
 path(dock,wood,ink,1.4)
-for(let [x,y] of [[660,42],[658,88],[730,98],[810,61],[807,149],[763,57],[761,152],[731,169],[705,206],[714,254]]){round(x,y,3,'#6d5837',ink);round(x+1,y-1,2,'#ebc996')}
+for(let [x,y] of [[660,42],[658,88],[730,98],[810,61],[807,149],[763,57],[761,152],[714,165],[706,206],[714,254]]){round(x,y,3,'#6d5837',ink);round(x+1,y-1,2,'#ebc996')}
 path("M759 56H811V154H759Z",'#777d7e',ink,1.7)
 path("M759 56H785V154H759Z",'#a2a6a5',ink)
 line("M785 56V154",'#dad7cc',1.3)

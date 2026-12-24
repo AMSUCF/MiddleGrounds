@@ -3,38 +3,51 @@ import type {Parts,XYZ} from './batch'
 const {sin,cos,PI}=Math
 // Paired leaflets rise in a shallow V. Pitch is relative to the local
 // tangent of the rachis, so both sides roll out together as it flattens.
-export function cycad({part,bar,rand}:Parts,x:number,z:number,r:number){
-  for(let i=0;i<13;i++){
-    const a=i*2.4+sin(x*2.31+z),b=.37+rand()*.879
-    const c=[0x63962c,0x61982b,0x416a2b,0x386725,0x85b532,0x49782b][Math.floor(rand()*6)]
-    // Fronds pointing under the bath stay below its lip. The long
-    // overhanging stem above the water is modeled separately.
+export function cycad(p:Parts,x:number,z:number,r:number){
+  const {part,bar,rand}=p
+  function frond(i:number,young=false){
+    // A low arch around a more upright flush. Rotate the leaflet pair
+    // about the segment tangent, giving each new blade a separate base.
+    const a=i*2.4+sin(x*2.31+z),b=young?.125+rand()*.388:.29+rand()*.828
+    const shades=young?[0x81b335,0x669c2f,0x689931]:[0x406c24,0x395c29,0x305423,0x356329,0x557d27,0x427627]
+    const c=shades[Math.floor(rand()*shades.length)]
     const dx=x-695,dz=z-924
-    let h=r*(.842+.087*sin(i*16.3+x))
-    const reach=Math.min(h*(sin(b)+.29),Math.max(0,-dx*sin(a)-dz*cos(a)))
-    if(Math.hypot(dx+reach*sin(a),dz+reach*cos(a))<9.12)h=Math.min(h,6.04)
-    const d=h*(sin(b)+.29)
+    let h=r*((young?1.017:.879)+.094*sin(i*16.3+x))
+    const extent=sin(b)+(young?.032:.188)
+    const reach=Math.min(h*extent,Math.max(0,-dx*sin(a)-dz*cos(a)))
+    if(Math.hypot(dx+reach*sin(a),dz+reach*cos(a))<9.12)h=Math.min(h,5.131)
+    const toward=Math.max(0,(605-x)*sin(a)+(943-z)*cos(a))
+    if(Math.hypot(x-605+toward*sin(a),z-943+toward*cos(a))<5.46)h=Math.min(h,Math.max(1.34,toward-5.46))
+    const d=h*extent,arch=young?.119:.267
     let prev:XYZ=[x,0,z]
+    const count=young?12:10
     for(let k=1;k<=4;k++){
-      const t=k/4,len=d*(.526*t+.474*t*t)
-      const p:XYZ=[x+len*sin(a),h*(t*cos(b)+.312*sin(t*PI*.89)),z+len*cos(a)]
-      bar(i%4===2?0x718734:0x7e953a,prev,p,.091-.046*t,true)
-      const pitch=Math.atan2(Math.hypot(p[0]-prev[0],p[2]-prev[2]),p[1]-prev[1])
-      for(let j=0;j<10;j++){
-        const u=.243+j*.0836
+      const t=k/4,len=d*(.583*t+.417*t*t)
+      const bend=a+.087*t*sin(5*i)
+      const tip:XYZ=[x+len*sin(bend),h*(t*cos(b)+arch*sin(t*PI*.89)),z+len*cos(bend)]
+      bar(young?0xb0b544:i%2?0x8e9c36:0x788d29,prev,tip,.102-.061*t,true)
+      const pitch=Math.atan2(Math.hypot(tip[0]-prev[0],tip[2]-prev[2]),tip[1]-prev[1])
+      for(let j=0;j<count;j++){
+        const u=.232+j*(.742/(count-1))
         if(u>t||u<=t-.25)continue
-        const scale=h*(.218+.128*sin((u-.141)*3.47)-.104*u**5)
+        const scale=h*(.196+.156*sin((u-.108)*3.233)-.091*u**7)
         for(const sign of [-1,1]){
-          const f=1+4*(u-t)+sign*.022
-          const at:XYZ=[prev[0]+(p[0]-prev[0])*f,prev[1]+(p[1]-prev[1])*f,prev[2]+(p[2]-prev[2])*f]
-          const roll=sign*(1.056-.469*u**4+.122*sin(i*3.21))
-          part('pinna',c,...at,h*(.069+.009*sin(j*.534)),scale,.396*scale,
-            a,pitch-.879+.131*sin(j*.773+i),roll)
+          const f=1+4*(u-t)+sign*.038
+          const at:XYZ=[prev[0]+(tip[0]-prev[0])*f,prev[1]+(tip[1]-prev[1])*f,prev[2]+(tip[2]-prev[2])*f]
+          const fold=young?.571:.839
+          const roll=sign*(fold+.173*sin(2.97*u)-.359*u**3+.072*sin(3.27*i+u))
+          const length=scale*(.979+.06*sin(i+3.71*j+sign))
+          part('pinna',c,...at,h*(.044+.004*sin(j*.534)-.011*u**6),length,.315*length,
+            bend,pitch*(young?.824:.716)-.124+.047*sin(j*.741+i),roll)
         }
       }
-      prev=p
+      prev=tip
     }
   }
+  for(let i=0;i<13;i++)frond(i)
+  if(x>675&&x<735)p.seeded(Math.floor(61*x+42*z),()=>{
+    for(let i=13;i<17;i++)frond(i,true)
+  })
 }
 
 // Front walk 0:02–0:33, 0:47 and 1:12. Keep the darker coontie mass
@@ -54,13 +67,13 @@ export function windowBed(p:Parts){
     }
   }
   for(const [x,z,r] of [[719,930,16],[724,919,14],[700,940,14],[691,937,15],[712,927,16],
-    [715,918,16],[614,944,6.33],[609,943,9.536],[608,938,12]])cycad(p,x,z,r)
+    [715,918,16],[615,945,6.33],[610,950,7.536],[612,944,6.93]])cycad(p,x,z,r)
   for(let k=0;k<19;k++){
     const x=651+5.263*k,z=953+4.679*sin(k*.7)-.59*Math.max(0,k-13)
     tufts(x,z,7.45+rand()*2.12,k<11)
     if(k>10||k<5)tufts(x,z-9.943,6.337+rand()*2.7,k<11)
   }
-  for(const [x,z,h] of [[628,939,6],[631,941,7],[630,938,6],[618,935,5],[622,936,5],
+  for(const [x,z,h] of [[628,941,5.55],[631,941,7],[630,939,5.7],[618,935,4.2],[618,940,4],
     [687,855,5],[684,859,3],[681,857,3],[676,860,3.1],[669,859,5.3],[690,863,3.1],
     [704,924,8],[720,939,8],[740,938,8],[732,941,7],[741,931,8]])tufts(x,z,h,z<900||x<625)
   // Loose branches beyond the stepping stones. Finer than the buds by
@@ -121,6 +134,68 @@ export function windowBed(p:Parts){
       if(j%3===0)part('petal',0xe0c33e,...tip,.181,.413,.148,a,.43)
     }
   }
+  // Wiry, angled stems around the carving, with widely separated pairs
+  // of toothed leaves. Keep the gaps through which the hands are visible.
+  p.seeded(588837,()=>{
+    for(let i=0;i<17;i++){
+      // Leave an opening between the angled stems at eye level.
+      const forward=Math.cos(i*2.398-.937)>.876
+      const a=i*2.398+(forward?1.163:0),tall=4.934+rand()*(forward?7.867:14.526)
+      const x=588+4.12*sin(a),z=837+4.215*cos(a)
+      const dx=3.47*sin(a+.13)+drift(1.65),dz=3.95*cos(a)+drift(1.63)
+      const point=(t:number):XYZ=>[x+dx*t+.476*t*sin(i+7*t),tall*t,z+dz*t+.38*sin(4*t)]
+      for(let j=1;j<=10;j++){
+        const t=j/10
+        bar(j<4?0x7f6439:0x83934a,point(t-.1),point(t),.069-.035*t,true)
+        if(j<4||!(j%2))continue
+        for(const sign of [-1,1]){
+          const az=a+1.45*sign+.13*j
+          leaf([0x5e972e,0x36844a,0x397247,0x456e33][(j+i)%4],...point(t),
+            .944+rand()*.36,1.76+rand()*1.56,az,1.871-.69*t+drift(.16),'toothed')
+        }
+      }
+    }
+  })
+  p.seeded(588839,()=>{
+    // A dry vine and darker foliage against the blue masonry behind
+    // the head. Newer shoots trail over the low square plinth.
+    for(let i=0;i<21;i++){
+      const a=i*2.399,h=9.3+rand()*9.878
+      const u=584.286+drift(1.251),v=835.539+drift(1.171)
+      const node=(j:number):XYZ=>[u+1.363*sin(a+j*.573),j*h/11,v+1.651*cos(a+j*.447)]
+      for(let j=1;j<=11;j++){
+        bar(i%3?0x755636:0x9a995d,node(j-1),node(j),.069-.003*j,true)
+        if(i%4&&j%2)leaf([0x416c3a,0x364a25,0x65824a][j%3],...node(j),1.497,2.853,
+          a+j*1.772,1.218+rand()*.663,'toothed')
+      }
+    }
+    for(let i=0;i<5;i++){
+      const x=591+1.24*i,z=841-.669*i,h=3.06+rand()*2.65
+      const top:XYZ=[x-.419,h,z+.717]
+      bar(0x817037,[x,0,z],top,.073,true)
+      for(let k=0;k<5;k++)leaf([0x52834a,0x557139,0x487854][k%3],...top,1.257,2.731,
+        i+.12+1.257*k,1.212+rand()*.623,'toothed')
+    }
+  })
+  p.seeded(588842,()=>{
+    // A spray crosses the shoulder. The bark is still visible between
+    // the lower nodes and the opposite leaves at the growing tips.
+    for(let i=0;i<11;i++){
+      const a=i*2.399,dx=1.157*sin(a),dz=1.863*cos(a)
+      const h=[11.613,14.824,8.443,17.188,7.241,9.1,10.619,11.722,5.824,6.175,8.542][i]
+      const node=(t:number):XYZ=>[592.731+dx*t-.741*sin(t*3+i),t*h,
+        841.397+dz+1.57*t*cos(i+2.7*t)-(i>6?6.21:0)]
+      for(let j=1;j<=8;j++){
+        bar(j<6?0x806839:0x98a934,node((j-1)/8),node(j/8),.053-.0031*j,true)
+        if(j<=5||j===7)continue
+        for(let k=0;k<(j<8?2:4);k++){
+          const b=1.127+i*1.74+j*.697+k*(j<8?3.14:1.571)
+          leaf(j<8?0x3e7550:k===3?0x6c9a3c:0x4f8342,...node(j/8),.793+rand()*.457,
+            1.634+rand()*1.386,b,1.184+.573*rand(),'toothed')
+        }
+      }
+    }
+  })
   // Two warm stones and a dark one at the edge by the wire support.
   for(const [x,z,r,c] of [[761,898,6,0xb38653],[758,910,4.7,0x966647],[766,908,4.1,0x504537]])
     part('crown',c,x,r*.18,z,r,r*.64,r*.663,.653,.21,.119)

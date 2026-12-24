@@ -1,5 +1,5 @@
 import type {Parts,XYZ} from './batch'
-import {allowed,clearPath,inside,hardscape,onWater,onDock,grade,shoreline} from './grounds'
+import {plantable,clearPath,onPaving,inside,hardscape,onWater,onDock,grade,shoreline} from './grounds'
 import {floweringShrub,lowFlowers} from './flowers'
 import {cycad,windowBed} from './window-bed'
 import {edibleGarden} from './edible'
@@ -29,7 +29,7 @@ export function vegetation(parts:Parts){
     // Lower companion planting beneath the staked cherry, leaving the
     // young tree, its name tag and tie visible from the path.
     if(y===0)r=Math.min(r,Math.max(3.9,Math.hypot(x-812,z-782)*.881),
-      Math.max(3.01,Math.hypot(x-588,z-837)*.653),Math.max(1.976,Math.hypot(x-623,z-940)*.617),
+      Math.max(2.21,Math.hypot(x-588,z-837)*.519),Math.max(2.17,Math.hypot(x-605,z-943)*.55),Math.max(1.976,Math.hypot(x-623,z-940)*.617),
       Math.max(4,Math.hypot(x-358,z-798)*.71),Math.max(2.3,Math.hypot(x-412,z-835)*.588))
     const habit=Math.sin(x*15.22+z*21.481),thin=habit<-.38
     const style=thin?'lance':habit>.7?'herb':'leaf'
@@ -52,13 +52,24 @@ export function vegetation(parts:Parts){
       }
     }
   }
-  function meadowGrass(x:number,z:number,h:number){
+  function meadowGrass(x:number,z:number,h:number,plumes=false){
     blades(x,0,z,h,.022,[...green,...dry],74)
     for(let k=0;k<22;k++){
-      const a=k*2.4,l=rand()*h*.81,b=h*(.89+rand()*.6)
+      const a=k*2.4,l=rand()*h*(plumes?.376:.81),b=h*(.89+rand()*.6)
       const end:XYZ=[x+l*Math.sin(a),b,z+l*Math.cos(a)]
       bar(0xa09d51,[x,0,z],end,.044,true)
       part('grass',pick([0xe2c69f,0xc48d79,0xd6b38e]),...end,.28,h*.37,h*.17,a,.36)
+      if(plumes)parts.seeded(k+881,()=>{
+        // Narrow, coppery seed heads on the upright stems by the drive.
+        const straw=[0xbc8368,0xd9a885,0xba957c,0xf0d2b6]
+        for(let j=0;j<6;j++){
+          const ang=a+j*2.4,u=j/6,at:XYZ=[x+(end[0]-x)*(1-.218*u),b*(1-.218*u),z+(end[2]-z)*(1-.218*u)]
+          const top:XYZ=[at[0]+Math.sin(ang)*.578,at[1]+1.28+rand()*.982,at[2]+Math.cos(ang)*.578]
+          bar(0x986847,at,top,.027,true)
+          for(let m=0;m<4;m++)part('grass',pick(straw),top[0],top[1]-.213*m,top[2],
+            .196+rand()*.104,.876+rand()*.817,.701,ang+m*1.571,.143)
+        }
+      })
     }
   }
   function blossom(x:number,y:number,z:number,color:number,r:number){
@@ -74,20 +85,68 @@ export function vegetation(parts:Parts){
       bar(small?0x5d633b:0x864127,at(0),at(1),small?.064:.122,true)
       for(let j=0;j<9;j++){
         const u=j*1.63
-        for(const side of [0,pi])leaf(pick(green),...at(.095+j*.071),(1.974+rand())*(small?.329:1),(4.44+rand()*2.12)*(small?.321:1),u+side,1+jitter(.554),'herb')
+        for(const side of [0,pi])leaf(pick(green),...at(.095+j*.071),(1.974+rand())*(small?.329:1),(4.44+rand()*2.12)*(small?.321:1),u+side,1.241+jitter(.525),small?'herb':'wax')
       }
-      if(x===773&&!i)parts.frame('spike',...at(.87),7.78,1.83,.431,.733)
+      if(x===773&&!i){
+        parts.frame('spike',...at(.739),18.662,1.442,.799,.479,.874,1.164)
+        parts.seeded(773818,()=>{
+          // Tall, leafier stems and a few dry seed heads rise behind the
+          // red tubes. Narrow the leaf pairs gradually towards each tip.
+          for(let m=0;m<13;m++){
+            const x=a-9.274+rand()*4.2,z=b+jitter(12.352),lean=jitter(5)
+            const height=top*(.973+rand()*.419)
+            const stem=(t:number):XYZ=>[x+1.16*t,height*t,z+t*lean+.712*Math.sin(t*4)]
+            const dry=m%5===1
+            for(let k=0;k<12;k++){
+              const t=k/12
+              bar(dry?0x574032:0x675d36,stem(t),stem(t+1/12),.111-.068*t,true)
+              if(dry)continue
+              const l=3.11+rand()*2.542
+              for(const s of [0,pi]){
+                const yaw=m*1.371+k*1.638+s
+                leaf(pick(green),...stem(t+.034),l*.434,l,yaw,.968+jitter(.69),'pentas')
+              }
+            }
+            if(!dry)continue
+            for(let k=0;k<18;k++){
+              const t=.761+k*.013,theta=k*2.399+m
+              const start=stem(t)
+              const end:XYZ=[start[0]+.83*Math.sin(theta),start[1]+1.839,start[2]+.83*Math.cos(theta)]
+              bar(0x583e2a,start,end,.039,true)
+              part('bud',0x70412a,...end,.08,.196,.064,theta,.29)
+            }
+          }
+        })
+      }
       for(let j=0;j<19;j++){
         const yaw=j*2.3999+i,a=at(1-j*.0142)
         const d=.209+.49*j/19+.253*rand(),lift=.337+.38*rand()
         const node:XYZ=[a[0]+d*Math.sin(yaw),a[1]+lift,a[2]+d*Math.cos(yaw)]
-        bar(0x9b2526,a,node,.088,true)
+        bar(small?0x9b2526:0x9b1524,a,node,small?.084:.043,true)
+        if(!small){
+          parts.seeded(783521+31*i+j,()=>{
+            // Tiny pairs of tapered buds share the short lateral stalk.
+            for(const side of [-1,1]){
+              const angle=yaw+side*.764,k=.144+rand()*.145
+              const tip:XYZ=[node[0]+k*Math.sin(angle),node[1]+.122+k*.3,node[2]+k*Math.cos(angle)]
+              bar(0x891428,node,tip,.024,true)
+              part('bud',j%4?0xac1023:0xdc2533,...tip,.067,.177,.061,angle,.838)
+            }
+          })
+        }
         if(j<6)part('petal',color,...node,.091,.153,.102,yaw,.253)
         else{
           const tip:XYZ=[node[0]+.651*Math.sin(yaw),node[1]+.333,node[2]+.651*Math.cos(yaw)]
-          bar(color,node,tip,.094)
-          part('star',small?color:0xdd351c,...tip,small?.462:.254,.248,.572,yaw,.6)
-          part('petal',0xf38449,...tip,.084,.071,.09)
+          if(small){
+            bar(color,node,tip,.094)
+            part('star',color,...tip,.462,.248,.572,yaw,.6)
+            part('petal',0xf38449,...tip,.084,.071,.09)
+          }else{
+            const size=1.161+.327*Math.sin(.977*j+i)
+            part('scarlet',0xffefef,...node,size,size,size,yaw,-.381+.42*Math.sin(7.211*j))
+            part('bud',0x981b25,...node,.081,.113,.101,yaw,1.154)
+            part('bud',0xf03f48,...a,.091,.096,.083)
+          }
         }
       }
     }
@@ -156,12 +215,23 @@ export function vegetation(parts:Parts){
       const len=Math.hypot(a-x,b-z)
       for(let j=0;j<len;j+=dense?1.97:3.1)for(const s of [-1,1]){
         const d=s*(10+rand()*spread)
-        const X=x+((a-x)*j-(b-z)*d)/len,Z=z+((b-z)*j+(a-x)*d)/len
-        if(!allowed(X,Z)||clearPath(X,Z)||(Z>920&&Z<996&&X>681)||clearings.some(([u,v,r])=>(X-u)**2+(Z-v)**2<r*r)||hardscape.some(p=>inside(X,Z,p,4)))continue
+        const cx=x+((a-x)*j-(b-z)*d)/len,Z=z+((b-z)*j+(a-x)*d)/len
+        if(!plantable(cx,Z)||clearPath(cx,Z)||(Z>920&&Z<996&&cx>681)||clearings.some(([u,v,r])=>(cx-u)**2+(Z-v)**2<r*r)||hardscape.some(p=>inside(cx,Z,p,4)))continue
+        // The brick pad continues under both sets of pockets. Group
+        // these clumps on its two soil margins, clear of the bench.
+        const [left,,width]=front.towerPatio,right=left+width
+        const X=!inside(cx,Z,front.towerPatio,2)?cx:
+          cx<left+width/2?left-4-.31*(cx-left):right+4+.31*(right-cx)
         const distance=Math.abs(d)
         if(distance>20&&rand()>.52)bush(X,Z,6+rand()*(dense?13:8),rand()<.6?dark:green)
         else if(rand()<.57)blades(X,0,Z,3.4+rand()*8,rand()<.79?.067:.18,rand()<.18?dry:green,17)
-        else for(let k=0;k<24;k++)leaf(pick(green),X+jitter(4),0,Z+jitter(4),1.34,1.4+rand()*2,k*2.4,.33+rand())
+        else for(let k=0;k<24;k++){
+          // Reflect a stray shoot back into its own patch. Don't move
+          // the whole clump or change the layout farther along the walk.
+          const color=pick(green),dx=jitter(4),dz=jitter(4)
+          const edge=onPaving(X+dx,Z+dz)?-.434:1
+          leaf(color,X+dx*edge,0,Z+dz*edge,1.34,1.4+rand()*2,k*2.4,.33+rand())
+        }
       }
     }
   }
@@ -169,6 +239,8 @@ export function vegetation(parts:Parts){
   border(loop.route.slice(29,44),33,true)
   border(front.route.slice(18,26),32)
   border([[292,1046],[303,940],[309,820],[342,775]],21,true)
+  // Keep the remaining beds independent of adjustments to this terrace.
+  parts.reseed(3394216882)
   border([[581,871],[594,942],[640,937],[691,927],[731,890],[731,860],[674,855]],15)
   for(let i=0;i<115;i++){
     const x=456+rand()*405,z=129+rand()*140
@@ -184,7 +256,7 @@ export function vegetation(parts:Parts){
   }
   bush(381,616,19,cool)
   for(let i=0;i<460;i++)leaf(pick(green),398+jitter(6.25),.05,518+jitter(23),1.57,1.8+rand(),rand()*tau,.5+rand())
-  for(const [x,z] of [[394,470],[407,453],[426,424],[411,491],[450,414],[461,345],[470,303],[516,233],[563,236],[546,223],[845,256],[824,264],[649,239],[688,255],[760,236],[636,241],[660,265],[865,280],[460,273],[510,245],[422,458],[447,392]])palms(x,z,9+rand()*6)
+  for(const [x,z] of [[394,470],[407,453],[426,424],[411,491],[450,414],[461,345],[470,303],[516,233],[563,236],[546,223],[845,256],[824,264],[649,239],[674,261],[760,236],[636,241],[660,265],[865,280],[454,278],[518,248],[422,458],[447,392]])palms(x,z,9+rand()*6)
   for(let i=0;i<15;i++){
     const x=442+jitter(8),z=462+jitter(8)
     const h=4.5+rand()*6
@@ -194,13 +266,13 @@ export function vegetation(parts:Parts){
   // The orange whorls are drawn from the December macro in closeups.ts.
   meadowGrass(516,291,14)
   for(let j=0;j<13;j++)blades(679+jitter(4),0,256+jitter(5),11,.081,dark,17)
-  for(const [x,z] of [[640,252],[656,244],[665,255],[679,258],[680,262],[761,258],[767,265],[763,248],[761,274],[471,229],[505,254],[450,556],[456,546]])bush(x,z,9+rand()*6,dark)
+  for(const [x,z] of [[640,252],[656,244],[665,255],[679,258],[680,262],[761,258],[767,265],[763,248],[761,274],[471,229],[512,252],[450,556],[456,546]])bush(x,z,9+rand()*6,dark)
   // Low cover also runs beneath the basin, across the clearing and
   // between the periodic clumps of blue-green leaves at the front.
   for(const [a,b,w,d] of [[433,553,22,17],[639,288,42,14],[667,961,72,6],[806,966,39,34],[853,919,17,37],[490,237,30,11],[838,379,21,21]]){
     for(let j=0;j<w*d*1.23;j++){
       const x=a+jitter(w),z=b+jitter(d)
-      if(clearPath(x,z)||!allowed(x,z))continue
+      if(clearPath(x,z)||!plantable(x,z))continue
       leaf(pick(green),x,0,z,1.45,1.3+rand()*1.7,j*2.4,.5+rand())
     }
   }
@@ -217,11 +289,11 @@ export function vegetation(parts:Parts){
     }
     // Long descending leaflets hang almost down to the blue planter.
     const hanging=[0x3d5630,0x4d653a,0x78835a,0x46633b,0x5d763d]
-    parts.level(grade(676,223),()=>{
+    parts.level(grade(659,234),()=>{
       for(let j=0;j<18;j++){
         const a=2.4*j,r=10+rand()*8,top=29+jitter(4)
-        const u=676+r*Math.sin(a),v=223+r*Math.cos(a)
-        bar(0x636547,[676,33,223],[u,top,v],.339,true)
+        const u=659+r*Math.sin(a),v=234+r*Math.cos(a)
+        bar(0x636547,[659,33,234],[u,top,v],.339,true)
         for(let k=-13;k<=13;k++){
           const len=Math.min(14+9*rand()-Math.abs(k)*.476,top-(Math.hypot(u-672,v-235)<9?15:3))
           const b=a+k*.066
@@ -265,23 +337,111 @@ export function vegetation(parts:Parts){
   // Crossing leaf bases persist as boots up the cabbage palm. A skirt
   // of dry fronds hangs below the green fan, with vines through the forks.
   parts.seeded(190,()=>{
-    for(const [x,z,h,r] of [[800,341,56,17],[676,223,37,12]]){
+    for(const [x,z,h,r] of [[800,341,56,17],[659,234,37,12]]){
       parts.level(grade(x,z),()=>{
-        part('bark',0x68594a,x,h*.49,z,3.82,h*1.032,3.82)
-        for(let j=0;j<47;j++){
-          const a=2.4*j,y=h*j/49
-          const foot:XYZ=[x+3.03*Math.sin(a),y,z+3.03*Math.cos(a)]
+        part('bark',0x76695c,x,h*.49,z,3.986,h*1.032,3.986)
+        const boots=[0x978e85,0xaca69c,0x675a52,0x9b928a,0xb2aca3]
+        for(let j=0;j<76;j++){
+          const a=2.4*j,y=h*j/81,d=3.811-1.33*(y/h)
+          const foot:XYZ=[x+d*Math.sin(a),y,z+d*Math.cos(a)]
           for(const s of [-1,1]){
-            const b=a+.64*s
-            parts.beam(j%3===0?0x837360:0x65584a,foot,[x+4.46*Math.sin(b),y+5.63,z+4.46*Math.cos(b)],1.768,.767)
+            const l=3.51+rand()*4.742
+            part('boot',pick(boots),...foot,2.226+rand(),l,1.31+rand()*.62,a,.121+rand()*.229,.475*s+jitter(.184))
+            if(j%4===1){
+              const tip:XYZ=[x+(d+.841)*Math.sin(a),y-2.47-rand()*3.16,z+(d+.841)*Math.cos(a)]
+              bar(pick(boots),foot,tip,.171+rand()*.162,true)
+            }
           }
-          if(j%3===0)for(let k=0;k<7;k++)leaf(pick(dark),...foot,1.21,2.5+rand(),a+k*.67,.26+rand())
         }
-        palms(x,z,r,h,green)
-        for(let j=0;j<14;j++){
-          const a=j*2.4,u=x+Math.sin(a)*6,v=z+Math.cos(a)*6
-          bar(0x80613e,[x,h,z],[u,h-3,v],.418,true)
-          part('fan',pick([0x62412f,0x8d704d,0xa78d68]),u,h-3,v,6,8+rand()*5,5,a,2.686)
+        // A single climber follows the side of the trunk into the crown.
+        const vine=(t:number):XYZ=>{
+          const a=1.953+.919*Math.sin(t*6.33),d=4.121-1.02*t
+          return [x+Math.sin(a)*d,h*t,z+Math.cos(a)*d]
+        }
+        for(let k=1;k<34;k++){
+          const point=vine(k/35)
+          bar(0x536038,vine((k-1)/35),point,.081,true)
+          for(let j=0;j<4;j++)leaf(pick(green),...point,1.17,2.46+rand(),k+j*1.77,.517+rand(),'wax')
+        }
+        if(x===800)parts.seeded(800341,()=>{
+          // A drying skirt below the fresh crown and a spray of fruit
+          // stalks are silhouetted against the sky in the close view.
+          for(let j=0;j<11;j++){
+            const a=2.399*j,worn=Math.cos(a-.293)>.744
+            const dt=(9.364+rand()*6.62)*(worn?.624:1)
+            const u=Math.sin(a),v=Math.cos(a)
+            const shoulder:XYZ=[x+3*u,h-5.57+rand()*3.16,z+3*v]
+            const elbow:XYZ=[x+u*dt*.737,shoulder[1]+1.363+rand()*2.443,z+v*dt*.737]
+            const base:XYZ=[x+dt*u,h-5.116-rand()*5.851,z+dt*v]
+            bar(pick(boots),shoulder,elbow,.349,true)
+            bar(pick(boots),elbow,base,.243,true)
+            part('palm',pick([0x4c4639,0x736145,0x3e4935]),...base,worn?1.56:7.19,
+              (10.618+rand()*3.014)*(worn?.336:1),worn?2.017:9,a,2.323+rand()*.493,jitter(.421))
+          }
+          const start:XYZ=[x,h,z]
+          // A lateral strand on the right climbs out along a petiole.
+          // Cluster opposite glossy leaves on either side of the shoot.
+          parts.seeded(341661,()=>{
+            const a=1.36,from=vine(.651)
+            let node=from
+            for(let k=1;k<=21;k++){
+              const r=.786*k,t=k/21
+              const n:XYZ=[from[0]+Math.sin(a)*r,from[1]+22.627*t+.919*Math.sin(t*6.727),
+                from[2]+Math.cos(a)*r+1.771*Math.sin(k*.487)]
+              bar(0x70623f,node,n,.098,true)
+              for(const s of [-1,1]){
+                const b=2.32+s*1.378+jitter(.591)
+                const l=1.823+rand()*2.236
+                leaf(pick([0x486431,0x507925,0x7c9438,0x5e712e]),...n,l*.391,l,b,1.696+jitter(.631),'wax')
+              }
+              node=n
+            }
+          })
+          for(let k=0;k<3;k++){
+            const a=k*2.4+.34
+            const tip:XYZ=[x+Math.sin(a)*14.84,h+14.83,z+Math.cos(a)*14.84]
+            bar(0x675f38,start,tip,.248,true)
+            for(let j=0;j<16;j++){
+              const b=a+j*2.398,t=.533+rand()*.459
+              const base:XYZ=[x+(tip[0]-x)*t,h+(tip[1]-h)*t,z+(tip[2]-z)*t]
+              const end:XYZ=[base[0]+Math.sin(b)*4.161,base[1]+rand()*3.468,base[2]+Math.cos(b)*4.161]
+              bar(0x646039,base,end,.076,true)
+              for(let i=0;i<7;i++)ball(0x413832,end[0]+jitter(.33),end[1]-.206*i,end[2]+jitter(.23),.126)
+            }
+          }
+        })
+        const fans=[0x304738,0x3a5141,0x4f5a32,0x2d4532,0x2c3b33,0x354f3c]
+        const fronds=[0x5b4f40,0x746451,0x877863]
+        for(let j=0;j<39;j++){
+          const a=j*2.398+jitter(.189),skirt=j>34
+          const b=.214+1.827*(j/36)**.83+jitter(.13)
+          const d=r*(.861+rand()*.363)*(skirt?.825:1)
+          const p:XYZ=[x+2.14*Math.sin(a),h+1.413-.123*j,z+2.14*Math.cos(a)]
+          const mid:XYZ=[x+.548*d*Math.sin(a)*Math.sin(b),p[1]+.55*d*Math.cos(b)+1.891,z+.548*d*Math.cos(a)*Math.sin(b)]
+          const tip:XYZ=[x+d*Math.sin(a)*Math.sin(b),p[1]+d*Math.cos(b),z+d*Math.cos(a)*Math.sin(b)]
+          bar(pick(boots),p,mid,.548,true)
+          bar(skirt?pick(fronds):0x68634c,mid,tip,.338,true)
+          if(x===800)parts.seeded(51131+j,()=>{
+            // The fibrous old bases split on the outside of the bend.
+            const n=Math.cos(a),m=Math.sin(a)
+            for(const sign of [-1,1]){
+              const r=sign*(1.343+rand()*.388)
+              bar(pick(boots),[p[0]+r*n,p[1]-2.738,p[2]-r*m],mid,.29,true)
+            }
+            const older=j>25
+            const shaft=(t:number):XYZ=>[mid[0]+(tip[0]-mid[0])*t,mid[1]+(tip[1]-mid[1])*t,
+              mid[2]+(tip[2]-mid[2])*t]
+            for(let k=0;k<(older?11:4);k++){
+              const start=shaft(rand()),length=(older?1.6:.78)+rand()*(older?6.891:1.716)
+              const root:XYZ=[start[0]+m*.49+n*jitter(.45),start[1]-length*.545,start[2]+n*.49-m*jitter(.45)]
+              const end:XYZ=[root[0]+jitter(.673),start[1]-length,root[2]+jitter(.54)]
+              bar(pick(boots),start,root,.056,true)
+              bar(pick(boots),root,end,.023,true)
+            }
+          })
+          const size=r*(.64+rand()*.329)*(skirt?.79:1)
+          part('palm',pick(skirt?fronds:fans),...tip,size,size*(.94+rand()*.17),size,
+            a+jitter(.364),b+(skirt?.731:-.402)+jitter(.289),jitter(.57))
         }
       })
     }
@@ -301,8 +461,8 @@ export function vegetation(parts:Parts){
     bush(x,z,12+rand()*7,dark)
   }
   spikes(773,818,20,0xd93427,16)
-  blades(802,0,535,13,.2)
-  blades(781,0,525,29,.034,green,83)
+  blades(802,0,535,12,.094)
+  blades(781,0,525,29,.016,[0x487044,0x5e773e,0x939462,0x7c8f6b,0x687e56],83)
   fieldDetails(parts)
   parts.seeded(838,()=>{
     // The white rabbit sits among runners and larger opposite leaves.
@@ -312,6 +472,30 @@ export function vegetation(parts:Parts){
       const px=412+Math.sin(a)*7,pz=838+Math.cos(a)*6
       bush(px,pz,6+2*rand(),i%3?green:dark)
     }
+    // The white cast just clears the mat of small round leaves. A few
+    // upright shoots have much longer pointed leaves in opposite pairs.
+    parts.seeded(412838,()=>{
+      for(let k=0;k<178;k++){
+        const a=k*2.399,d=1.497+rand()**.736*6.593
+        const u=412+Math.sin(a)*d,v=838+Math.cos(a)*d
+        if(v<832.22||v>842.647)continue
+        const h=.476+rand()*.847
+        bar(0x758341,[u,.024,v],[u,h,v],.031,true)
+        for(let i=0;i<4;i++){
+          const az=1.572*i+a,l=.438+.471*rand()
+          leaf(pick([0x416028,0x648934,0x7d9c46,0x668531]),u,h-.118*Math.floor(i/2),v,l*.719,l,az,1.193+jitter(.432),'toothed')
+        }
+      }
+      for(let k=0;k<7;k++){
+        const x=412.53+1.197*k,v=845+jitter(2.341)
+        const point=(t:number):XYZ=>[x+t*.946,13.71*t,v+t*k*.37]
+        bar(0x674e39,point(0),point(1),.086,true)
+        for(let j=1;j<9;j++)for(const s of [0,Math.PI]){
+          const a=s+j*1.618+k
+          leaf(pick(dark),...point(j/8),1.934+jitter(.412),3.794+jitter(.479),a,1.227+jitter(.437),'toothed')
+        }
+      }
+    })
     for(let j=0;j<4;j++){
       const x=405+j*4,z=843+(j%2)*2
       bar(0x895333,[x,0,z],[x-.67,11,z],.084)
@@ -323,40 +507,57 @@ export function vegetation(parts:Parts){
   for(const [x,z] of [[787,611],[360,934]]){
     const pot=x===787
     for(let i=0;i<(pot?6:10);i++){
-      const u=pot?x-4.5+(i%3)*3.66:x+jitter(4.78)
-      const v=pot?z-3+Math.floor(i/3)*3.84:z+jitter(4.22),y=pot?2.528:0
+      const u=pot?x-4.5+(i%3)*3.66:x+jitter(6.517)
+      const v=pot?z-3+Math.floor(i/3)*3.84:z+jitter(6.14),y=pot?2.528:0
       if(pot){
         part('pot',0x2c302a,u,1.4,v,1.741,2.8,1.741)
-        part('disc',0x3d291e,u,2.54,v,1.494,.109,1.494)
+        part('soil',0x402c21,u,2.54,v,1.494,.109,1.494)
       }
       for(let j=0;j<3;j++){
-        const h=5.931+rand()*6.45,dx=jitter(1.684),dz=jitter(1.719)
+        const h=6.17+rand()*5.51+(i===2&&j===1?1.874:0),dx=jitter(2.194),dz=jitter(2.149)
         const at=(t:number):XYZ=>[u+dx*t,y+h*t,v+dz*t]
-        bar(0x598339,at(0),at(1),.063,true)
-        if(j===0||i%2===0&&j===2)continue
-        if(i===2&&j===1)parts.frame(pot?'red-pots':'sage',...at(.65),pot?13.54:8.916,pot?2.95:.583,.361,.582)
+        bar(0x557a39,at(0),at(.699),.052,true)
+        parts.seeded(i*43+j+611,()=>{
+          const top=j===0||i%2===0&&j===2?.747:1
+          bar(0x7c4435,at(.678),at(top),.029,true)
+          for(let k=0;k<7;k++){
+            const f=k/7,node=at(top-(top-.623)*f),angle=k*2.41+j
+            const point:XYZ=[node[0]+.187*Math.sin(angle),node[1]+.145,node[2]+.187*Math.cos(angle)]
+            bar(0x814838,node,point,.023,true)
+            part('bud',k<2?0xb53a48:0x764851,...point,.062,.121,.058,angle,.913)
+          }
+        })
+        if(j===0||i%2===0&&j===2){
+          if(pot)parts.seeded(i*29+j+7,()=>{
+            for(let m=0;m<6;m++)for(const s of [0,pi])
+              leaf(pick([0x659a34,0x7ead3a,0x91bb55]),...at(.057+.128*m),1.328-m*.141,1.932-m*.16,s+j*2.4+m*1.613,1.113+jitter(.435),'toothed')
+          })
+          continue
+        }
+        if(i===2&&j===1)parts.frame(pot?'red-pots':'sage',...at(pot?.513:.754),pot?13.744:11.111,pot?2.045:1.091,pot?.918:.788,.619)
         for(let m=0;m<6;m++)for(const s of [0,pi]){
           const a=s+j*2.4+m*1.613
-          leaf(pick(green),...at(.055+.112*m),1.68-m*.121,2.531-m*.165,a,1.37+jitter(.334),'herb')
+          leaf(pick(green),...at(.055+.112*m),1.58-m*.161,2.212-m*.147,a,1.151+jitter(.47),'toothed')
         }
         for(let k=0;k<6;k++){
-          const f=k/6,a=j*2.4+2.8*k,g=at(.655+.345*f),len=1.165-.376*f
-          const lip:XYZ=[g[0]+len*Math.sin(a),g[1]+.39,g[2]+len*Math.cos(a)]
-          bar(0xdf2731,g,lip,.069,true)
-          part('spoon',0xf33130,...lip,.477,.412,.608,a,.721)
-          part('lily',0xe32522,...lip,.263,.411,.352,a,-.816)
+          const f=k/6,a=j*2.4+2.82*k,g=at(.638+.362*f),len=1.295-.381*f
+          const lip:XYZ=[g[0]+.24*Math.sin(a),g[1]+.139,g[2]+.24*Math.cos(a)]
+          bar(0x8a3a43,g,lip,.039,true)
+          part('bud',k===5?0xae3247:0x813c46,...lip,.085,.113,.091,a,.872)
+          if(k===5||(k+i)%5===0)part('bud',0xe82342,...lip,.082,.236,.089,a,1.078)
+          else part('salvia',0xfff2f2,...lip,len,len,len,a,-.131+.316*Math.sin(k*7.95+i),.224*Math.cos(k*8+j))
         }
       }
     }
   }
   edibleGarden(parts,bush)
   // Front beds and low foliage.
-  for(const [x,z] of [[594,949],[585,943],[589,966],[341,960]]){
+  for(const [x,z] of [[594,949],[585,943],[596,953],[341,960]]){
     bush(x,z,12,dark)
     parts.seeded(x*71,()=>floweringShrub(parts,x,z))
   }
   cycad(parts,711,949,13.88)
-  parts.frame('coontie',710.448,7.201,948,24.9,-.253,1.212,.539)
+  parts.frame('coontie',710.561,10.327,948.27,19.941,-.215,.624,.531,.923)
   for(const [x,z] of [[687,934],[681,918],[707,916],[697,952],[720,939],[701,938],[687,952],[722,950]])cycad(parts,x+jitter(2),z+jitter(2),10.7)
   for(let i=0;i<4;i++)cycad(parts,384+jitter(8),1034+jitter(6),11)
   parts.seeded(3724,()=>lowFlowers(parts))
@@ -371,13 +572,60 @@ export function vegetation(parts:Parts){
   for(const [x,z] of [[681,858],[695,857],[712,861],[728,862],[748,866],[612,852],[608,877],[619,887],[599,883]])bush(x,z,12,dark)
   spikes(747,920,18,0xcd2b39);spikes(639,948,13,0xca3328)
   parts.seeded(22427,()=>windowBed(parts))
-  for(let j=0;j<15;j++)meadowGrass(234+jitter(14),1180+jitter(19),11+rand()*5)
-  for(let j=0;j<10;j++)meadowGrass(292+jitter(16),1044+jitter(12),10+rand()*7)
+  for(let j=0;j<15;j++)meadowGrass(234+jitter(14),1172+jitter(14),11+rand()*5)
+  for(let j=0;j<10;j++)meadowGrass(284+jitter(15),1041+jitter(10),10+rand()*7)
+  // Between the candy canes and the pavement Figment walks on short,
+  // patchy turf. Small groups of blades and dry runners catch side light.
+  parts.seeded(231046,()=>{
+    const grass=[0x748638,0x557134,0x8f993d,0x8ba242,0xa4ab5c,0x687d3c,0xb9a86c]
+    for(let j=0;j<3207;j++){
+      const x=661+rand()*220,z=933+rand()*92
+      if(z<958&&x<761||z>1005+.00172*(x-852)**2||!plantable(x,z)||clearPath(x,z))continue
+      const vigor=.51+.327*Math.sin(x*.209+z*.06)*Math.cos(z*.153)+.242*rand()
+      const h=.226+vigor*.675
+      for(let k=0;k<4;k++){
+        const a=k*2.399+j*1.961
+        part('grass',pick(grass),x+.17*Math.sin(a),-.031,z+.17*Math.cos(a),
+          .083+.097*rand(),h*(.623+.579*rand()),h*.642,a,.161+rand()*.831)
+      }
+      if(j%8===0)leaf(pick(dry),x,.056,z,.249,.741+rand()*.707,j*1.433,1.49,'lance')
+    }
+  })
   // Silver groundcover follows the street side of the sidewalk.
   for(let i=0;i<3800;i++){
     const x=232+rand()*166,z=1201-.52*(x-232)+rand()*21
-    if(allowed(x,z)&&!clearPath(x,z))leaf(pick(cool),x,0,z,1.95,2+rand(),i*2.4,.65+rand())
+    if(plantable(x,z)&&!clearPath(x,z)){
+      if(Math.hypot(x-327,z-1164)<8.972)
+        part('grass',pick(green),x,0,z,.246,.748+rand(),.68,i*2.4,.222+rand()*.27)
+      else leaf(pick(cool),x,0,z,1.95,2+rand(),i*2.4,.65+rand())
+    }
   }
+  parts.seeded(3271164,()=>{
+    // Short turf around the owl, with the two green marking flags
+    // and a few prostrate shoots in the background of the close-up.
+    for(let i=0;i<264;i++){
+      const a=i*2.399,r=1.03+6.784*rand(),x=327+Math.sin(a)*r,z=1164+Math.cos(a)*r
+      if(clearPath(x,z))continue
+      for(let j=0;j<11;j++){
+        const len=.984+rand()*1.591
+        part('grass',pick([0x739440,0x557c34,0xa2b056,0x709245]),x,0,z,.088+rand()*.116,
+          len,len*(.166+.204*rand()),a+2.399*j,-.414+rand()*.481)
+      }
+    }
+    for(const x of [333.171,331.42]){
+      const y=x>332?7.037:6.334,z=1161.074
+      bar(0x204334,[x,0,z],[x+.78,y,z],.054)
+      part('cone',0x2c9671,x+.68,y-.954,z,.444,1.938,.138,.206,-.016,-.131)
+      part('cone',0x67b79b,x+.524,y-.754,z+.031,.207,1.505,.134,.21,-.049,-.332)
+    }
+    for(let i=0;i<23;i++){
+      const x=328.35+6.33*rand(),z=1158.964+rand()*2.181
+      if(clearPath(x,z))continue
+      const a=i*2.399
+      for(let j=0;j<5;j++)leaf(pick([0x769a43,0xa7b54f,0x537635]),x,.058,z,
+        .714,1.198+rand(),a+j*1.32,1.069+rand()*.44,'herb')
+    }
+  })
   bar(0x454439,[317,0,942],[317,32,942],.85)
   for(let j=0;j<34;j++){
     const x=317+jitter(17),z=942+jitter(15)
@@ -393,5 +641,13 @@ export function vegetation(parts:Parts){
     bar(0x923d32,[345,0,975],[x,h,z],.19,true)
     for(let k=0;k<9;k++)leaf(pick([0x8d9b4c,0x7e8134,0xaa6443]),x,h,z,2.1,5.3,k*2.4,1.65)
   }
-  blades(362,0,878,9,.27);meadowGrass(416,881,17)
+  blades(361,0,873,6.929,.104)
+  // The planting pocket here ends at x 405, at the driveway margin.
+  meadowGrass(400,881,17,true)
+  parts.seeded(401881,()=>{
+    for(let i=0;i<153;i++){
+      const u=389+rand()*15.3,v=863+rand()*33
+      for(let k=0;k<5;k++)leaf(pick(green),u,0,v,.821+rand()*.44,1.197+rand()*2.135,k*2.4+i,.382+rand())
+    }
+  })
 }

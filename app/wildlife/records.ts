@@ -7,6 +7,9 @@ function visitor(s:Sighting){
 }
 // "length" is in cm. For the cranes it measures standing height, and for a
 // flower visit it measures one insect, independent of the supporting plant.
+// In the garden the flowers attach to stems that extend into the
+// same planting beds as the surrounding foliage.
+export const sprayAngle=(code:string)=>code==='banded'?.63:code==='tiger'?.811:0
 export const bees=[
   visitor({code:'bumble',name:'Bumble bee',scientific:'Bombus sp.',date:'October 31, 2021',
     area:'H',place:'White ray flowers',at:[443,10,462],start:[445,472],facing:0,length:1.7,

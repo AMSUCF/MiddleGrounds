@@ -1,14 +1,14 @@
-import {albumBird} from './albumBirds'
-import {butterflyModel} from './butterflies'
-import {birdModel} from '../birds/model'
+import {rig,type Subject} from './rig'
+import type {ShapeBank} from '../birds/shape'
+import {butterflyWings} from './wings'
 import {isButterfly,isInsect,type Animal} from './records'
-import {wader} from './waders'
-import {pollinatorModel} from './bees'
 
-export function modelFor(a:Animal,fine=false,frame?:string){
-  if(a.code==='owl'||a.code==='pigeon')return albumBird(a.code==='owl',fine)
-  if(isButterfly(a))return butterflyModel(a.code,fine,frame)
-  if(isInsect(a))return pollinatorModel(a.code,fine)
-  if(a.code==='sandhill'||a.code==='heron')return wader(a.code==='sandhill',fine)
-  return birdModel(a,fine)
+export function subjectFor(a:Animal):Subject{
+  return {code:a.code,kind:isButterfly(a)?'butterfly':isInsect(a)?'bee':'bird'}
+}
+
+export function modelFor(a:Animal,fine=false,frame?:string,bank?:ShapeBank){
+  const subject=subjectFor(a)
+  const wings=subject.kind==='butterfly'?butterflyWings(a.code,fine):undefined
+  return rig(subject,fine,bank,frame,wings)
 }

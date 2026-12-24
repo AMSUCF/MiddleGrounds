@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Guided walk · player sizes</title>
+<style>
+  body{margin:0;background:#173627;color:#fafaf3;font:14px system-ui}
+  iframe{display:block;border:0}
+  nav{padding:12px;display:flex;flex-wrap:wrap;gap:8px}
+  button{border:0;border-radius:4px;padding:7px;cursor:pointer}
+  button[aria-pressed=true]{background:#ffd674}
+</style>
+<iframe title="Guided walk" width="390" height="844" src="../#tour/guided"></iframe>
+<nav aria-label="Player size"></nav>
+<script type="module">
+  const frame=document.querySelector('iframe'),nav=document.querySelector('nav')
+  for(const [w,h] of [[390,844],[360,640],[844,390],[768,1024],[1280,720]]){
+    const button=document.createElement('button')
+    button.textContent=w+' × '+h
+    button.ariaPressed=String(w===390)
+    button.onclick=()=>{
+      frame.width=w
+      frame.height=h
+      for(const choice of nav.children)choice.ariaPressed=String(choice===button)
+    }
+    nav.append(button)
+  }
+</script>
+</html>

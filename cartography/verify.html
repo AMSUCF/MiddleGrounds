@@ -9,7 +9,7 @@ import {checkCircuit} from './check-circuit.mjs'
 import {circuit,halts,animalCode,duration,clockText} from '../app/tour/circuit.ts'
 import {wildlife} from '../app/wildlife/records.ts'
 import {closeupIds} from '../app/model.ts'
-import {heights,allowed, spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
+import {heights,allowed,onDock,spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
 import {callLevel,recording} from '../app/birds/calls.ts'
 import {hearingRadius,listenAt} from '../app/tour/sound.ts'
 import {pollinators,photographed,photoFrames} from '../app/wildlife/records.ts'
@@ -46,6 +46,12 @@ const line=[[714,228,dockY],[714,253,heights.lower],[714,284,heights.brick],
   [714,295,heights.tread],[714,310,heights.walk],[714,329,heights.turn],[687,331,heights.pool]]
 for(const [x,z,y] of line){
   if(Math.abs(elevation(x,z)-y)>.01||!allowed(x,z))messages.push('Check landing at '+x+', '+z)
+}
+// Sample both sides of the new slip and tapered return. A bridge
+// across the lift or a square corner would strand the route in midair.
+for(const [x,z,expected] of [[782,144,false],[758,141,true],[756,160,false],[739,167,true],
+  [704,180,false],[717,180,true],[702,238,true],[746,220,false]]){
+  if(onDock(x,z)!==expected)messages.push('Dock outline mismatch at '+x+', '+z)
 }
 if(elevation(697,250)!==grade(697,250)||waterY>=dockY)messages.push('Boardwalk and bank elevations are inconsistent.')
 for(let i=1;i<line.length;i++){

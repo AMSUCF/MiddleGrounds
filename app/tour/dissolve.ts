@@ -24,14 +24,17 @@ export function dissolve(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera)
   function cancel(){
     start=-Infinity
   }
-  function capture(t:number){
+  function capture(t:number,present?:()=>void){
     renderer.getDrawingBufferSize(size)
     if(!texture||texture.image.width!==size.x||texture.image.height!==size.y){
       texture?.dispose()
       texture=new T.FramebufferTexture(size.x,size.y)
       material.uniforms.previous.value=texture
     }
-    renderer.render(scene,camera)
+    // Reuse the outgoing color and depth, including focus and contact
+    // shadows. Drawing the current garden again can change a moving bird.
+    if(present)present()
+    else renderer.render(scene,camera)
     renderer.copyFramebufferToTexture(texture)
     start=t
   }

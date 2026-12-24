@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {sculpt} from '../birds/shape'
+import {featherMaterial} from '../birds/plumage'
+import {sculpt,type ShapeBank} from '../birds/shape'
 
 type Point=[number,number,number]
 const vec=(p:Point)=>new T.Vector3(...p)
@@ -7,10 +8,10 @@ const midnight=0x181b25,ivory=0xeee8da
 
 // Upright, probing and half-folded poses come from the verge, copper bed
 // and oak photos. Local +X points along the bill, Y=0 is the walking plane.
-export function wader(crane:boolean,fine=false){
+export function wader(crane:boolean,fine=false,bank?:ShapeBank){
   const root=new T.Group()
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.87})
-  const body=sculpt(fine),face=sculpt(fine),lowerBill=sculpt(fine)
+  const body=sculpt(fine,bank),face=sculpt(fine,bank),lowerBill=sculpt(fine,bank)
   const dark=crane?0x484039:0x263546,light=crane?0xaea399:0x526479
   const height=crane?3.18:2.31,leg=crane?0x323039:0x77796a
   const washColor=new T.Color(),lit=new T.Color(light)
@@ -71,10 +72,10 @@ export function wader(crane:boolean,fine=false){
       },s*(.042+.014*h),.013)
     }
   }
-  const trunk=body.mesh(material)
+  const trunk=body.mesh(featherMaterial(fine,material))
   trunk.position.y=height
   root.add(trunk)
-  const red=0x9d2025,plum=0x442b41
+  const red=0x9d2025,plum=0x41273e
   face.loft([[-.354,-.082,.012,.012],[-.257,-.025,.172,.174],[-.14,.01,.223,.192],
     [.016,.021,.211,.187],[.162,.018,.158,.156],[.294,.01,.087,.083],[.343,0,.015,.017]],
     (t,u,v,x,y)=>{
@@ -82,15 +83,15 @@ export function wader(crane:boolean,fine=false){
       if(y>.087-.35*x+.013*Math.sin(73*x)||x>-.032&&y>.008&&x<.195)return y>.17?0xc3433c:red
       return x<-.19?0x989490:y<.021&&x>-.12?ivory:0xd6d0c4
     },64,13,0,{count:fine?880:122,length:.018,width:.0018,lift:.24,reverse:true})
-  const bill=crane?.996:1.26
+  const bill=crane?.996:1.311
   for(const s of [-1,1]){
     const mandible=s>0?face:lowerBill
     mandible.loft([[.135,-.018,.068,.102],[.31,-.01,.099,.086],[.59,-.03,.061,.052],
       [bill-.09,-.072,.026,.019],[bill,-.084,.002,.001]],(t,u)=>s*u<.08?midnight:
-      crane?t<.45?0x443536:0x242329:t<.612?s>0?0x7e93a7:0xb0bfd0:midnight,28,8,s===1?1:-1)
+      crane?t<.45?0x443536:0x242329:t<.612?s>0?0x789fc5:0xb5cee1:midnight,28,8,s===1?1:-1)
     face.oval([.132,.033,s*.138],[.177,.057,.035],crane?0x8d2726:0x8a9a95,-.17)
     face.oval([.065,.053,s*.179],[.057,.056,.021],crane?0x57332b:0xb5b299)
-    face.oval([.065,.053,s*.195],[.041,.041,.016],crane?0xdb892f:0xd6d195)
+    face.oval([.065,.053,s*.195],[.041,.041,.016],crane?0xdb892f:0xb3bc9a)
     face.oval([.069,.054,s*.209],[.024,.024,.013],0x151419)
     face.oval([.079,.068,s*.219],[.007,.007,.005],0xffffff,0,6)
     face.oval([.378,.025,s*.07],[.067,.012,.009],0x302934,-.093)
@@ -138,7 +139,7 @@ export function wader(crane:boolean,fine=false){
   const curve=new T.CatmullRomCurve3(upright.map(vec))
   const points=upright.map(vec),lowered=grazing.map(vec),center=new T.Vector3(),tangent=new T.Vector3()
   const legs=[-1,1].map(s=>{
-    const top=sculpt(fine),bottom=sculpt(fine),foot=sculpt(fine)
+    const top=sculpt(fine,bank),bottom=sculpt(fine,bank),foot=sculpt(fine,bank)
     top.taper([0,0,0],[0,-1,0],.058,.037,leg)
     top.oval([0,-.219,0],[.161,.302,.138],crane?0x797470:0x405061,-.01,16)
     top.oval([0,-1,0],[.071,.058,.068],leg)
@@ -199,5 +200,5 @@ export function wader(crane:boolean,fine=false){
   }
   animate(0)
   const bounds=new T.Box3().setFromObject(root)
-  return {root,bounds,length:crane?bounds.max.y:5.05,animate:(time:number,call=0)=>animate(time,0,0,0,call),walk:animate}
+  return {root,bounds,face:head,length:crane?bounds.max.y:5.05,animate:(time:number,call=0)=>animate(time,0,0,0,call),walk:animate}
 }

@@ -22,12 +22,15 @@ function form(s:Stone,profile:[number,number,number,number][],color:number,fold=
 // stones. Its eyes rise above its head and the hands meet over its knees.
 export function seated(){
   const s=sculpt(true)
-  const pale=0xc6c1bc,rock=0xaaa6a2,rim=0xd7d1c8,recess=0x817c7a
+  const pale=0xc4bfba,rock=0xaaa5a0,rim=0xd1cdc5,recess=0x7e7970
+  // The pale stones are set into a broad circular foot with a worn lip.
+  form(s,[[-.235,0,0,0],[-.127,3.491,3.523,0],[.22,3.62,3.659,0],
+    [.651,3.46,3.443,0],[.821,2.986,2.987,0],[.872,0,0,0]],rock,.022)
   for(let tier=0;tier<2;tier++){
     for(let k=0;k<9;k++){
       const a=k*2*Math.PI/9+tier*.369,d=tier?2.238:2.443
-      s.oval([d*Math.sin(a),.486+tier*.779+.132*Math.sin(k*2.5),d*Math.cos(a)],
-        [1.088,.677,1.093],k%3===1?rock:0xb3b0ab,.3*Math.sin(a*3),12)
+      s.oval([d*Math.sin(a),.581+tier*.644+.124*Math.sin(k*2.5),d*Math.cos(a)],
+        [1.137,.772,.912],k%3===1?rock:0xb9afa8,.3*Math.sin(a*3),12)
     }
     s.oval([0,.48+tier*.692,0],[2.898,.672,2.56],rock)
   }
@@ -44,6 +47,16 @@ export function seated(){
       cord(s,[[1.92*sign,2.73,.978+d],[sign*(1.726-.159*j),2.957-d,1.762+d],
         [sign*.791,2.777-d,2.353+d],[.037,2.719-d+.085*sign,2.454+d]],.075,rim)
     }
+    // A single folded cuff passes across the other knee. Fade its
+    // two fine creases into the stone near the ankle.
+    if(sign===1)for(let j=0;j<3;j++){
+      const f=j*.176
+      const crease:XYZ[]=[[2.058,2.793,1.37],[2.117-f,2.487,1.81+f],
+        [1.673-f,2.126-f*.396,2.401+f*.427],[.849-f,1.816-f*.478,2.648],
+        [-.393-f,1.882-f,2.559],[-1.036-f,2.168-f*.496,2.306]]
+      cord(s,crease,t=>.043*Math.sin(t*Math.PI),recess)
+      cord(s,crease.map(([a,b,c])=>[a,b+.083,c-.041]),t=>.091*Math.sin(t*Math.PI),pale)
+    }
     // Cuffs flare around the forearms. Recesses at their ends leave
     // room for a thumb and a row of little fingers on each cupped hand.
     cord(s,[[1.15*sign,6.31,-.101],[1.634*sign,5.381,.034],[1.756*sign,4.093,.485],
@@ -54,32 +67,51 @@ export function seated(){
       cord(s,[[2.32*sign,h,-.152],[2.174*sign,h-.3,.673],[1.826*sign,h-.462,.9],
         [1.326*sign,h-.5,.951]],.083,rim)
     }
-    s.oval([1.165*sign,3.972,1.95],[.726,.547,.185],recess,.181*sign,14)
+    s.oval([1.165*sign,3.921,1.938],[.642,.367,.148],0x88817d,.147*sign,14)
     cord(s,[[1.923*sign,3.961,1.957],[1.661*sign,4.564,1.972],
       [1.012*sign,4.668,1.9],[.627*sign,4.383,1.864]],.116,pale)
-    s.oval([.619*sign,3.849,2.202],[.699,.258,.441],pale,.146*sign,14)
-    for(let j=0;j<4;j++)s.oval([sign*(.169+.194*j),3.743+.059*j,2.511],
-      [.112,.184,.244],rim,.307*sign,8)
-    s.oval([.732*sign,4.023,2.156],[.398,.154,.17],rim,.293*sign)
+    s.oval([.619*sign,3.927,2.199],[.729,.286,.465],pale,.146*sign,14)
+    for(let j=0;j<4;j++)s.oval([sign*(.151+.181*j),3.861+.045*j,2.481],
+      [.139,.122,.214],pale,.274*sign,11)
+    s.oval([.679*sign,4.09,2.372],[.553,.147,.207],pale,.114*sign)
+    cord(s,[[sign*.897,4.028,2.595],[sign*.573,3.984,2.629],[sign*.257,3.969,2.61]],.041,recess)
   }
   for(let j=0;j<3;j++){
-    const y=j*.29
+    const y=j*.345
+    // Dirt stays in the fold behind each raised cloth edge.
+    cord(s,[[-1.115,6.615-y,.172],[-1.051,6.356-y,.72],[-.531,5.821-y,1.135],[.333,5.504-y,1.239]],.068,recess)
+    cord(s,[[.962,6.887,.129],[1.213-y*.588,6.163,.651],[.723-y*.69,5.64-y*.452,1.137],
+      [.171-y*.68,5.055-y,1.304],[-.902-y*.21,4.706-y,1.225],[-1.245,4.739-y,.857]],.066,recess)
     cord(s,[[-1.157,6.726-y,.179],[-1.152,6.441-y,.644],[-.567,5.957-y,1.052],[.471,5.558-y,1.171]],.128,rim)
     cord(s,[[.976,6.931,.167],[1.262-y*.588,6.261,.633],[.804-y*.69,5.686-y*.452,1.131],
-      [.231-y*.68,5.094-y,1.239],[-.852-y*.21,4.772-y,1.145],[-1.245,4.833-y,.837]],.113,j===2?rim:pale)
+      [.231-y*.68,5.169-y,1.279],[-.852-y*.21,4.831-y,1.154],[-1.245,4.833-y,.837]],.137,j===2?rim:pale)
   }
   // Recess the offering between the hands, leaving the turned rim visible.
-  form(s,[[3.856,0,0,1.94],[3.929,.335,.337,1.94],[4.282,.544,.545,1.94],
-    [4.454,.547,.548,1.94],[4.489,.493,.493,1.94],[4.347,.452,.453,1.94],
-    [4.153,.318,.319,1.94],[4.066,0,0,1.94]],0x413d3b)
-  form(s,[[6.624,0,0,.19],[6.773,.879,.834,.245],[7.267,1.249,1.176,.244],
-    [7.673,1.337,1.252,.165],[8.209,1.237,1.078,-.05],[8.541,.864,.87,-.085],[8.68,0,0,-.089]],pale)
+  form(s,[[3.856,0,0,1.94],[3.929,.335,.337,1.94],[3.921,.462,.451,1.836],
+    [4.147,.453,.447,1.813],[4.172,.413,.412,1.815],[4.111,.392,.378,1.798],
+    [3.974,.275,.287,1.821],[3.932,0,0,1.819]],0x5e6068)
+  // The eyes are shallow grooves on the far edges of the brow.
+  // The long muzzle and a low lip overhang the chin below the nostrils.
+  form(s,[[6.47,0,0,.091],[6.587,.946,.832,.144],[6.961,1.248,1.142,.151],
+    [7.323,1.339,1.209,.192],[7.511,1.352,1.319,.217],
+    [7.793,1.386,1.323,.219],[8.161,1.293,1.158,.067],
+    [8.484,1.193,1.06,-.086],[8.663,.827,.873,-.124],[8.71,0,0,-.128]],pale)
   for(const sign of [-1,1]){
-    s.oval([sign*.811,8.381,.385],[.503,.528,.557],pale,.184*sign,18)
-    cord(s,[[sign*.454,8.407,.789],[sign*.72,8.348,.953],[sign*.931,8.398,.94],[sign*1.152,8.526,.737]],.036,recess)
-    s.oval([sign*.263,7.947,1.36],[.076,.052,.047],recess)
+    s.oval([sign*.897,8.336,-.014],[.443,.438,.64],pale,.136*sign,21)
+    const lid:XYZ[]=[[sign*.921,8.368,.887],[sign*1.078,8.412,.778],
+      [sign*1.261,8.445,.609],[sign*1.361,8.381,.339]]
+    cord(s,lid,.06,recess)
+    cord(s,lid.map(([x,y,z])=>[x,y+.079,z-.071]),.084,pale)
+    s.oval([sign*.315,7.897,1.473],[.071,.093,.048],0x797268,-.356*sign,14)
   }
-  cord(s,[[-1.105,7.663,.864],[-.657,7.41,1.303],[0,7.315,1.438],[.657,7.41,1.303],[1.105,7.663,.864]],.036,recess,32)
+  const smile:XYZ[]=[]
+  for(let j=-14;j<=14;j++){
+    const a=j/12
+    smile.push([1.349*Math.sin(a),7.462+.223*(1-Math.cos(a)),.217+1.318*Math.cos(a)])
+  }
+  cord(s,smile,.032,0x555052,45)
+  cord(s,smile.map(([x,y,z])=>[x*.986,y-.083,z-.081]),.092,pale,45)
+  s.oval([0,7.219,1.297],[.701,.148,.156],pale,0,21)
   return s
 }
 
@@ -145,7 +177,7 @@ export function carving(){
 }
 
 export function stoneBases({box,bar,part,frame,rand}:Parts){
-  frame('figure',623,4.321,940,14.2,3.43,.71,.683)
+  frame('figure',622.77,4.187,939.59,11.611,3.413,.558,.948,.729,1.412)
   // Green line runs behind the base in the photograph.
   let a:XYZ=[613.741,.153,940.7]
   for(let i=0;i<=21;i++){
@@ -155,11 +187,61 @@ export function stoneBases({box,bar,part,frame,rand}:Parts){
   }
   box(0x795e46,588,.333,837,6.19,.94,5.55)
   box(0x997f5e,588,.918,837,5.48,.474,5.039)
-  frame('stone-post',588,8.494,837,33.2,.866,.248,.267,.411)
+  frame('stone-post',588,8.941,837,25.329,1.179,.281,.548,.871,1.158)
   part('pot',0xa75239,600.28,.771,839,3.314,2.36,3.314)
   part('disc',0x453029,600.28,1.624,839,2.812,.191,2.812)
   for(let i=0;i<48;i++){
     const d=Math.sqrt(rand())*2.04,a=i*2.4
     part('herb',[0x80553b,0x9b7454,0x593d2c,0x694437][i%4],600.28+d*Math.sin(a),1.683+rand()*.26,839+d*Math.cos(a),.653,1.014,.499,a,1.414+rand()*.321)
   }
+}
+
+// The lower, unrobed frog sits under the yellow canna. Its chin tips
+// back, with one foot stretched across the opposite shin.
+export function lotusFrog(){
+  const frog=sculpt(true)
+  const sand=0xb1a180,ridge=0xcabc9a,gold=0xa28d6b,recess=0x64543e
+  form(frog,[[-.167,0,0,.05],[.012,3.016,2.25,.05],[.341,3.76,2.521,.21],
+    [.743,3.351,2.276,.28],[1.093,1.485,1.46,.09],[1.45,0,0,.09]],gold,.021)
+  form(frog,[[.843,0,0,0],[1.129,1.367,1.146,.253],[2.424,1.608,1.494,.071],
+    [4.072,1.679,1.352,-.214],[5.375,1.628,1.412,-.039],[6.637,1.538,1.747,.252],
+    [7.316,1.76,1.944,.401],[7.903,1.683,1.718,.412],[8.288,1.192,1.201,.618],
+    [8.603,.681,.635,.684],[8.667,0,0,.721]],sand,.013)
+  for(const side of [-1,1]){
+    const st=(x:number,y:number,z:number):XYZ=>[x*side,y,z]
+    frog.oval(st(.935,8.137,.526),[.657,.797,.741],sand,side*.071,19)
+    const lid:XYZ[]=[st(.441,8.348,1.501),st(.927,8.284,1.264),st(1.32,8.134,1.036),st(1.464,7.976,.682)]
+    cord(frog,lid,.068,recess)
+    cord(frog,lid.map(([x,y,z]):XYZ=>[x,y+.089,z]),.102,ridge)
+    frog.oval(st(.294,7.964,2.018),[.129,.121,.208],gold,.041,14)
+    frog.oval(st(.309,8.061,2.127),[.057,.074,.082],recess,0,10)
+    // Continuous taper from the upper arm through the wrist.
+    cord(frog,[st(1.217,5.768,-.246),st(1.955,4.073,-.244),st(2.964,2.603,.417),
+      st(3.482,1.923,1.323)],t=>.646-.29*t+.064*Math.cos(11*t),gold,25,15)
+    cord(frog,[st(1.223,1.098,-.87),st(3.42,1.202,-.594),st(4.014,1.01,.751),
+      st(3.432,.893,1.482),st(1.328,.792,2.339),st(-.162,.74,2.49)],
+      t=>.762+.229*Math.sin(6.29*t),sand,34,18)
+    frog.oval(st(3.514,1.923,1.472),[.576,.388,.513],ridge,-side*.333,18)
+    for(let k=-1;k<=1;k++){
+      const x=3.485+.278*k
+      cord(frog,[st(x,2.044,1.447),st(x-.017,1.937,1.84-.092*k),
+        st(x-.036,1.674,2.04-.112*k),st(x-.097,1.446,2.041-.142*k)],t=>.159-.039*t,ridge,12,9)
+    }
+    const y=side>0?.366:.062
+    cord(frog,[st(-2.036,.778+y,2.123),st(-.62,.97+y,2.875),st(.513,1.21+y,2.647),
+      st(1.696,1.35+y,2.022)],t=>.49-.164*t,sand,26,14)
+    for(let k=0;k<4;k++){
+      const x=1.028+.139*k
+      cord(frog,[st(x,1.11+y,2.346-.184*k),st(x+.319,1.382+y,2.356-.173*k),
+        st(x+.876,1.576+y,2.191-.173*k)],t=>.166-.066*t,ridge,13,9)
+    }
+  }
+  const smile:XYZ[]=[]
+  for(let i=-13;i<=13;i++){
+    const t=i/13
+    smile.push([t*1.696,7.252+.311*t*t,.408+1.936*Math.sqrt(1-t*t*.967)])
+  }
+  cord(frog,smile,.061,recess,31,9)
+  cord(frog,smile.map(([x,y,z]):XYZ=>[x,y+.151,z-.004]),.121,sand,31,10)
+  return frog
 }

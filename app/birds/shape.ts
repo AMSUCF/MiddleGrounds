@@ -6,11 +6,16 @@ type Paint=number|((t:number,u:number,v:number,x:number,y:number,z:number)=>numb
 type Fibers={count:number,length:number,width:number,lift:number,reverse?:boolean}
 type Ring=[number,number,number,number] // center x and y, vertical radius, half width
 
+// A worker can bake the expensive surface sampling ahead of playback.
+// Save the local mesh just before the rig applies pivots and skin weights.
+export type ShapeBank={save?:(data:T.BufferGeometry)=>void,load?:()=>T.BufferGeometry}
+
 // A single indexed surface batch for each moving part. Paint in surface coordinates
 // so the bars wrap around each feather and the face markings move with the head.
-export function sculpt(fine:boolean){
+export function sculpt(fine:boolean,bank?:ShapeBank){
   const points:number[]=[],colors:number[]=[],index:number[]=[]
   const pigment=new T.Color()
+  const vanes:{start:number,length:number,sides:number,span:number}[]=[]
   const coats:{base:number,length:number,sides:number,fibers:Fibers}[]=[]
   function surface(length:number,sides:number,shape:(t:number,u:number,v:number)=>Point,paint:Paint,fibers?:Fibers){
     const base=points.length/3
@@ -56,15 +61,32 @@ export function sculpt(fine:boolean){
     },paint,plumage)
   }
   // Rachis extends from a to b. Bow the vane along the back of the wing.
-  function feather(a:Point,b:Point,width:number,depth:number,paint:Paint,bow=0,curve=0){
+  function feather(a:Point,b:Point,width:number,depth:number,paint:Paint,bow=0,curve=0,layer=-1){
     const angle=Math.atan2(b[1]-a[1],b[0]-a[0])
     const c=Math.cos(angle),s=Math.sin(angle)
     const start=colors.length
     const length=typeof paint==='number'?(fine?18:7):(fine?45:23),sides=fine?20:12
+    if(fine)vanes.push({start:start/3,length,sides,span:Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])})
     surface(length,sides,(t,u,v)=>{
       const r=Math.pow(Math.sin(t*Math.PI),.377)*(1.074-.19*t)*(1+.07*u),arc=4*t*(1-t)
-      return [a[0]+(b[0]-a[0])*t-s*u*width*r,a[1]+(b[1]-a[1])*t+c*u*width*r+arc*curve,
-        a[2]+(b[2]-a[2])*t+v*depth*r*(1-.39*Math.abs(u))+arc*bow]
+      const x=a[0]+(b[0]-a[0])*t-s*u*width*r
+      const y=a[1]+(b[1]-a[1])*t+c*u*width*r+arc*curve
+      const thickness=v*depth*r*(1-.39*Math.abs(u))
+      if(layer>=0){
+        // The coverts lie almost flush on the rounded mantle. Distribute
+        // the curve across each whole row. Embed the bases in the wing
+        // and lift only the overlapping, paper-thin tips away from it.
+        const dx=x+.421,dy=y-1.324
+        const along=dx*.98348+dy*.18099,across=dy*.98348-dx*.18099
+        const d=1-(along/1.093)**2-(across/.478)**2
+        const cap=.428+.316*Math.sqrt(Math.max(.027,d))+.097*Math.min(0,d)
+        const vane=.018*layer-.206*(1-t)**3+.059*t-.011*u*u+.009*u+.004*Math.sin(40*y+8*x)
+        // Tuck exposed distal barbs under the silhouette where a
+        // curved row turns over the trailing edge of the wing.
+        const fold=Math.min(.419,Math.max(0,-d+.009))*.39
+        return [x-fold*along,y-fold*across,Math.sign(a[2])*(cap+vane)+thickness]
+      }
+      return [x,y,a[2]+(b[2]-a[2])*t+thickness+arc*bow]
     },paint)
     // Rachis, overlapping vanes, and barbs angled back towards the tip.
     // Use local coordinates so a pale wing bar continues across the shaft.
@@ -72,7 +94,7 @@ export function sculpt(fine:boolean){
       const t=i/length,u=Math.abs(Math.cos(j*2*Math.PI/sides))
       const barb=Math.cos(i*2.73-u*(6.19+4*t)+a[0]*27)
       const k=start+3*(i*sides+j)
-      const light=1-.215*u*u+.067*barb+.15*(t-.5)+(u<.04?.075:0)
+      const light=1-(layer<0?.175:.082)*u*u+.031*barb+.121*(t-.5)+(u<.04?.059:0)
       for(let c=0;c<3;c++)colors[k+c]*=light
     }
   }
@@ -89,7 +111,8 @@ export function sculpt(fine:boolean){
         a[2]+t*(b[2]-a[2])+w*(u*p.z+v*q.z)]
     },paint)
   }
-  function geometry(){
+  function geometry():T.BufferGeometry{
+    if(bank?.load)return bank.load()
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -140,6 +163,21 @@ export function sculpt(fine:boolean){
       g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
       g.setIndex(index)
     }
+    if(vanes.length){
+      // Coordinates along each feather remain attached during a head
+      // turn or a tail flick. Zero identifies the skin between feathers.
+      const data=new Int16Array(points.length)
+      for(const {start,length,sides,span} of vanes){
+        for(let i=0;i<=length;i++)for(let j=0;j<sides;j++){
+          const k=3*(start+i*sides+j)
+          data[k]=32767*Math.cos(j*2*Math.PI/sides)
+          data[k+1]=32767*i/length
+          data[k+2]=32767*Math.min(1,.04+span/3)
+        }
+      }
+      g.setAttribute('vane',new T.BufferAttribute(data,3,true))
+    }
+    bank?.save?.(g)
     return g
   }
   function mesh(material:T.Material){
@@ -147,6 +185,11 @@ export function sculpt(fine:boolean){
     part.castShadow=true
     return part
   }
-  return {geometry,mesh,oval,loft,feather,taper,surface}
+  const draw={geometry,mesh,oval,loft,feather,taper,surface}
+  if(bank?.load){
+    const skip=()=>{}
+    Object.assign(draw,{oval:skip,loft:skip,feather:skip,taper:skip,surface:skip})
+  }
+  return draw
 }
 export type Sculpt=ReturnType<typeof sculpt>

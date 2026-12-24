@@ -2,8 +2,9 @@ import {front} from '../model'
 import {bananaHeart} from './specimens'
 import type {Parts,XYZ} from './batch'
 
-export function edibleGarden({part,bar,ball,leaf,rand,frame,place,seeded}:Parts,
+export function edibleGarden({part,bar,limb,ball,leaf,rand,frame,place,seeded}:Parts,
   bush:(x:number,z:number,r:number,colors:number[],y?:number)=>void){
+  const cane=[0x5b882c,0x7caa42,0x7cab3f,0x497431]
   const green=[0x548532,0x769c3c,0x649838,0x3f7728]
   const jitter=(r:number)=>(rand()-.5)*r*2
   // The two December stands have the same rusty, overlapping cone
@@ -12,22 +13,36 @@ export function edibleGarden({part,bar,ball,leaf,rand,frame,place,seeded}:Parts,
     const large=cx===275
     for(let j=0;j<12;j++){
       const a=j*2.4,r=j?(large?3.98:3.34)+rand()*2.47:0
-      const x=cx+r*Math.sin(a),z=cz+r*Math.cos(a),h=(large?22:15)*(j?.61+rand()*.423:1.146)
-      const stem=(t:number):XYZ=>[x+1.76*Math.sin(t*2.1+a)*t,h*t,z+Math.cos(3.61*t+a)*t]
+      // The flowering tip is on the outside cane. Leave open air above
+      // the bracts and let the older shoots lean back over the mulch.
+      const x=cx+r*Math.sin(a)+(j?0:large?5.15:-4.173),z=cz+r*Math.cos(a)+(j?0:large?1.96:-1.63)
+      const h=(large?22:15)*(j?.63+rand()*.395+(j%3!==0?.41:-.218):1.034)
+      const lean=large?j?-2.35:1.622:j?.273:-2.719
+      const stem=(t:number):XYZ=>[x+(lean+1.76*Math.sin(t*2.1+a))*t,h*t,z+Math.cos(3.61*t+a)*t]
       for(let i=1;i<=6;i++)bar(0x6f9037,stem((i-1)/6),stem(i/6),.224)
       for(let k=0;k<13;k++){
-        const f=k/12,dir=a+2.198*k,len=(large?9.18:7.35)*(.862+rand()*.304)
-        leaf(green[k%4],...stem(.14+f*.789),len*.393,len,dir,2.18-f*1.17,'herb')
+        const f=k/12,dir=a+2.198*k+.19*Math.sin(k*2+j),len=(large?9.18:7.35)*(.862+rand()*.304)
+        const tall=large&&j%3!==0
+        const pitch=tall?1.914-.48*f:1.873-f*.374
+        const color=cane[(k+j)%4]
+        leaf(tall&&k<9?k%3?0x375823:0x45622a:color,...stem(.14+f*.813),len*.348,len,dir,pitch+.185*Math.sin(k*9+j),'spiral')
       }
-      if(j%3)continue
+      if(j%3){
+        seeded(j+cx,()=>{
+          leaf(j%2?0x598932:0x8ab649,...stem(.948),1.832,4.816,a+.832,.791,'spiral')
+          leaf(0x9dbb49,...stem(.967),.934,3.486,a+3.115,.46,'spiral')
+        })
+        continue
+      }
       const [u,y,v]=stem(1)
-      if(!j)frame(large?'ginger':'lobed',u,y+1.07,v,large?12.42:8.84,large?.5:.462,.418)
-      part('bud',0x9f683a,u,y+.906,v,.341,1.301,.347)
+      if(!j)frame(large?'ginger':'lobed',u-(large?1.19:0),y-(large?1.56:.437),v+(large?1.7:0),large?15.396:11.645,large?1.259:-1.928,large?.441:.896,large?.646:.598,large?.772:.81,1.241)
+      part('bud',0x9e683e,u,y+.965,v,.365,1.318,.371)
       for(let n=0;n<32;n++){
-        const theta=n*2.399,f=n/32,d=.619*Math.sin((.162+f*.846)*Math.PI)**.74
-        const color=[0x8caa38,0xb9a44a,0x9c6435,0xae5934,0xbd6942][Math.floor(f*5)]
-        part('spoon',color,u+d*Math.sin(theta),y-.328+f*2.454,v+d*Math.cos(theta),
-          .791,.31,.874,theta,-1.263-.312*f)
+        const theta=n*2.399,f=n/32,d=.528*Math.sin((.224+f*.745)*Math.PI)**.774
+        const color=[0x91aa37,0xa29f3a,0xa37035,0xb56644,0xbd7050][Math.floor(f*5)]
+        const width=.347+.509*Math.sin((.262+.684*f)*Math.PI)
+        part('sheath',color,u+d*Math.sin(theta),y-.326+f*2.573,v+d*Math.cos(theta),
+          width*(1-.32*f*f),.826-.16*f,.806,theta,.204-.531*f,.06*Math.sin(n))
       }
     }
   }
@@ -81,24 +96,25 @@ export function edibleGarden({part,bar,ball,leaf,rand,frame,place,seeded}:Parts,
     bar(0x725836,[x-6,h-4,z],[x-6,h-21,z],.42)
     for(let k=0;k<33;k++){
       const a=k*2.4,y=h-4-Math.floor(k/11)*1.32
-      const bend:XYZ=[x-6+2.5*Math.sin(a),y-.71,z+2.5*Math.cos(a)]
-      bar(0x91a13b,[x-6,y,z],bend,.5)
-      const tip:XYZ=[x-6+3*Math.sin(a),y+1.05,z+3*Math.cos(a)]
-      bar(0xa4ae48,bend,tip,.51,true)
+      const hue=[0x93a859,0x77914b,0xa0ac51,0x8d9637][k%4]
+      const len=.867+.219*Math.sin(k*4.832)
+      part('finger',0xf5ffe9,x-6,y,z,1,len,1,a)
+      const tip:XYZ=[x-6+3.045*Math.sin(a),y+1.063*len,z+3.045*Math.cos(a)]
+      part('petal',hue,...tip,.19,.172,.19)
       // A small pale corolla and a drying brown style persist on each fruit.
-      for(let j=0;j<4;j++)part('ray',j%2?0xf1cfa2:0xd9957d,...tip,.51,.27,.57,j*1.57,-.97)
-      bar(0x573125,tip,[tip[0],y+1.79,tip[2]],.106,true)
+      for(let j=0;j<4;j++)part('ray',k%3?j%2?0x42291d:0x34211c:j%2?0xf1cfa2:0xd9957d,...tip,.34,.43,.635,j*1.57,k%3?.53:-.926)
+      bar(0x573125,tip,[tip[0]+.267*Math.sin(a),y+1.257*len,tip[2]+.267*Math.cos(a)],.106,true)
     }
     for(let k=0;k<25;k++){
       const y=h-8.07-k*.475
       part('disc',k%2?0x53442f:0x49422c,x-6,y,z,.606,.245,.635,k,.137)
       part('disc',0x918462,x-6,y+.092,z,.62,.066,.65,k,.118)
     }
-    frame('banana',x-6,h-13.819,z,35.74,-.849,-.412)
+    frame('banana',x-6,h-15.452,z,31.396,-.683,-.447)
     place(bananaHeart(),x-6,h-19.413,z)
   }
   // Star fruit and the weeping yaupon by the drive.
-  for(const [x,z,h] of [[789,724,35],[431,940,25]]){
+  for(const [x,z,h] of [[789,724,35],[431,945,25]]){
     bar(0x684732,[x,0,z],[x,h,z],1.22,true)
     for(let j=0;j<10;j++){
       const a=j*2.4,u=x+Math.sin(a)*h*.37,v=z+Math.cos(a)*h*.37,top=h*(.68+rand()*.46)
@@ -120,18 +136,27 @@ export function edibleGarden({part,bar,ball,leaf,rand,frame,place,seeded}:Parts,
             const pos=(u:number,v:number,w:number):XYZ=>[end[0]+u*dx+w*dz,end[1]+v,end[2]-u*dz+w*dx]
             const knot=pos(-.751,2.331,-.21)
             bar(0x674830,[px,y+1.9,pz],knot,.168,true)
-            bar(0x5e432e,knot,pos(1.78,4.45,-.9),.229)
-            bar(0x67432e,pos(1.78,4.45,-.9),pos(3.551,-1.3,-1.38),.342)
-            for(const [i,[u,v,w,r,tilt]] of [[-1.336,-.063,.093,.897,-.458],[.432,-.217,.244,1.033,.357],
+            const high=pos(1.78,4.45,-.9),low=pos(4.282,-3.571,-1.563)
+            const node=(a:XYZ,b:XYZ,t:number):XYZ=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
+            limb(0x5e432e,knot,high,.221)
+            limb(0x684436,low,high,.397)
+            limb(0x543a2b,[x,h*.183,z],low,.482)
+            for(const [i,[u,v,w,r,tilt]] of [[-1.336,-.047,.205,.891,-.534],[.513,-.193,.244,1.021,.429],
               [1.846,.951,-1.074,1.081,.134],[.309,1.463,-1.306,1.139,-.068],[4.113,.807,-.43,1.067,.185]].entries()){
-              const len=r*1.522
+              const len=r*1.691
               const tip=pos(u-len*Math.sin(tilt),v+len*Math.cos(tilt),w)
               const stem=pos(u-len*Math.sin(tilt)-.096,v+len*Math.cos(tilt)+.339,w-.127)
-              bar(0x92502e,i<2?knot:i===4?pos(2.16,3.32,-.91):pos(.796,3.647,-.66),stem,.054,true)
+              bar(0x92502e,i<2?knot:i===4?node(high,low,.151):node(knot,high,.713),stem,.051,true)
               bar(0x9a5533,stem,tip,.047)
-              part('starfruit',i<2?0xfff9dd:0xdde5a8,...pos(u,v,w),r*.825,len,r*.825,yaw,0,tilt)
+              part('starfruit',i<2?0xffffdc:0xe2ebc4,...pos(u,v,w),r*.957,len,r*.957,yaw,0,tilt)
+              const blossom=pos(u+len*Math.sin(tilt),v-len*Math.cos(tilt),w)
+              part('petal',0x765429,...blossom,.052,.063,.067)
+              for(let k=0;k<5;k++){
+                const a=k*1.257
+                part('ray',k%2?0x5f5223:0x907429,...tip,.142,.133,.236,yaw+a,.416)
+              }
             }
-            const colors=[0x468032,0x5b911f,0x769b33,0x4a7828,0x456327]
+            const colors=[0x3f671e,0x4c7624,0x6b8f2f,0x3d7822,0x344d1b]
             for(let i=0;i<17;i++){
               const side=i%2?1:-1,a=rand()*2.3
               const reach=1.47+rand()*3.91,fall=3+rand()*5
@@ -143,15 +168,24 @@ export function edibleGarden({part,bar,ball,leaf,rand,frame,place,seeded}:Parts,
                 const at:XYZ=[root[0]+dx*reach*t*side-dz*(a+.461)*t,root[1]-t*t*fall+Math.sin(t*3)*1.033,
                   root[2]-dz*reach*t*side-dx*(a+.461)*t]
                 bar(0x94482f,prev,at,.037,true)
-                const size=1.867+.923*rand()
-                for(const s of [-1,1])leaf(colors[(n+i)%5],...at,size*.454,size,yaw+s*1.305+rand()*.343,
-                  1.382+t+.61*rand(),'leaf')
+                const size=2.24+1.427*rand()
+                for(const s of [-1,1])leaf(colors[(n+i)%5],...at,size*.503,size,yaw+s*1.201+rand()*.346,
+                  1.473+t+.61*rand(),i<9?'wax':'leaf')
                 prev=at
               }
             }
-            leaf(0x5b8725,...knot,1.2,2.9,yaw-1.12,1.362,'leaf')
-            leaf(0x729a3a,...pos(.86,3.321,-.49),1.316,2.337,yaw-1.077,1.941,'leaf')
-            frame('carambola',...pos(.472,.283,0),7.323,yaw,.119,.694)
+            for(let j=0;j<6;j++){
+              const offset=node(high,low,.28+j*.137)
+              const tip=pos(2.482-j*.97,-1.973-j*.412,-2.347)
+              bar(0x60412a,offset,tip,.063,true)
+              for(let k=0;k<8;k++){
+                const at=node(offset,tip,.121*k)
+                leaf(colors[(j+k)%5],...at,1.473,2.591+rand(),yaw+j+k*2.399,1.239+rand()*1.226,'wax')
+              }
+            }
+            leaf(0x5b8725,...knot,1.773,3.221,yaw-1.12,1.362,'wax')
+            leaf(0x729a3a,...node(knot,high,.649),1.647,2.337,yaw-1.077,1.941,'wax')
+            frame('carambola',...pos(.197,.12,0),5.964,yaw+.087,.063,.538,1.049)
           })
           else{
             bar(0x6b5538,[px,y+1.9,pz],[end[0],end[1]+len,end[2]],.066)
@@ -175,13 +209,20 @@ export function edibleGarden({part,bar,ball,leaf,rand,frame,place,seeded}:Parts,
       for(const s of [-1,1]){
         const angle=a+s*1.38,tip:XYZ=[px+1.181*Math.sin(angle),h*t+.28,pz+1.181*Math.cos(angle)]
         bar(0x80553e,[px,h*t,pz],tip,.071,true)
-        leaf(green[k%4],...tip,2.851,5.27,angle,1.571+.45*Math.sin(k),'herb')
+        leaf(green[k%4],...tip,3.034,6.354,angle,2.029+.263*Math.sin(k),'toothed')
       }
-      if(!j&&k===8)frame('beautyberry',px,h*t,pz,9.31,-.34,.328)
+      if(!j&&k===8)frame('beautyberry',px,h*t,pz,8.296,.381,-.236,.553,.793)
       for(let i=0;i<36;i++){
-        const theta=i*2.4,d=.441+jitter(.137)
-        part('bud',[0x511750,0x641966,0x341437,0x6a2475][i%4],
-          px+d*Math.sin(theta),h*t+jitter(.32),pz+d*Math.cos(theta),.183,.182,.192)
+        const theta=i*2.4,d=.469+jitter(.089)
+        const lift=.51*(2*i/35-1)+jitter(.077)
+        const r=d*(1-.492*(lift/.621)**2)
+        const dx=Math.sin(theta),dz=Math.cos(theta)
+        const f:XYZ=[px+r*dx,h*t+lift,pz+r*dz]
+        part('drupe',[0x651060,0x762172,0x411336,0x792478][i%4],...f,.199,.183,.201)
+        if(!j)seeded(811*k+i,()=>{
+          bar(0x68422d,[px,h*t,pz],f,.038,true)
+          part('petal',0x42142b,f[0]+dx*.194,f[1],f[2]+dz*.194,.032,.025,.033,theta)
+        })
       }
     }
   }

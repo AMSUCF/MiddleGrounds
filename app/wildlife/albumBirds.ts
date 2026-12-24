@@ -1,13 +1,13 @@
 import * as T from 'three'
-import {articulated} from '../birds/plumage'
-import {sculpt} from '../birds/shape'
+import {articulated,featherMaterial} from '../birds/plumage'
+import {sculpt,type ShapeBank} from '../birds/shape'
 
 type Pt=[number,number,number]
-const umber=0x3f332e,bark=0x604e43,cream=0xe5dbca,ink=0x211d20
+const umber=0x37302f,bark=0x5c514c,cream=0xe5dfd5,ink=0x211d20
 // One contour from tail to crown. The yard pigeon has a heavy pale
 // breast and a violet-and-green throat with a much finer feather texture.
-function rockPigeon(fine:boolean){
-  const p=sculpt(fine)
+function rockPigeon(fine:boolean,bank?:ShapeBank){
+  const p=sculpt(fine,bank)
   const profile=[
     [-1.982,1.326,-1.969,1.314,.012],[-1.472,1.815,-1.317,1.088,.39],
     [-.863,2.173,-.747,.845,.728],[-.49,2.358,.026,.705,.905],
@@ -37,18 +37,18 @@ function rockPigeon(fine:boolean){
     const grain=cos(41*a+sin(23*y))*.072+.061*sin(76*y+cos(37*a+3*x))
     const flicker=sin(29*a+7*y)*cos(51*y-3*x)+.622*sin(57*a+18*x)
     const shine=fade(y+.24*grain,1.803,2.492)*(1-fade(y+.094*flicker,2.888,3.217))
-    tint.setHex(0x969fa7).lerp(c.setHex(0x515965),fade(y+.12*flicker,1.113,2.657)*.879+.082*u)
+    tint.setHex(0x969fa7).lerp(c.setHex(0x535e68),fade(y+.12*flicker,1.113,2.657)*.879+.082*u)
     if(y>1.65){
       const violet=fade(y+.142*v+.091*flicker,2.28,2.74)
       tint.lerp(c.setHex(0x28594d),shine*.944)
       tint.lerp(c.setHex(0x593e59),shine*violet)
-      if(flicker>.28)tint.lerp(c.setHex(violet>.59?0xa194b3:0x8eae94),shine*(flicker-.28)*.494)
+      if(flicker>.28)tint.lerp(c.setHex(violet>.59?0xa194b3:0x8eae94),shine*(flicker-.28)*.624)
       tint.lerp(c.setHex(0x6b717a),fade(y,3.24,3.86))
     }
     // The breast is mottled in diffuse blue-gray patches. Short,
     // more sharply scalloped tracts cross the iridescent throat.
     const patch=sin(x*14.7+1.426*sin(y*6.72+z*10.29))+cos(y*16.12-1.439*cos(x*11.65)+z*13.71)
-    return tint.multiplyScalar(1+grain+.108*flicker+.078*patch).getHex()
+    return tint.multiplyScalar(1+grain+.137*flicker+.107*patch).getHex()
   },{count:fine?9860:542,length:.071,width:.006,lift:.344,reverse:true})
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.648})
   // Only the neck iridesces. Shade the glancing edges, leaving the
@@ -59,17 +59,18 @@ function rockPigeon(fine:boolean){
     program.fragmentShader='varying float sheenBand;\n'+program.fragmentShader.replace('#include <opaque_fragment>',`
       float facing=abs(dot(normal,normalize(vViewPosition)));
       vec3 hue=mix(vec3(.087,.018,.101),vec3(.008,.128,.073),smoothstep(.23,.846,facing));
-      outgoingLight+=hue*sheenBand*(.184+.663*sin(3.14159*facing));
+      outgoingLight+=hue*sheenBand*(.109+.457*sin(3.14159*facing));
       #include <opaque_fragment>`)
   }
   return articulated(p.geometry(),material,[1.058,3.33,.374],.554)
 }
 
 
-export function albumBird(owl:boolean,fine:boolean){
-  const root=new T.Group(),body=sculpt(fine),head=sculpt(fine),bill=sculpt(fine)
-  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
-  const y=owl?3.349:3.33
+export function albumBird(owl:boolean,fine:boolean,bank?:ShapeBank){
+  const root=new T.Group(),body=sculpt(fine,bank),head=sculpt(fine,bank),bill=sculpt(fine,bank)
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.753})
+  const quills=featherMaterial(fine,material)
+  const y=owl?2.533:3.33
   const bar=(t:number,u:number)=>Math.cos(39*t+.66*u*u)>.415?cream:Math.sin(39*t)>0?bark:umber
   for(let i=-4;i<=4;i++){
     const a=i/4
@@ -92,8 +93,8 @@ export function albumBird(owl:boolean,fine:boolean){
     for(let i=0;i<3;i++)for(let j=0;j<32;j++){
       const a=(j+i*.51)*Math.PI/16,r=.967+.052*i
       const x=cos(a)*r,z=sin(a)*r,y=2.927-.128*i+.034*sin(j*17)
-      body.feather([.249+x*.717,y+.114,z*.816],[.16+x*.91,y-.245,z*.997],.105,.123,
-        (t,u)=>t+.077*u*u>.86?umber:t>.42+.099*u?cream:0x49392d,.012,.013)
+      body.feather([.249+x*.717,y+.114,z*.816],[.16+x*.91,y-.245,z*.997],.091,.078+.015*sin(17*j+i),
+        (t,u)=>t+.077*u*u>.86?umber:t>.49+.117*u?0xd3c6af:0x49392d,.012,.013)
     }
     head.oval([0,0,0],[.945,1.027,1.144],(_,u,v,x,y,z)=>{
       const m=cos(32*z-6*x+sin(13*y))+cos(23*x+sin(9*z))*.49+sin(62*y-71*v)*.22
@@ -109,20 +110,20 @@ export function albumBird(owl:boolean,fine:boolean){
       },(t,u,v)=>{
         const a=Math.atan2(u,v),r=Math.hypot(u,v)*cos((t-.5)*PI)
         const grain=sin(a*51+2*r)+.46*sin(a*78+5*r)+.57*cos(a*24+3*r)
-        const f=r+.019*grain+.016*sin(39*u+4*v)
+        const f=r+.023*grain+.021*sin(39*u+4*v)
         if(f>.948)return 0x4a392d
-        if(f>.872)return 0x261c19
+        if(f>.853)return 0x21191c
         if(f>.803)return grain>.35?0xefe2c9:0xb4a38c
-        if(f>.76)return 0x6e5d50
-        if(f<.358)return 0x392f2d
-        if(f<.49)return grain>.08?0x79695a:0x60534a
-        return grain>.38?0xd7cdbb:grain<-.5?0x958a7c:0xbbaea0
+        if(f>.705)return 0x44342b
+        if(f<.253)return 0x372e2a
+        if(f<.38)return grain>.08?0xaaa49c:0x908478
+        return grain>.38?0xd9d6d2:grain<-.5?0xa8a098:0xbdb7ae
       },quill(1630,.058))
       for(let j=0;j<52;j++){
         const a=j*PI/26,z=cos(a),h=sin(a),r=.62+.036*sin(45*j)
         if(z<-.605)continue
         head.feather([1.022,.004+.282*h,side*(.418+.223*z)],[.836,.012+r*h,side*(.414+r*.78*z)],
-          .023,.025,[0x8a7d6b,0xd8d1c1,0x6c5d50,0xbbae99][j%4],.003,.011)
+          .012,.009,[0x979188,0xb5ab9b,0x8b7f74,0xc4bbae][j%4],.003,.011)
       }
       // Oval, deep-set eyes and heavy sloping upper lids seen on the lawn.
       head.oval([1.012,.084,.39*side],[.103,.196,.214],0x2a201c,-.046,25)
@@ -132,8 +133,8 @@ export function albumBird(owl:boolean,fine:boolean){
       head.oval([1.193,.128,.374*side],[.008,.008,.009],0x99958e,0,6)
       head.surface(30,22,(t,u,v)=>{
         const r=sin(t*PI)**.57
-        return [1.048+.088*r+.061*u*r*side,.177+.167*sin(t*1.98)+.114*v*r,side*(.046+.598*t)]
-      },(t,_u,v)=>v<-.44?0x29201e:v<-.2?0x514035:t<.211?0x736052:0xc5b59d,quill(210,.04))
+        return [1.048+.088*r+.061*u*r*side,.112+.179*t+.025*sin(t*2.726)+.053*v*r,side*(.046+.598*t)]
+      },(t,_u,v)=>v<-.31?0x21171b:v<.11?0x4c352d:t<.211?0x605344:0x8d8071,quill(210,.04))
       for(let j=0;j<11;j++){
         const z=.11+j*.012
         head.feather([1.066,.32-j*.03,side*.087],[1.125,-.096-j*.03,side*z],.029,.039,
@@ -165,7 +166,7 @@ export function albumBird(owl:boolean,fine:boolean){
     body.taper(p(-.177,.512,.357),p(.041,.077,.376),.079,.064,toe)
     if(!owl){
       const hue=side>0?0x9de535:0x254482
-      body.taper(p(-.154,.471,.36),p(-.045,.254,.37),.124,.12,hue)
+      body.taper(p(-.154,.471,.36),p(-.045,.234,.37),.129,.126,hue)
       for(let i=0;i<2;i++){
         const a=.446-.167*i,b=-.14+.084*i
         body.taper(p(b,a,.36),p(b+.008,a-.015,.36),.125,.126,side>0?0xc7e873:0x456797)
@@ -225,13 +226,15 @@ export function albumBird(owl:boolean,fine:boolean){
         (t,u)=>t>.49+.112*n&&t<.781-.159*u*u+.096*n&&Math.abs(u)<.857?cream:t>.939?0x715c4f:(i+j)%3?umber:bark,side*.06,.058)
     }
   }
-  const face=head.mesh(material)
+  const face=head.mesh(quills)
   const jaw=bill.mesh(material),hinge=owl?1:.454,y0=owl?-.198:-.089
   jaw.geometry.translate(-hinge,-y0,0)
   jaw.position.set(hinge,y0,0);face.add(jaw)
   face.position.set(owl?.371:1.058,y,owl?0:.374)
-  root.add(body.mesh(material),face)
-  const pigeon=owl?null:rockPigeon(fine)
+  const bodyMesh=body.mesh(quills)
+  if(owl){bodyMesh.scale.y=.743;face.scale.setScalar(.858)}
+  root.add(bodyMesh,face)
+  const pigeon=owl?null:rockPigeon(fine,bank)
   if(pigeon)root.add(pigeon.skinMesh)
   function animate(t:number,call=0){
     jaw.rotation.z=-call*(owl?.46:.26)
@@ -243,5 +246,5 @@ export function albumBird(owl:boolean,fine:boolean){
   }
   animate(0)
   const bounds=new T.Box3().setFromObject(root)
-  return {root,bounds,length:owl?4.35:5.11,animate}
+  return {root,bounds,length:owl?4.35:5.11,animate,face}
 }

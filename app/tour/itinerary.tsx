@@ -12,7 +12,7 @@ export const stops=halts.map(({id},index)=>{
   return {id,index,animal,item,name:item?.name??animal?.name,
     zone:areaName(item?.zone??animal?.area??''),
     kind:item?isPlant(item)?'Plant':'Garden feature':animal&&'count' in animal?'Bird':'Pollinator',
-    thumb:item?imageFor(item):hasPhoto?photo('yard-'+animal.code):undefined}
+    thumb:item?imageFor(item):hasPhoto?photo('yard-'+photoFrames(animal)[0][0]):undefined}
 })
 
 export function Itinerary({current,seek}:{current:number,seek:(index:number)=>void}){
