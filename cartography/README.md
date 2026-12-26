@@ -2,7 +2,7 @@
 
 ## Sources
 
-The current garden illustration supplies the house, pool, deck, shed, dock, driveway, lot outline and graphic scale. The map and 3D tour use the same seven areas. The earlier drawings and source photographs are preserved under [reference](reference/) outside the published files.
+The current garden illustration supplies the house, pool, deck, shed, dock, driveway, lot outline and graphic scale. The map and 3D tour use the same seven areas. The [reference folder](reference/) contains selected illustrations and planting notes. Keep the original plan sheets, source photographs and walkthrough videos local.
 
 Two portrait videos from December 22, 2026 establish the current walking routes.
 

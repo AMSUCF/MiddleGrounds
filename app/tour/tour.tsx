@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {ArrowLeft,ListOrdered,Play,Pause,SkipBack,SkipForward,Bird,Dog,Flower2,Box,Image as PhotoIcon,X,Binoculars,ChevronDown,ChevronRight,CircleHelp,Map as MapIcon,MapPin,Navigation2,PawPrint,RotateCcw,Volume2,VolumeX,AudioLines} from 'lucide-react'
 import {closeupIds,items,areaName,photo,findItem,imageFor,isPlant,mapPath,tourOrder,tourPath,type Item,type Zone} from '../model'
-import {birds,count,range,stationURL,type Species} from '../birds/records'
+import {birds,count,range,type Species} from '../birds/records'
 import {photographed,photoFrames,wildlife,butterflies,bees,taken,type Animal} from '../wildlife/records'
 import {Detail} from '../guide'
 import {Entrance} from '../entrance'
@@ -194,7 +194,7 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
         <VisitorList animals={bees} jump={jumpTo}/>
         <div><a className="inline-link" href="#pollinators">Pollinator guide <ChevronRight/></a></div>
       </div>:modal==='birds'?<div className="tour-birds">
-        <span className="eyebrow"><Bird/>BirdWeather · 14976</span>
+        <span className="eyebrow"><Bird/>BirdWeather</span>
         <h2>Garden birds</h2>
         <p>Follow the cranes through the Meadow or stop by the feeders. Walk closer to hear recordings from the garden.</p>
         <small>Station detections · {range}</small>
@@ -203,8 +203,7 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
           <span>{b.name}<small>{b.place}</small></span>
           <span>{count(b.count)}</span><ChevronRight/>
         </button>)}
-        <div><a className="inline-link" href="#birds">Bird guide <ChevronRight/></a>
-          <a href={stationURL} rel="noreferrer" target="_blank">Station 14976 ↗</a></div>
+        <div><a className="inline-link" href="#birds">Bird guide <ChevronRight/></a></div>
       </div>:modal==='help'?<div className="tour-help">
         <span className="eyebrow">Middle Grounds</span><h2>Walking with Figment</h2>
         <p>Follow Figment from the front door around the garden in about 12 minutes. Pause with Space, change the pace or choose All stops to jump to a close-up. Tap a name for photographs and field notes. Choose Free walk, press Escape or use a movement key to take over where Figment is standing.</p>
@@ -214,7 +213,7 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
         <p>Choose an area at the top to jump there. Tap the small map to explore the garden map.</p>
         <p>Open Close-ups for plants and garden features. Drag to turn the view. Choose Photo to keep the garden photograph in sight while you rotate.</p>
         <p>Choose Birds or Pollinators for a close-up. Drag to look around an animal. Tap its name to see the guide.</p>
-        <p>Bird calls come from BirdWeather station 14976. Walk closer to hear each bird, or tap Listen in a close-up. Use the speaker to mute or enable calls.</p>
+        <p>These bird calls were recorded in the garden with BirdWeather. Walk closer to hear each bird, or tap Listen in a close-up. Use the speaker to mute or enable calls.</p>
         <small>This model follows the garden map, photographs and two filmed walks. Planting groups, sizes and positions are approximate.</small>
       </div>:'code' in modal?<AnimalStop animal={modal} close={()=>open(null)}/>:<Detail context="tour" item={modal}
         close={walk?()=>open(null):undefined}

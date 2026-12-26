@@ -3,8 +3,8 @@ import type {Species} from './records'
 
 export function recording(bird:Species){
   const take=takes[bird.stationCode as keyof typeof takes]
-  const date=new Date(take.detectedAt).toLocaleString('en-US',{
-    month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'
+  const date=new Date(take.month+'-01T12:00:00Z').toLocaleDateString('en-US',{
+    month:'long',year:'numeric',timeZone:'UTC'
   })
   return {src:'./calls/'+bird.stationCode+'.mp3',date,levels:take.levels}
 }

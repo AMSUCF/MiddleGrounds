@@ -1,9 +1,14 @@
 // Public station aggregates only. A Pages build never needs the API or a token.
+import {existsSync} from 'node:fs'
 import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {setTimeout as pause} from 'node:timers/promises'
 
-const id = '14976'
+// Read only on the maintainer's machine. Keep the identifier out of
+// client environment variables, generated data and console output.
+if(existsSync('.env.birds.local'))process.loadEnvFile('.env.birds.local')
+const id=process.env.BIRDWEATHER_STATION_ID
+if(!id||!/^[1-9]\d*$/.test(id))throw new Error('Set BIRDWEATHER_STATION_ID in .env.birds.local or in the local environment.')
 const timeZone = 'America/New_York'
 // Match the species with portraits in the field guide. Detections are acoustic evidence only.
 const featured = ['carwre','norcar','fiscro','rebwoo','blujay','tuftit','reshaw',
@@ -11,15 +16,13 @@ const featured = ['carwre','norcar','fiscro','rebwoo','blujay','tuftit','reshaw'
 async function station(fields) {
   const response = await fetch('https://app.birdweather.com/graphql', {
     method: 'POST', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({query:'{station(id:'+id+'){id name timezone '+fields+'}}'}),
+    body: JSON.stringify({query:'{station(id:'+id+'){id timezone '+fields+'}}'}),
     signal: AbortSignal.timeout(45000)
   })
   if (!response.ok) throw new Error('BirdWeather returned '+response.status)
   const {data,errors} = await response.json()
-  if (errors) throw new Error(JSON.stringify(errors))
-  assert.equal(data.station.id,id)
-  assert.equal(data.station.name,'MiddleGrounds')
-  assert.equal(data.station.timezone,timeZone)
+  if(errors?.length||data?.station?.id!==id||data.station.timezone!==timeZone)
+    throw new Error('No matching BirdWeather station in the expected time zone.')
   return data.station
 }
 const day = date => new Date(date).toISOString().slice(0,10)
@@ -68,5 +71,5 @@ for(const {name,count,monthly} of birds) {
   assert.equal(sum,count,'Inconsistent station data for '+name)
   console.log(name,count)
 }
-const snapshot={id,start,end,months,emptyMonths,birds}
+const snapshot={start,end,months,emptyMonths,birds}
 await writeFile(new URL('../app/birds/station.json',import.meta.url),JSON.stringify(snapshot,null,2)+'\n')

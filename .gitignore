@@ -56,3 +56,11 @@ yarn-error.log*
 /yard-birds/
 /yard-pollinators/
 /*.jpg
+
+# Private source sheets and retired walkthrough media at any former path.
+reference-0.webp
+reference-3.webp
+drawing.webp
+/public/*.mp4
+/public/*.mov
+/public/*.webm

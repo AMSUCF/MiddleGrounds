@@ -68,8 +68,8 @@ export function AnimalStop({animal,close}:{animal:Animal,close:()=>void}){
       <p>{animal.fieldMark}</p>
       {image&&<small>{tentative?'Possible photo match · ':''}{image[1]}</small>}
       {sound&&<section>
-        <small>BirdWeather 14976 · {sound.date}{bird.count<=2?' · Possible call':''}</small>
-        <audio controls preload="metadata" aria-label={animal.name+' station recording'} src={sound.src}/>
+        <small>Garden recording · {sound.date}{bird.count<=2?' · Possible call':''}</small>
+        <audio controls preload="metadata" aria-label={animal.name+' garden recording'} src={sound.src}/>
       </section>}
       <div className="actions">
         <button className="btn" onClick={close}><PawPrint/>Back to walk</button>

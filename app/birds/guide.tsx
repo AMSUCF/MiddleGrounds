@@ -1,10 +1,9 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Radio,Bird,ChevronDown,Maximize2,Flower2} from 'lucide-react'
+import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Bird,ChevronDown,Maximize2,Flower2} from 'lucide-react'
 import {areaName,photo} from '../model'
 import {photographed,bees,butterflies,isButterfly,photoFrames,taken,type Animal,type Visitor} from '../wildlife/records'
 import {PhotoView} from '../modal'
-import {birds,count,months,range,stationURL,type Species} from './records'
-import {recent} from './recent'
+import {birds,count,months,range,type Species} from './records'
 import {recording} from './calls'
 import {Viewer} from './viewer'
 import './guide.css'
@@ -19,7 +18,7 @@ function Recording({bird,player}:{bird:Species,player:React.RefObject<HTMLAudioE
     return ()=>{clip.pause();document.removeEventListener('visibilitychange',pause)}
   },[player])
   return <div className="station-recording">
-    <div><AudioLines/><strong>BirdWeather · 14976</strong><small>{date}</small></div>
+    <div><AudioLines/><strong>Garden recording</strong><small>{date}</small></div>
     <audio ref={player} aria-label={bird.name+' at Middle Grounds'} controls preload="metadata"
       src={src} onError={()=>fail(true)}/>
     {error&&<small role="status">This recording couldn’t play. <a href={src}>Open the audio file</a></small>}
@@ -136,26 +135,13 @@ function Station({bird,chosen}:{bird:Species,chosen:string}){
   const frame=Math.max(0,frames.findIndex(([id])=>id===chosen))
   const hasPhoto=photographed.includes(bird)
   const sparse=bird.count<3
-  const [day,setDay]=useState<Awaited<ReturnType<typeof recent>>>()
-  const [period,choose]=useState<'history'|'loading'|'day'|'error'>('history')
-  const current=period==='day'?day:undefined
-  const ranking=current?.ranked??birds
+  const [period,choose]=useState(-1)
+  const ranking=period<0?birds:birds.map(b=>({...b,count:b.monthly[period]})).sort((a,b)=>b.count-a.count)
   const index=ranking.findIndex(b=>b.code===bird.code)
-  async function lastDay(){
-    if(day&&Date.now()-day.at<60000){choose('day');return}
-    choose('loading')
-    try{
-      setDay(await recent())
-      choose('day')
-    }catch{
-      choose('error')
-    }
-  }
   return <article className="wrap bird-guide">
     <header>
       <h1><Bird/>Birds</h1>
       <div className="bird-index">
-        <a className="inline-link" href={stationURL} target="_blank" rel="noreferrer">BirdWeather station 14976 <ArrowUpRight/></a>
         <button className="inline-link" onClick={()=>{catalog.current?.focus({preventScroll:true});catalog.current?.scrollIntoView({block:'start'})}}>All {birds.length} birds <ChevronDown/></button>
       </div>
     </header>
@@ -179,21 +165,21 @@ function Station({bird,chosen}:{bird:Species,chosen:string}){
     <section className="bird-list station-catalog" tabIndex={-1} ref={catalog}>
       <div className="bird-catalog-head">
         <h2>Listen to the garden</h2>
-        <div className="bird-period">
-          <button aria-pressed={!current} disabled={period==='loading'} onClick={()=>choose('history')}>Station history</button>
-          <button aria-pressed={!!current} disabled={period==='loading'} onClick={lastDay}><Radio/>Last 24 hours</button>
-        </div>
+        <label className="bird-period">Compare detections
+          <select value={period} onChange={e=>choose(Number(e.currentTarget.value))}>
+            <option value={-1}>All months</option>
+            {months.map(({label,missing},i)=>
+              <option key={label} value={i} disabled={missing}>{label}{missing?' · No data':''}</option>
+            ).reverse()}
+          </select>
+        </label>
       </div>
-      <p role="status">{period==='loading'?'Checking BirdWeather…':
-        period==='error'?'BirdWeather is unavailable. Showing the saved history.':
-        current?current.empty?'No station data for the last 24 hours.':
-        'Updated '+new Date(current.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:'America/New_York'}):
-        'Sound detections · '+range}</p>
+      <p role="status">Sound detections · {period<0?range:months[period].label}</p>
       <div className="station-list">
         {ranking.map(b=><a href={b.guide} key={b.code} aria-current={bird.code===b.code?'page':undefined}
           onClick={()=>window.scrollTo(0,0)}>
           {b.date?<img src={photo('yard-'+b.code)} loading="lazy" alt=""/>:<span style={{background:b.wash,color:b.ink}}><Bird/></span>}
-          <div>{b.name}<small>{b.place}</small></div><strong>{current?.empty?'—':count(b.count)}</strong>
+          <div>{b.name}<small>{b.place}</small></div><strong>{count(b.count)}</strong>
         </a>)}
       </div>
       <p>BirdWeather counts sounds, so the same bird can register many times. Each clip comes from this garden. Photographs and recordings may be from different visits.</p>

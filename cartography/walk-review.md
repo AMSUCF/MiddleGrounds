@@ -1,10 +1,10 @@
 # Guided walk field review
 
-[Walk with Figment](https://anastasiasalter.net/MiddleGrounds/#tour/guided) and open **All stops** to jump to an entry. Times below are the player times for the start of the settled view. Select **Photo** during a close-up to check a detail against the garden. The links here open the same public crops.
+[Walk with Figment](https://amsucf.github.io/MiddleGrounds/#tour/guided) and open **All stops** to jump to an entry. Times below are the player times for the start of the settled view. Select **Photo** during a close-up to check a detail against the garden. The links here open the same public crops.
 
 The walk combines plants at different stages of growth, temporary decorations and wildlife visits documented on different days. It follows a single daylight setting. Dimensions, slopes, the backs of objects, foliage between views and the positions of visiting animals are estimates. Motion is modeled. Figment can pass a crane in a scene photographed without one.
 
-A yard reference is available at 89 stops. The four birds without yard portraits have station recordings. An audio detection cannot place a bird on a particular perch or confirm the identity of a bird in a photograph. Three feeder photos remain provisional matches. See the [plant guide](https://anastasiasalter.net/MiddleGrounds/#plants) for identification confidence and the [infrastructure register](infrastructure.md) for additional views.
+A yard reference is available at 89 stops. The four birds without yard portraits have station recordings. An audio detection cannot place a bird on a particular perch or confirm the identity of a bird in a photograph. Three feeder photos remain provisional matches. See the [plant guide](https://amsucf.github.io/MiddleGrounds/#plants) for identification confidence and the [infrastructure register](infrastructure.md) for additional views.
 
 ## The front path and the camellias
 

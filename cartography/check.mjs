@@ -73,8 +73,10 @@ for (const p of plants) {
  assert.ok(!('plan' in p),p.id)
 }
 // Validate the published snapshot offline, including months without station data.
-const {id,start,end,birds,months,emptyMonths}=JSON.parse(fs.readFileSync('app/birds/station.json'))
-assert.equal(id,'14976')
+const snapshot=JSON.parse(fs.readFileSync('app/birds/station.json'))
+assert.deepEqual(Object.keys(snapshot).sort(),['birds','emptyMonths','end','months','start'])
+const {start,end,birds,months,emptyMonths}=snapshot
+assert.ok([start,end].every(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))))
 assert.deepEqual(birds.map(b=>b.code).sort(),['blujay','carwre','fiscro','norcar','rebwoo','reshaw','tuftit','sancra','brdowl','rocpig','moudov','libher','comgra','dowwoo','bnhcow'].sort())
 const dates=[]
 for(const d=new Date(start.slice(0,7)+'-01');d<=new Date(end);d.setUTCMonth(d.getUTCMonth()+1))
@@ -82,6 +84,7 @@ for(const d=new Date(start.slice(0,7)+'-01');d<=new Date(end);d.setUTCMonth(d.ge
 assert.deepEqual(months,dates)
 assert.ok(emptyMonths.every(m=>months.includes(m)))
 for(const [i,b] of birds.entries()){
+  assert.deepEqual(Object.keys(b).sort(),['code','count','monthly','name','scientific'])
   assert.ok(b.name&&b.scientific&&b.count>0,b.code)
   assert.ok(!i||birds[i-1].count>=b.count,b.code)
   assert.equal(b.monthly.length,months.length,b.code)
@@ -90,17 +93,22 @@ for(const [i,b] of birds.entries()){
 }
 const clips=JSON.parse(fs.readFileSync('app/birds/recordings.json'))
 assert.deepEqual(Object.keys(clips).sort(),birds.map(b=>b.code).sort())
-assert.equal(new Set(Object.values(clips).map(c=>c.source)).size,birds.length)
+const audio=[]
 for(const [code,clip] of Object.entries(clips)){
-  assert.match(clip.source,/^https:\/\/media\.birdweather\.com\/soundscapes\/(?:14976\/14976-\d{8}-\d{6}\.flac|[a-f0-9]{32})$/)
-  assert.ok(Number.isFinite(Date.parse(clip.detectedAt))&&/^\d+$/.test(clip.detection),code)
-  assert.ok(clip.start>=0&&clip.start<clip.end&&clip.end<=9,code)
+  // Only the month, clip length and 25 ms animation envelope are public.
+  assert.deepEqual(Object.keys(clip).sort(),['durationMs','levels','month'])
+  assert.match(clip.month,/^\d{4}-(0[1-9]|1[0-2])$/)
+  assert.ok(Number.isSafeInteger(clip.durationMs)&&clip.durationMs>0&&clip.durationMs<=9000,code)
   assert.match(clip.levels,/^\d*9\d*$/)
-  assert.ok(Math.abs(clip.levels.length-(clip.end-clip.start)*40)<1,code)
+  assert.ok(Math.abs(clip.levels.length*25-clip.durationMs)<25,code)
   const mp3=fs.readFileSync('public/calls/'+code+'.mp3')
   assert.ok(mp3.length>12000&&mp3.toString('ascii',0,3)==='ID3',code)
+  assert.ok(!audio.some(previous=>previous.equals(mp3)),'Duplicate bird call for '+code)
+  audio.push(mp3)
 }
-console.log({station:id,birds:birds.length,months:months.length,calls:Object.keys(clips).length})
+for(const file of ['public/walk.mp4','cartography/reference/reference-0.webp','cartography/reference/reference-3.webp'])
+  assert.ok(!fs.existsSync(file),'Private source in repository '+file)
+console.log({birds:birds.length,months:months.length,calls:audio.length})
 console.log({areas:walk.areas.length, mapped:mappedPlants.length, album:albumPlants.length, fieldRecords:plants.length, landmarks:features.length})
 console.log({identified:plants.filter(p=>p.status==='Seen').length,likely:plants.filter(p=>p.status==='Likely').length,
   open:plants.filter(p=>p.status==='Open').length,referenced:plants.filter(p=>p.source).length})

@@ -69,7 +69,6 @@ export const birds=station.birds.map(record=>{
   }
 })
 export type Species=typeof birds[number]
-export const stationURL='https://app.birdweather.com/stations/'+station.id
 export const count=(n:number)=>n.toLocaleString('en-US')
 const date=(iso:string,options:Intl.DateTimeFormatOptions)=>
   new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{...options,timeZone:'UTC'})

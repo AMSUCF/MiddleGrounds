@@ -34,6 +34,9 @@ for(const file of listing){
   assert.ok(/^(index\.html|favicon\.svg|(current|base)\.webp|field\/[\w-]+\.webp|assets\/[\w.-]+\.(woff2|webp|js|css))$/.test(file),'Unexpected Pages file '+file)
   if(/\.(html|js|css)$/.test(file)){
     const text=readFileSync(root+file,'utf8')
+    // No direct station lookup, soundscape links or numbered attribution.
+    assert.ok(!/birdweather\.com|\/soundscapes\/|\bstation(?:\s+id)?\s*[:#·]?\s*\d{3,}|\bBirdWeather\s*[·#]?\s*\d{3,}/i.test(text),
+      'Station details in Pages asset '+file)
     assert.doesNotMatch(text,/owner[ -](?:verified|confirmed)|2019 (?:list|plan|schedule)|drawing\.webp|legend\.txt/i,file)
     assert.doesNotMatch(text,/PXL_20\d+|\/api\/(photo|journal)|reference-\d\.webp|[A-Z]:\\\\Users\\\\/i,file)
   }

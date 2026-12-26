@@ -32,11 +32,9 @@
 .bird-list{flex:1;min-width:338px}
 .bird-list h2{font-size:clamp(24px,2vw,34px);margin:3px 0 10px}
 .bird-list p{font-size:.95rem}
-.bird-period{display:flex;background:#eeeee3;border-radius:36px;gap:3px;padding:4px;margin:14px 0 8px}
-.bird-period button{flex:1;min-height:36px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:.86rem;font-weight:610;gap:6px}
-.bird-period button svg{width:17px;height:17px}
-.bird-period button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #18241928}
-.bird-period button:hover{background:#fdfdf6}
+.bird-period{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.87rem;font-weight:550}
+.bird-period select{border-radius:24px;min-height:42px;padding:7px 14px;border:1px solid var(--edge);font:inherit;color:var(--green);background:var(--paper);cursor:pointer}
+.bird-period select:hover{background:#e7eddf}
 .bird-list>small{font-size:.81rem;text-align:center}
 .station-list{margin:9px 0 24px}
 .station-list a{gap:12px;min-height:clamp(46px,3.92vw,60px);padding:7px 14px 7px 9px;border-radius:10px;font-weight:590;line-height:1.24}
@@ -67,7 +65,6 @@
   .bird-guide header{flex-wrap:wrap;align-items:center}
   .bird-guide .bird-index{gap:6px}
   .bird-index button{font-size:.84rem;padding:8px 12px}
-  .bird-guide .bird-index .inline-link:first-child{display:none}
   .bird-guide header>div:last-child{display:flex;text-align:left;align-items:center;gap:5px 12px;flex-wrap:wrap}
   .bird-guide header{padding-bottom:17px}
   .bird-guide header small,.bird-guide header a{font-size:.83rem;margin:0}
@@ -175,7 +172,6 @@
 .bird-notes .rare-note{color:var(--muted);font-size:.9rem;margin-top:10px}
 .station-catalog{border-top:1px solid var(--edge);margin-top:38px;padding-top:24px}
 .bird-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.bird-catalog-head .bird-period{margin:0;min-width:min(340px,100%)}
 .station-catalog p{max-width:74ch}
 .station-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px;margin-top:18px}
 .station-list a{font-size:.95rem;background:var(--paper);border:1px solid var(--edge)}
@@ -187,7 +183,7 @@
   .bird-profile .bird-stage,.bird-profile:not(.photo-layout) .bird-stage{height:clamp(267px,74vw,406px)}
   .bird-profile:not(.photo-layout) .bird-notes{align-self:stretch}
   .bird-notes{order:1}.bird-activity{order:2}
-  .bird-catalog-head .bird-period{width:100%;margin-bottom:12px}
+  .bird-catalog-head .bird-period{flex-wrap:wrap;gap:8px;margin-bottom:12px}
 }
 @media(max-width:670px){.station-list{grid-template-columns:1fr}.station-list a{font-size:.98rem}}
 
