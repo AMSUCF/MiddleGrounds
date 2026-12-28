@@ -11,14 +11,15 @@ export function blend(a:number,b:number,t:number){
 
 // A thin, folded blade. The midrib and its secondary veins rise from the
 // same curved surface, so they stay attached in the underside view.
-export function blade(s:Sculpt,[x,y,z]:P,a:number,length:number,width:number,lift:number,fine:boolean,base=0x2d5c25){
+export function blade(s:Sculpt,[x,y,z]:P,a:number,length:number,width:number,lift:number,fine:boolean,base=0x2d5c25,toothed=false){
   const dx=cos(a),dz=sin(a)
   const point=(t:number,v:number,d:number):P=>{
-    const w=width*sin(t*PI)**.821*v*(1.24-.5*t)
+    const edge=toothed&&t>.17?1+.069*((t*16)%1)*v*v:1
+    const w=width*sin(t*PI)**.821*v*(1.24-.5*t)*edge
     const h=y+t*lift+length*(.149*sin(PI*t)+.062*v*v*sin(t*PI))+.031*cos(42*t)*v*v
     return [x+dx*t*length-dz*w,h+d,z+dz*t*length+dx*w]
   }
-  s.surface(fine?34:15,fine?26:12,(t,u,v)=>point(t,v,.022*u),
+  s.surface(toothed?(fine?96:48):fine?34:15,fine?26:12,(t,u,v)=>point(t,v,.022*u),
     (t,u,v)=>blend(base,u<0?0x87a960:0x6c982e,.33+.23*v+.067*cos(t*22-v*v*4)+.094*sin(t*41)))
   let prev=point(0,0,.022)
   for(let i=1;i<=12;i++){
@@ -31,18 +32,17 @@ export function blade(s:Sculpt,[x,y,z]:P,a:number,length:number,width:number,lif
   }
 }
 
-// The November Gulf Fritillary is feeding on a broad, five-petalled
-// yellow flower. Its stamens project from a shallow cup. The green bud
-// and the two veined leaves are visible just behind the right petal.
-export function goldCup(s:Sculpt,fine:boolean){
+// The November fritillary shows the projecting stamens and a round green
+// fruit. In the July swallowtail view more leaves curl around the flower.
+export function goldCup(s:Sculpt,fine:boolean,tiger=false){
   const center=.368
   s.oval([center,-.263,0],[.503,.264,.488],0xdb9507,0,15)
   for(let i=0;i<5;i++){
-    const a=i*tau/5+.221,x=cos(a),z=sin(a),size=1.927+.119*cos(11*i)
+    const a=i*tau/5+(tiger?.573:.221),x=cos(a),z=sin(a),size=1.927+.119*cos(11*i)
     s.surface(fine?37:17,fine?52:23,(t,u,v)=>{
       const w=1.037*sin(t*PI)**.487*(.531+.889*t)*v
       const d=.19+size*t-.098*t**6*(.34+cos(14*v))+.014*sin(v*46)*t**4
-      const rise=-.241+.161*t+.242*t*t+.219*w*w+.041*sin(12*v+1.5*t)*t+.055*u+.061*i*.267
+      const rise=-.241+.161*t+.242*t*t+.219*w*w+.041*sin(12*v+1.5*t)*t+.055*u+.061*i*.267+(tiger?.274*x*t*t:0)
       return [center+x*d-z*w,rise,z*d+x*w]
     },(t,u,v)=>blend(0xca7403,blend(0xffc114,0xffef74,.35+.154*sin(v*22+t*2)+.131*cos(v*46)+.166*v*v),
       .416+t*.865+.119*u))
@@ -62,20 +62,26 @@ export function goldCup(s:Sculpt,fine:boolean){
   }
   s.oval([center,-.619,0],[.32,.528,.328],0x357038,0,22)
   s.taper([1.278,-3.231,-.474],[center,-.639,0],.116,.08,0x2d6026)
-  s.taper([.645,-1.461,-.21],[-.021,-1.96,-.075],.051,.038,0x3a621a)
-  s.oval([-.103,-2.039,-.104],[.338,.304,.29],(_,u,v)=>blend(0x183d16,0x54883b,.52+u*.34+v*.15),.193,22)
-  blade(s,[.791,-1.832,-.22],.568,3.363,1.138,.182,fine,0x123a25)
-  blade(s,[.742,-1.704,-.199],2.814,3.126,1.027,.968,fine,0x244932)
+  if(tiger){
+    blade(s,[.602,-1.32,-.126],1.63,2.63,.848,1.06,fine,0x396617,true)
+    blade(s,[.688,-1.55,-.166],4.68,2.81,.916,1.24,fine,0x254820,true)
+    blade(s,[1.07,-2.64,-.367],3.72,3.54,1.09,.969,fine,0x245320,true)
+  }else{
+    s.taper([.645,-1.461,-.21],[-.021,-1.96,-.075],.051,.038,0x3a621a)
+    s.oval([-.103,-2.039,-.104],[.338,.304,.29],(_,u,v)=>blend(0x183d16,0x54883b,.52+u*.34+v*.15),.193,22)
+  }
+  blade(s,[.791,-1.832,-.22],.568,3.363,1.138,tiger?.86:.182,fine,0x123a25,true)
+  blade(s,[.742,-1.704,-.199],2.814,3.126,1.027,.968,fine,0x244932,true)
 }
 
 export function zinnia(s:Sculpt,code:string,fine:boolean,frame?:string){
   const flame=code==='monarch',peacock=code==='peacock',magenta=code==='gulf'
-  const yellow=frame==='tiger-side',spent=frame==='gulf-silver'
-  const r=flame?2.09:magenta?2.54:yellow?2.69:3.03
+  const spent=frame==='gulf-silver'
+  const r=flame?2.09:magenta?2.54:3.03
   const red=frame==='monarch-pink'
-  const petals=yellow?[0xd18705,0xfddc27,0xffef9d]:red?[0x8f0013,0xd70a25,0xf64349]:
+  const petals=red?[0x8f0013,0xd70a25,0xf64349]:
     flame?[0xab0614,0xe71c03,0xff511f]:magenta?[0x69013a,0xaf0261,0xee1482]:[0x590231,0xb00b61,0xeb3996]
-  const layers=spent?1:flame||yellow?2:3,count=yellow?10:peacock?14:13
+  const layers=spent?1:flame?2:3,count=peacock?14:13
   for(let j=0;j<layers;j++)for(let i=0;i<count;i++){
     const a=i*tau/count+j*2.35+.067*sin(i*4.23+j*6.734),x=cos(a),z=sin(a),noise=sin(i*8.13+j*4.43)
     const length=r*(1-j*.157+.088*noise)
@@ -86,7 +92,7 @@ export function zinnia(s:Sculpt,code:string,fine:boolean,frame?:string){
       const dist=.361+length*(spent?.32:1)*t+(peacock?.038:.067)*t**9*(sin(grain*11+noise)+.31*cos(grain*27))
       const ribs=.052*cos(13*grain)+.014*cos(31*grain+t*3)+.007*sin(62*grain)
       const wave=(.072+.074*noise)*sin(i*43.14+v*5+t*3.2)
-      const curve=spent?-1.11:yellow?.37+noise*.427:flame?.284+.36*z+.31*noise:.038+.283*j+.192*noise
+      const curve=spent?-1.11:flame?.284+.36*z+.31*noise:.038+.283*j+.192*noise
       const h=-.432+.104*j+.022*u*fold+(.176*v*v+ribs+wave)*fold
         -.178*sin(t*PI)+t*t*curve+v*t*.16*noise
       return [x*dist-z*v*w,h,z*dist+x*v*w]

@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {ArrowLeft,ListOrdered,Play,Pause,SkipBack,SkipForward,Bird,Dog,Flower2,Box,Image as PhotoIcon,X,Binoculars,ChevronDown,ChevronRight,CircleHelp,Map as MapIcon,MapPin,Navigation2,PawPrint,RotateCcw,Volume2,VolumeX,AudioLines} from 'lucide-react'
-import {closeupIds,items,areaName,photo,findItem,imageFor,isPlant,mapPath,tourOrder,tourPath,type Item,type Zone} from '../model'
+import {closeupIds,items,areaName,photo,findItem,imageFor,primaryPhoto,isPlant,mapPath,tourOrder,tourPath,type Item,type Zone} from '../model'
 import {birds,count,range,type Species} from '../birds/records'
-import {photographed,photoFrames,wildlife,butterflies,bees,taken,type Animal} from '../wildlife/records'
+import {photoFrames,wildlife,butterflies,bees,type Animal} from '../wildlife/records'
 import {Detail} from '../guide'
+import {PhotoDate,PhotoStamp} from '../photo-date'
+import {photoDate} from '../photos'
 import {Entrance} from '../entrance'
 import {Modal} from '../modal'
 import {tourAudio,type SoundMode,type TourAudio} from './sound'
@@ -65,8 +67,8 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
   // The camera can look into the next bed while Figment waits on
   // the other side of its boundary. Label the area being shown.
   const shownArea=framed?.zone??watching?.area??here.id
-  const comparison=framed?imageFor(framed):watching&&(!('count' in watching)||photographed.includes(watching))?
-    photo('yard-'+photoFrames(watching)[0][0]):undefined
+  const reference=watching&&photoFrames(watching)[0]
+  const comparison=framed?primaryPhoto(framed):reference?'yard-'+reference[0]:undefined
   function seek(index:number){
     input.current.playback.seek=index
     open(null)
@@ -145,7 +147,7 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
       <div ref={radar}><img src="./base.webp" alt=""/><img src="./current.webp" alt=""/></div>
       <Navigation2 fill="currentColor"/>
     </a>
-    {comparison&&<Compare key={comparison} src={comparison} name={(framed??watching)!.name} likely={!!(watching&&"count" in watching&&watching.tentativePhoto)}/>}
+    {comparison&&<Compare key={comparison} id={comparison} name={(framed??watching)!.name} likely={!!(watching&&"count" in watching&&watching.tentativePhoto)}/>}
     {walk?<GuidedTray state={walk} press={press} inspect={open} scrub={scrub}/>:portrait?<div className="bird-watch dog-watch">
       <div><small>Your guide · Chihuahua · 5½ lb</small><strong>Figment</strong>
         <small>Drag to turn. Pinch or scroll to zoom.</small></div>
@@ -156,14 +158,14 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
         <button className="tour-btn" onClick={()=>{input.current.portrait=false}}><PawPrint/>Back to walk</button>
       </div>
     </div>:framed?<div className="bird-watch subject-watch">
-      <button className="study-photo" onClick={()=>open(framed)} aria-label={'Open record for '+framed.name}>
+      <button className="study-photo" onClick={()=>open(framed)}>
         <img src={imageFor(framed)} alt=""/><span>
         <small>{isPlant(framed)?'Plant':'Garden feature'} · Drag to rotate</small>
         <strong>{framed.name} <ChevronRight/></strong>
-        <small>Photo and field notes</small></span></button>
+        <small className="study-date"><PhotoStamp id={primaryPhoto(framed)}/></small></span></button>
       <button className="tour-btn" onClick={()=>{input.current.leaveBird=true}}><PawPrint/>Walk with Figment</button>
     </div>:watching?<div className="bird-watch">
-      <a href={watching.guide}><small>{'count' in watching?'BirdWeather history · '+count(watching.count)+(watching.count===1?' detection':' detections'):taken(watching)}</small>
+      <a href={watching.guide}><small>{'count' in watching?'BirdWeather history · '+count(watching.count)+(watching.count===1?' detection':' detections'):<PhotoStamp id={'yard-'+watching.code}/>}</small>
         <strong>{watching.name} <ChevronRight/></strong><small>{watching.place} · {watching.code==='sandhill'?'Wandering trio':'Illustrative location'}</small></a>
       <div className="call-actions">
         {'count' in watching&&<button className="tour-btn hear" onClick={()=>audio.current?.replay()} aria-label={'Play '+watching.name+' recording'}>
@@ -172,7 +174,7 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
         <button className="tour-btn" onClick={()=>{audio.current?.enable();input.current.leaveBird=true}}><PawPrint/>Walk with Figment</button>
       </div>
     </div>:nearby&&<button className="nearby" onClick={()=>open(nearby)}>
-      <img src={imageFor(nearby)} alt=""/><span><small>{isPlant(nearby)?'Plant':'Feature'} nearby · {areaName(nearby.zone)}</small>{nearby.name}</span>
+      <img src={imageFor(nearby)} alt=""/><span><small>{areaName(nearby.zone)} · <PhotoDate id={primaryPhoto(nearby)}/></small>{nearby.name}</span>
       <ChevronRight/>
     </button>}
     {!walk&&!watching&&!portrait&&!framed&&<><div className="instructions"><span><kbd>W</kbd><kbd>S</kbd> Walk</span><span><kbd>A</kbd><kbd>D</kbd> Turn</span>
@@ -199,14 +201,14 @@ export default function Tour({area,target,guided=false}:{area:Zone,target:string
         <p>Follow the cranes through the Meadow or stop by the feeders. Walk closer to hear recordings from the garden.</p>
         <small>Station detections · {range}</small>
         {birds.map(b=><button key={b.code} onClick={()=>jumpTo(b)}>
-          {photographed.includes(b)?<img src={photo('yard-'+b.code)} alt=""/>:<Bird style={{color:b.ink,backgroundColor:b.wash}}/>}
-          <span>{b.name}<small>{b.place}</small></span>
+          {b.hasPhoto?<img src={photo('yard-'+b.code)} alt=""/>:<Bird style={{color:b.ink,backgroundColor:b.wash}}/>}
+          <span>{b.name}<small>{b.place}{b.hasPhoto&&<> · <PhotoDate id={'yard-'+b.code}/></>}</small></span>
           <span>{count(b.count)}</span><ChevronRight/>
         </button>)}
         <div><a className="inline-link" href="#birds">Bird guide <ChevronRight/></a></div>
       </div>:modal==='help'?<div className="tour-help">
         <span className="eyebrow">Middle Grounds</span><h2>Walking with Figment</h2>
-        <p>Follow Figment from the front door around the garden in about 12 minutes. Pause with Space, change the pace or choose All stops to jump to a close-up. Tap a name for photographs and field notes. Choose Free walk, press Escape or use a movement key to take over where Figment is standing.</p>
+        <p>Follow Figment from the front door around the garden in about {Math.round(duration/60)} minutes. Pause with Space, change the pace or choose All stops to jump to a close-up. Tap a name for photographs and field notes. Choose Free walk, press Escape or use a movement key to take over where Figment is standing.</p>
         <p>Drag the paw to walk and turn. Tap Run to change pace. Drag to look around. Pinch, scroll or use + and − to zoom.</p>
         <p>Use the arrow keys or WASD to move. Hold Shift to run. Press E or tap a nearby record to see it in the walk.</p>
         <p>Choose Figment or press F to see her up close. Tap the harness swatch to change between her two vests. Start walking or press Escape to return.</p>
@@ -230,12 +232,13 @@ function GuidedTray({state,press,inspect,scrub}:{state:WalkState,scrub:(time:num
   useEffect(()=>{
     if(slider.current&&!dragging.current)slider.current.value=String(time)
   },[time])
-  const {id,item,animal,thumb}=stops[index]??{}
+  const {id,item,animal,thumb,image}=stops[index]??{}
   const caption=complete?'Back at the front door':!id?'Returning to the front door':item?.name??animal?.name
   const label=complete?'Replay guided walk':hold?'Resume guided walk':'Pause guided walk'
   const body=<>{thumb?<img src={thumb} alt=""/>:animal?<Bird/>:<PawPrint/>}
     <span><small>{complete?'Walk complete':(hold?'Paused':showing||!id?'Guided walk':'Up next')+' · '+Math.min(index+1,stops.length)+' of '+stops.length}</small>
-    <strong>{caption}</strong></span>{(item||animal)&&<ChevronRight/>}</>
+    <strong>{caption}</strong>
+    {image&&<small className="stop-date"><PhotoStamp id={image} stage={!!item||!!(animal&&'kind' in animal)}/></small>}</span>{(item||animal)&&<ChevronRight/>}</>
   return <section className="guided-tray" aria-label="Guided walk">
     <div className="guided-stop" aria-live="polite" aria-atomic="true">
       {item||animal?<button onClick={()=>inspect((item??animal)!)}>{body}</button>:<div>{body}</div>}
@@ -263,17 +266,17 @@ function GuidedTray({state,press,inspect,scrub}:{state:WalkState,scrub:(time:num
 function VisitorList({animals,jump}:{animals:Animal[],jump:(a:Animal)=>void}){
   return animals.map(a=><button key={a.code} onClick={()=>jump(a)}>
     <img src={photo('yard-'+a.code)} alt="" width="42" height="42"/>
-    <span>{a.name}<small>{a.place}</small></span><ChevronRight/>
+    <span>{a.name}<small>{a.place} · <PhotoDate id={'yard-'+a.code}/></small></span><ChevronRight/>
   </button>)
 }
 
 
 
-function Compare({src,name,likely}:{src:string,name:string,likely:boolean}){
+function Compare({id,name,likely}:{id:string,name:string,likely:boolean}){
   const [open,show]=useState(false)
   return <button className={'tour-btn pin-photo'+(open?' visible':'')} aria-pressed={open}
-      aria-label={(open?'Hide':'Show')+(likely?' possible match for ':' garden photo of ')+name} onClick={()=>show(!open)}>
-    {open?<><img src={src} alt={likely?'Possible '+name:name}/>{likely&&<small>Possible match</small>}<span><X/></span></>:<><PhotoIcon/>Photo</>}
+      aria-label={(open?'Hide':'Show')+(likely?' possible match for ':' garden photo of ')+name+' · '+photoDate(id)} onClick={()=>show(!open)}>
+    {open?<><img src={photo(id)} alt={likely?'Possible '+name:name}/><small>{likely&&'Possible match · '}<PhotoDate id={id}/></small><span><X/></span></>:<><PhotoIcon/>Photo</>}
   </button>
 }
 
@@ -284,7 +287,7 @@ function GardenStops({here,study}:{here:Zone,study:(item:Item)=>void}){
   return <div className="tour-birds garden-stops">
     <span className="eyebrow"><Box/>In the garden</span>
     <h2>Close-ups</h2>
-    <p>Turn a flower or look behind a garden ornament. Choose Photo to compare the model with the garden.</p>
+    <p>Turn a flower or look behind a garden ornament. Choose Photo to compare the model with the garden. Dates show when each photo was taken.</p>
     <select aria-label="Filter close-ups by area" value={area} onChange={e=>choose(e.target.value)}>
       <option value="">All areas · {closeupIds.size} close-ups</option>
       {ordered.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
@@ -295,7 +298,7 @@ function GardenStops({here,study}:{here:Zone,study:(item:Item)=>void}){
       return <section key={id}>
         <h3>{areaName(id)}{id===here.id&&<small>You’re here</small>}</h3>
         <div>{group.map(item=><button key={item.id} onClick={()=>study(item)}>
-          <img loading="lazy" src={imageFor(item)} alt=""/><span>{item.name}</span>
+          <img loading="lazy" src={imageFor(item)} alt=""/><span>{item.name}<small><PhotoStamp id={primaryPhoto(item)}/></small></span>
         </button>)}</div>
       </section>
     })}

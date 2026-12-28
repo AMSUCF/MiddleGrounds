@@ -1,8 +1,12 @@
 import {useEffect,useRef,useState} from 'react'
 import {ArrowUpRight,AudioLines,ChevronLeft,ChevronRight,PawPrint,Bird,ChevronDown,Maximize2,Flower2} from 'lucide-react'
-import {areaName,photo} from '../model'
-import {photographed,bees,butterflies,isButterfly,photoFrames,taken,type Animal,type Visitor} from '../wildlife/records'
+import {areaName,inGuide,photo} from '../model'
+import {guidePath,visits} from '../closeups'
+import {bees,butterflies,isButterfly,photoFrames,type Animal,type Visitor} from '../wildlife/records'
 import {PhotoView} from '../modal'
+import {Observation,PhotoDate} from '../photo-date'
+import {photoDate} from '../photos'
+import {TaxonReference} from '../taxon-reference'
 import {birds,count,months,range,type Species} from './records'
 import {recording} from './calls'
 import {Viewer} from './viewer'
@@ -52,21 +56,22 @@ function Chart({bird}:{bird:Species}){
 function Reference({animal,select,frame}:{animal:Animal,select:(id:string)=>void,frame:number}){
   const [enlarge,zoom]=useState(false)
   const frames=photoFrames(animal)
-  const [image,caption,alt]=frames[frame]
+  const [image,alt]=frames[frame]
+  const id='yard-'+image
   const likely='count' in animal&&animal.tentativePhoto
   return <>
     <section className="bird-list reference-photo">
-    <div><h2>{likely?'Possible match':'In the garden'}</h2><small>{caption}</small></div>
+    <div><h2>{likely?'Possible match':'In the garden'}</h2><small aria-live="polite"><PhotoDate id={id} long/></small></div>
     <button className={'original '+(animal.code==='sandhill'?'crane':isButterfly(animal)||frames.length>1||animal.code==='pigeon'?'full-frame':'')} aria-label={'Enlarge '+(likely?'possible ':'')+animal.name+' photo'} onClick={()=>zoom(true)}>
       <img src={photo('yard-'+image)} alt={likely?'Possible '+alt:alt}/><span><Maximize2/></span>
     </button>
-    {frames.length>1&&<div className="frame-picker">{frames.map(([id,,description],i)=>
-      <button key={id} aria-pressed={i===frame} aria-label={description} title={description} onClick={()=>select(id)}>
+    {frames.length>1&&<div className="frame-picker">{frames.map(([id,description],i)=>
+      <button key={id} aria-pressed={i===frame} aria-label={description+' · '+photoDate('yard-'+id)} title={description+' · '+photoDate('yard-'+id)} onClick={()=>select(id)}>
       <img src={photo('yard-'+id)} alt=""/>
       </button>)}</div>}
     </section>
 
-    {enlarge&&<PhotoView src={photo('yard-'+image)} alt={alt} close={()=>zoom(false)}/>}
+    {enlarge&&<PhotoView id={id} alt={likely?'Possible '+alt:alt} close={()=>zoom(false)}/>}
   </>
 }
 function Title({animal,previous,next}:{animal:Animal,previous:Animal,next:Animal}){
@@ -82,6 +87,14 @@ function Find({animal}:{animal:Animal}){
     <a className="btn" href={animal.tour}><PawPrint/>Find with Figment</a>
     <small>{areaName(animal.area)} · {animal.place}<br/>{animal.code==='sandhill'?'Occasional visitors · Illustrative route':'Approximate location in the tour'}</small>
   </div>
+}
+
+function VisitLink({frame}:{frame:string}){
+  const visit=visits.find(v=>v.id==='yard-'+frame)
+  const item=visit&&inGuide(visit.record)
+  if(!visit||!item)return null
+  return <a className="visit-link" href={guidePath(item,visit.id)}>{item.name}
+    {'latin' in item&&item.status==='Likely'?' · Likely ID':''} <ArrowUpRight/></a>
 }
 
 function Pollinators({animal,list,chosen}:{animal:Visitor,list:Visitor[],chosen:string}){
@@ -104,14 +117,19 @@ function Pollinators({animal,list,chosen}:{animal:Visitor,list:Visitor[],chosen:
         <Viewer bird={animal} player={player} frame={frames[frame][0]}/>
       </section>
       <Reference animal={animal} select={id=>location.hash=animal.guide+'/'+id} frame={frame}/>
-      <div className="sighting"><p>{animal.fieldMark}</p><Find animal={animal}/></div>
+      <div className="sighting"><div>
+        <Observation id={'yard-'+frames[frame][0]} source="Garden visit"/>
+        <p>{animal.fieldMark}</p>
+        <VisitLink frame={frames[frame][0]}/>
+        <TaxonReference record={animal.code}/>
+      </div><Find animal={animal}/></div>
     </div>
     <section className="sightings">
       <h2>{wings?'Butterflies':'Bees'}</h2>
       <p>{wings?'Open or fold the wings to compare markings. Select another photograph for a different angle or another visit.':'Four bees, three visits. The models show each visitor with the flowers in the photographs.'}</p>
       <div className="visits">{list.map(a=>
         <a href={a.guide} key={a.code} aria-current={a===animal?'page':undefined} onClick={()=>window.scrollTo(0,0)}>
-          <img src={photo('yard-'+a.code)} alt=""/><span>{a.name}<small>{taken(a)}</small></span>
+          <img src={photo('yard-'+a.code)} alt=""/><span>{a.name}<small><PhotoDate id={'yard-'+a.code} long/></small></span>
         </a>)}</div>
     </section>
   </article>
@@ -133,7 +151,7 @@ function Station({bird,chosen}:{bird:Species,chosen:string}){
   const player=useRef<HTMLAudioElement>(null)
   const frames=photoFrames(bird)
   const frame=Math.max(0,frames.findIndex(([id])=>id===chosen))
-  const hasPhoto=photographed.includes(bird)
+  const hasPhoto=bird.hasPhoto
   const sparse=bird.count<3
   const [period,choose]=useState(-1)
   const ranking=period<0?birds:birds.map(b=>({...b,count:b.monthly[period]})).sort((a,b)=>b.count-a.count)
@@ -155,6 +173,8 @@ function Station({bird,chosen}:{bird:Species,chosen:string}){
         <Recording key={bird.code} bird={bird} player={player}/>
         <p>{bird.fieldMark} <a className="field-guide" href={bird.reference} target="_blank" rel="noreferrer">Cornell Lab <ArrowUpRight/></a></p>
         {sparse&&<p className="rare-note">BirdWeather suggested this species {bird.count===1?'once':'twice'} in the station history. The recording is a tentative sound match.</p>}
+        {frames[frame]&&<VisitLink frame={frames[frame][0]}/>}
+        <TaxonReference record={bird.stationCode}/>
         <Find animal={bird}/>
       </section>
       <section className="bird-activity">
@@ -178,8 +198,8 @@ function Station({bird,chosen}:{bird:Species,chosen:string}){
       <div className="station-list">
         {ranking.map(b=><a href={b.guide} key={b.code} aria-current={bird.code===b.code?'page':undefined}
           onClick={()=>window.scrollTo(0,0)}>
-          {b.date?<img src={photo('yard-'+b.code)} loading="lazy" alt=""/>:<span style={{background:b.wash,color:b.ink}}><Bird/></span>}
-          <div>{b.name}<small>{b.place}</small></div><strong>{count(b.count)}</strong>
+          {b.hasPhoto?<img src={photo('yard-'+b.code)} loading="lazy" alt=""/>:<span style={{background:b.wash,color:b.ink}}><Bird/></span>}
+          <div>{b.name}<small>{b.place}{b.hasPhoto&&<> · <PhotoDate id={'yard-'+b.code}/></>}</small></div><strong>{count(b.count)}</strong>
         </a>)}
       </div>
       <p>BirdWeather counts sounds, so the same bird can register many times. Each clip comes from this garden. Photographs and recordings may be from different visits.</p>

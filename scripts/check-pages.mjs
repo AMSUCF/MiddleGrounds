@@ -17,8 +17,17 @@ function checkPhoto(file){
   assert.equal(b.readUInt32LE(4)+8,b.length,file)
   let i=12,pixels=0
   for(;i<b.length;){
-    const tag=b.toString('ascii',i,i+4),size=b.readUInt32LE(i+4)
+    assert.ok(i+8<=b.length,'Truncated image header in '+file)
+    const tag=b.toString('latin1',i,i+4),size=b.readUInt32LE(i+4)
     assert.ok(['VP8 ','VP8L','VP8X','ALPH'].includes(tag),'Unexpected metadata in '+file)
+    assert.ok(size>0&&i+8+size<=b.length,'Bad image chunk in '+file)
+    if(tag==='VP8X'){
+      assert.ok(i===12&&size===10,'Bad extended WebP header in '+file)
+      // Only the alpha bit may be set. Reject metadata and animation flags
+      // even if a malformed file omits the corresponding chunk.
+      assert.ok((b.readUInt32LE(i+8)&~0x10)===0,'Unexpected WebP flags in '+file)
+    }
+    if(size%2)assert.equal(b[i+8+size],0,'Bad WebP padding in '+file)
     if(tag==='VP8 '||tag==='VP8L')pixels++
     i+=8+size+(size%2)
   }

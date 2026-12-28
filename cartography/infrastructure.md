@@ -29,7 +29,7 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 | Feature and photo | Walk | Time | Drawing x, y | Visible detail |
 | --- | --- | --- | --- | --- |
 | [Sidewalk verge](../public/field/sidewalk.webp) | Front | 2:29 | 313, 1241 | A carpet of tiny leaves follows the curved sidewalk to the trunk of the oak. |
-| [Copper-colored beds](../public/field/beds.webp) | Front | 3:03 | 316, 1131 | Vertical rows of fasteners follow the seams of the ribbed copper-colored beds. In the crane photograph, white flowers spill over a rounded end. The December walk shows more exposed mulch and drip lines. |
+| [Copper-colored beds](../public/field/beds.webp) | Front | 3:03 | 316, 1131 | Vertical rows of fasteners follow the seams of the ribbed copper-colored beds. White flowers spilled over a rounded end when the cranes visited on April 2, 2026. By the December 22 walk, more mulch and drip lines were visible. |
 | [Drip lines](../public/field/irrigation.webp) | Front | 3:40 | 310, 1139 | Black irrigation lines loop across the soil inside the copper-colored bed. |
 | [Wire trellis](../public/field/tower.webp) | Front | 3:51 | 348, 1103 | Three dark posts support a flat wire grid along one long edge of each bed nearest the terrace. The grids stand on opposite edges as you look toward the stacked planters. |
 

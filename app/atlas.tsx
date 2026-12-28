@@ -1,7 +1,9 @@
 import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent as PE} from 'react'
 import {ArrowLeft, ChevronRight, Flower2, Landmark, Layers, Leaf, Maximize2, Minimize2, Minus, PawPrint, Plus, Scan, Search} from 'lucide-react'
 import {Detail} from './guide'
-import {areaName,areas,covers,features,findItem,front,imageFor,isPlant,items,loop,mapPath,matches,photo,plan,records,statusName,tourPath,zone,type Item,type Point} from './model'
+import {PhotoDate} from './photo-date'
+import {guidePath} from './closeups'
+import {areaName,areas,covers,features,findItem,front,photoResults,isPlant,items,loop,mapPath,matches,photo,plan,records,statusName,tourPath,zone,type Item,type Point} from './model'
 import './map.css'
 
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(n,b))
@@ -17,43 +19,43 @@ function pinGroups(pins:Item[],scale:number){
   }
   return groups
 }
-function PinList({list}:{list:Item[]}){
-  return list.map(item=><a className="pin-row" key={item.id} href={mapPath(item.zone,item.id)}>
-    <img src={imageFor(item)} loading="lazy" alt=""/>
-    <span>{item.name}<small>{isPlant(item)?statusName[item.status]:item.walk}</small></span>
+function PinList({list}:{list:{item:Item,id:string}[]}){
+  return list.map(({item,id})=><a className="pin-row" key={item.id} href={guidePath(item,id,'map')}>
+    <img src={photo(id)} loading="lazy" alt=""/>
+    <span>{item.name}<small>{isPlant(item)?statusName[item.status]:'Feature'} · <PhotoDate id={id}/></small></span>
     <ChevronRight/>
   </a>)
 }
 
-function Sidebar({section,pin}:{section:string,pin:string}){
+type Selection={section:string,pin:string,chosen?:string}
+function Sidebar({section,pin,chosen}:Selection){
   const [q,search]=useState('')
   const area=zone(section)
   const record=findItem(pin)
   const active=areas.filter(a=>matches(q,a.name))
-  const field=records.filter(p=>matches(q,p.name,p.latin,p.note))
-  const built=features.filter(p=>matches(q,p.name))
+  const results=q?photoResults(items,q):[]
   if(record)return <><a className="inline-link back" href={mapPath(record.zone)}><ArrowLeft/>{areaName(record.zone)}</a>
-    <Detail item={record} context="map"/></>
+    <Detail item={record} context="map" preferred={chosen}/></>
   if(area)return <div className="side-content">
     <a className="inline-link back" href="#map"><ArrowLeft/>All areas</a>
-    <img className="area-cover" src={photo(covers[area.id])} alt=""/>
+    <figure className="area-view"><img className="area-cover" src={photo(covers[area.id])} alt=""/><PhotoDate id={covers[area.id]}/></figure>
     <h2>{area.name}</h2><p>{area.text}</p><a className="btn" href={tourPath(area.id)}><PawPrint/>Visit in 3D</a>
-    <h3>Plants</h3><PinList list={records.filter(p=>p.zone===area.id)}/>
-    <h3>Garden features</h3><PinList list={features.filter(p=>p.zone===area.id)}/>
+    <h3>Plants</h3><PinList list={photoResults(records.filter(p=>p.zone===area.id))}/>
+    <h3>Garden features</h3><PinList list={photoResults(features.filter(p=>p.zone===area.id))}/>
   </div>
   return <div className="side-content">
     <h2>Garden map</h2>
     <p>Choose an area to see the plants and garden features seen in the walks and close-ups.</p>
-    <label className="search"><Search/><input aria-label="Search map" type="search" value={q} onChange={e=>search(e.target.value)} placeholder="Area, plant or feature"/></label>
+    <label className="search"><Search/><input aria-label="Search map" type="search" value={q} onChange={e=>search(e.target.value)} placeholder="Area, plant, feature or date"/></label>
         {active.map(a=><a className="pin-row" key={a.id} href={mapPath(a.id)}>
-          <img src={photo(covers[a.id])} alt=""/><span>{a.name}<small>{records.filter(p=>p.zone===a.id).length} plant records</small></span><ChevronRight/></a>)}
-        {q&&<><PinList list={field}/><PinList list={built}/></>}
-    {!(active.length+field.length+built.length)&&<p>No matches found.</p>}
+          <img src={photo(covers[a.id])} alt=""/><span>{a.name}<small>{records.filter(p=>p.zone===a.id).length} plant records · <PhotoDate id={covers[a.id]}/></small></span><ChevronRight/></a>)}
+    <PinList list={results}/>
+    {!active.length&&!results.length&&<p>No matches found.</p>}
     <small className="map-note">Locations are approximate. The map and tour share the same scale and paths.</small>
   </div>
 }
 
-export function Atlas({section,pin}:{section:string,pin:string}){
+export function Atlas({section,pin,chosen}:Selection){
   const [expanded,expand]=useState(false)
   const [layer,setLayer]=useState('all')
   const [routes,showRoutes]=useState(false)
@@ -187,6 +189,6 @@ export function Atlas({section,pin}:{section:string,pin:string}){
       <div className="zoom float"><button aria-label="Zoom in" onClick={()=>zoom(1.45)}><Plus/></button><button aria-label="Zoom out" onClick={()=>zoom(1/1.45)}><Minus/></button>
         <a aria-label="Fit garden" href="#map" onClick={()=>{setView(fitAll);setLayer('all')}}><Scan/></a></div>
     </section>
-    <aside className="side-panel" key={section+pin}><Sidebar section={section} pin={pin}/></aside>
+    <aside className="side-panel" key={section+pin}><Sidebar section={section} pin={pin} chosen={chosen}/></aside>
   </div>
 }

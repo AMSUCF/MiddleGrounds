@@ -134,6 +134,11 @@ dialog{padding:0;border:0;width:min(460px,92vw);max-height:90dvh;border-radius:1
 dialog::backdrop{background:#051f16a8;backdrop-filter:blur(5px)}
 .dialog-in{position:relative}
 .close{position:absolute;z-index:2;top:12px;right:12px;background:var(--paper);border:none}
+.dialog-in:has(> .detail){display:grid;grid-template-columns:minmax(0,1fr)}
+.dialog-in>.detail{grid-area:1/1}
+.dialog-in:has(> .detail)>.close{
+  grid-area:1/1;position:sticky;place-self:start end;margin:12px 12px 0 0;box-shadow:0 1px 5px #16261b30
+}
 .record-photo{position:relative;width:100%;height:auto;max-height:38dvh;aspect-ratio:4/3;overflow:hidden;background:#e6ebe1}
 .enlarge-photo,.enlarge-photo img{width:100%;height:100%;display:block;cursor:zoom-in}
 .enlarge-photo span,.lightbox-pixels span{position:absolute;bottom:11px;right:12px;background:var(--paper);border-radius:50%;width:35px;height:35px;display:grid;place-items:center;color:var(--ink);box-shadow:0 1px 5px #16261b30;pointer-events:none}
@@ -143,9 +148,9 @@ dialog::backdrop{background:#051f16a8;backdrop-filter:blur(5px)}
 body:has(dialog[open]){overflow:hidden}
 .photo-lightbox{background:#07160f;border-radius:13px;width:max-content;max-width:95vw;max-height:94dvh}
 .photo-lightbox .close{top:9px;right:18px}
-.lightbox-scroll{max-width:95vw;max-height:93dvh;overflow:auto;overscroll-behavior:contain}
+.lightbox-scroll{position:relative;max-width:95vw;max-height:calc(93dvh - 56px);overflow:auto;overscroll-behavior:contain}
 .lightbox-pixels{display:block;cursor:zoom-in}
-.lightbox-pixels img{max-height:93dvh;max-width:95vw;width:auto;height:auto}
+.lightbox-pixels img{max-height:calc(93dvh - 56px);max-width:95vw;width:auto;height:auto}
 .lightbox-pixels.actual{cursor:zoom-out}
 .lightbox-pixels.actual img{max-height:none;max-width:none;width:clamp(940px,150vw,1920px)}
 .lightbox-pixels span{bottom:22px;right:22px}
@@ -248,3 +253,58 @@ body:has(dialog[open]){overflow:hidden}
 .album-detail .enlarge-photo img{object-fit:contain}
 .detail .unmapped{font-size:.84rem;color:var(--muted);margin:18px 0 0}
 .album-thumb img{object-position:50% 69%}
+
+/* Calendar days are part of the caption, never written into the pixels. */
+time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.slides a span{line-height:1.28}
+.slides time,.area-card time,.plant-intro time,.entrance time{
+  display:block;font:500 .79rem/1.4 'DM Sans Variable',sans-serif;letter-spacing:0;color:#f4f5eb
+}
+.slides time{margin-top:1px}
+.area-card span,.plant-intro span{flex-wrap:wrap;row-gap:4px}
+.area-card time,.plant-intro time{flex-basis:100%}
+.plant-intro:after{background:linear-gradient(transparent 26%,#081e16df)}
+.plant-intro time{font-size:.75rem}
+.home-guides figure,.area-view{position:relative}
+.home-guides time,.area-view time{
+  position:absolute;left:10px;bottom:10px;padding:3px 8px;border-radius:6px;
+  font-size:.74rem;font-weight:550;color:white;background:#0c281fc9
+}
+.card-date{margin-top:8px;color:var(--green);font-size:.83rem;font-weight:580;line-height:1.4}
+.lightbox-caption{padding:11px 20px;text-align:center;color:var(--paper);font-size:.87rem;line-height:1.35;text-wrap:balance}
+.detail .record-source,.observation{margin:0 0 9px;font-size:.91rem;font-weight:600;line-height:1.45;color:var(--green)}
+.observation{display:flex;gap:7px;align-items:flex-start}
+.observation svg{width:17px;height:17px;margin-top:2px;color:#a04443}
+.record-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:6px;margin-top:17px}
+.record-views button{
+  display:flex;align-items:center;gap:8px;text-align:left;border-radius:10px;border:1px solid var(--edge);
+  padding:5px;line-height:1.25;font-size:.78rem;font-weight:650
+}
+.record-views [aria-pressed=true]{background:#e7eddb;border-color:#456646}
+.record-views button:hover{border-color:var(--green)}
+.record-views img{width:36px;height:40px;border-radius:6px}
+.record-views time{display:block;font-weight:450;font-size:.75rem;color:#415a4b;margin-top:2px}
+.reference-links{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 20px;margin-top:18px}
+.detail .reference-links .inline-link,.taxon-reference{font-size:.85rem;font-weight:620;line-height:1.35}
+.taxon-reference{display:inline-flex;flex-direction:column;gap:3px;margin-top:12px;color:var(--green)}
+.taxon-reference span{display:inline-flex;align-items:center;gap:6px}
+.taxon-reference em{color:var(--muted);font:italic .91rem Georgia,serif}
+.taxon-reference svg{height:15px;width:15px}
+.taxon-reference:hover span{text-decoration:underline}
+.detail .reference-links a{margin-top:0}
+@media(max-width:980px){
+  .filters label{flex-basis:100%}.filters select{flex:1;min-width:0;font-size:.91rem}
+}
+@media(max-width:670px){
+  .slides time{font-size:.7rem}
+  .filters{gap:9px}
+  .filters select[aria-label="Photographed in bloom"]{flex-basis:100%;order:2}
+  .home-guides time,.area-view time{font-size:.68rem;bottom:6px;left:6px;padding:3px 6px}
+  .plant-intro time,.card-date{font-size:.74rem}
+  .detail .record-source,.observation{font-size:.86rem}
+  .record-views{grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+  .record-views button{gap:5px;padding:4px}
+  .record-views img{width:30px;height:36px}
+  .detail>div{padding:21px}
+  .lightbox-caption{font-size:.78rem}
+}

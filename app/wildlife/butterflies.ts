@@ -13,13 +13,13 @@ export function butterflyModel(code:string,fine:boolean,frame?:string,bank?:Shap
   const thorax=peacock?0x9e8969:gulf?0x935022:ink
   const dots=zebra||tiger?0xffde78:gulf?0xffc075:ivory
   const bloom=sculpt(fine,bank)
-  const yellow=frame==='gulf-yellow'
-  const tubes=(tiger&&frame!=='tiger-side')||zebra||code==='spicebush'
-  if(yellow)goldCup(bloom,fine)
+  const yellow=frame==='gulf-yellow',cup=yellow||frame==='tiger-side'
+  const tubes=tiger||zebra||code==='spicebush'
+  if(cup)goldCup(bloom,fine,tiger)
   else if(tubes)cluster(bloom,code,fine)
   else zinnia(bloom,code,fine,frame)
-  if(!yellow)bloom.taper([0,-4.7,0],[0,-.4,0],.116,.086,0x567935)
-  if(!tubes&&!yellow)for(const a of [.379,3.49])blade(bloom,[0,-2.38,0],a,2.84,.751,.955,fine)
+  if(!cup)bloom.taper([0,-4.7,0],[0,-.4,0],.116,.086,0x567935)
+  if(!tubes&&!cup)for(const a of [.379,3.49])blade(bloom,[0,-2.38,0],a,2.84,.751,.955,fine)
   // The abdomen has overlapping plates, paired rows of dull spots
   // and a much paler underside. At this scale the sutures are visible.
   const warm=peacock||gulf

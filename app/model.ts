@@ -1,6 +1,8 @@
 import {albumPlants,type AlbumPlant} from './album-plants'
 import {seasonalPlants,seasonalFeatures} from './album'
-import {closePlants,closeFeatures,details,decemberViews} from './closeups'
+import {closePlants,closeFeatures,viewsFor} from './closeups'
+import {photoMatcher} from './photos'
+import {taxa} from './taxa'
 import plan from './garden.json'
 import front from './front-walk.json'
 import loop from './garden-loop.json'
@@ -27,7 +29,16 @@ export type GuideItem = Item | AlbumPlant
 export const allPlants:(Specimen|AlbumPlant)[] = [...records,...albumPlants]
 export const inGuide = (id:string):GuideItem|undefined=>findItem(id)??albumPlants.find(item=>item.id===id)
 export const labelFor = (item:GuideItem)=>item.zone===undefined?'Garden album':areaName(item.zone)
-export const imageFor = (item:GuideItem) => photo(decemberViews.has(item.id)?'walk-'+item.id:details[item.id] ?? item.photo ?? item.id)
+export const primaryPhoto = (item:GuideItem) => viewsFor(item)[0].id
+export function photoResults<T extends GuideItem>(collection:T[],query='',month=''){
+  const matchPhoto=photoMatcher(month,query)
+  return collection.flatMap(item=>{
+    const latin='latin' in item?item.latin:undefined
+    const id=matchPhoto(viewsFor(item),item.name,latin,taxa.get(item.id)?.name,item.note,labelFor(item))
+    return id?[{item,id}]:[]
+  })
+}
+export const imageFor = (item:GuideItem) => photo(primaryPhoto(item))
 export const findItem = (id:string) => items.find(m => m.id===id)
 export type Point = {x:number, y:number}
 export function matches(query:string, ...terms:(string | undefined)[]) {

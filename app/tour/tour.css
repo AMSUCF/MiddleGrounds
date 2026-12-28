@@ -177,6 +177,12 @@ kbd{padding:4px 6px;border-radius:5px;line-height:1;font:600 .74rem 'DM Sans Var
 .garden-stops section button{display:flex;align-items:start;text-align:left;flex-direction:column;gap:7px;line-height:1.27;font-size:.91rem;font-weight:590}
 .garden-stops section img{width:100%;aspect-ratio:1.46;object-fit:cover;border-radius:9px}
 .garden-stops section button:hover img{outline:3px solid var(--sun)}
+.garden-stops section button small{font-size:.75rem;font-weight:500;line-height:1.35;margin-top:4px}
+.guided-stop .stop-date{display:block;color:var(--muted);font-weight:500;letter-spacing:0;margin-top:3px}
+.animal-stop .observation,.animal-stop .record-source{margin:12px 0 8px}
+@media(max-height:505px){
+  .study-photo .study-date,.guided-stop .stop-date{display:block;font-size:.71rem;line-height:1.18}
+}
 .tour .pin-photo{position:absolute;top:calc(var(--space) + 58px);right:var(--space);z-index:2;gap:7px}
 .tour:has(.pin-photo) .radar{display:none}
 .tour .pin-photo.visible{background:var(--paper);display:block;height:auto;width:clamp(185px,24vw,369px);padding:4px;border-radius:15px}

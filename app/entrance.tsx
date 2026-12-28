@@ -1,3 +1,4 @@
+import {PhotoDate} from './photo-date'
 import {PawPrint} from 'lucide-react'
 import {photo,covers,type Zone} from './model'
 
@@ -6,6 +7,6 @@ import {photo,covers,type Zone} from './model'
 export function Entrance({area,ready=false}:{area:Zone,ready?:boolean}){
   return <div className={'entrance'+(ready?' ready':'')} role="status" aria-hidden={ready}>
     <img src={photo(covers[area.id])} alt=""/>
-    <div><span className="eyebrow"><PawPrint/>Opening the garden</span><strong>{area.name}</strong></div>
+    <div><span className="eyebrow"><PawPrint/>Opening the garden</span><strong>{area.name}</strong><PhotoDate id={covers[area.id]}/></div>
   </div>
 }

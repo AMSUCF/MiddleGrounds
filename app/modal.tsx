@@ -1,5 +1,7 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {X,ZoomIn,ZoomOut} from 'lucide-react'
+import {PhotoDate} from './photo-date'
+import {photo} from './model'
 export function Modal({children,label,close,photo=false}:{children:ReactNode,label:string,close:()=>void,photo?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null)
   useLayoutEffect(()=>{
@@ -14,7 +16,7 @@ export function Modal({children,label,close,photo=false}:{children:ReactNode,lab
 }
 
 
-export function PhotoView({src,alt,close}:{src:string,alt:string,close:()=>void}){
+export function PhotoView({id,alt,close}:{id:string,alt:string,close:()=>void}){
   const [large,zoom]=useState(false)
   const viewport=useRef<HTMLDivElement>(null)
   return <Modal label={alt} close={close} photo>
@@ -31,9 +33,10 @@ export function PhotoView({src,alt,close}:{src:string,alt:string,close:()=>void}
             v.scrollTop=y*v.scrollHeight-v.clientHeight/2
           })
         }}>
-        <img src={src} alt={alt} draggable={false}/>
+        <img src={photo(id)} alt={alt} draggable={false}/>
         <span>{large?<ZoomOut/>:<ZoomIn/>}</span>
       </button>
     </div>
+    <div className="lightbox-caption">{alt} · <PhotoDate id={id} long/></div>
   </Modal>
 }

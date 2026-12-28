@@ -4,6 +4,7 @@ import {albumPlants} from '../app/album-plants.ts'
 import {seasonalPlants,seasonalFeatures} from '../app/album.ts'
 import {closePlants,closeFeatures,details,decemberViews} from '../app/closeups.ts'
 import {checkAngles} from './check-angles.mjs'
+import {checkRecords} from './check-records.mjs'
 import {checkCircuit} from './check-circuit.mjs'
 import {halts,clockText,duration} from '../app/tour/circuit.ts'
 assert.deepEqual(checkCircuit(),[])
@@ -45,7 +46,7 @@ const catalog=[...features,...plants]
 assert.equal(new Set(catalog.map(p=>p.id)).size,catalog.length)
 for(const p of albumPlants){
   assert.ok(!('zone' in p||'x' in p||'y' in p||'time' in p),p.id)
-  assert.ok(p.walk&&p.name&&p.note&&fs.statSync('public/field/'+p.id+'.webp').size>0,p.id)
+  assert.ok(p.walk&&p.name&&p.note&&fs.statSync('public/field/'+(p.photo??p.id)+'.webp').size>0,p.id)
 }
 for(const id of decemberViews){
   assert.ok(markers.some(p=>p.id===id),id)
@@ -78,6 +79,7 @@ for (const p of plants) {
 const snapshot=JSON.parse(fs.readFileSync('app/birds/station.json'))
 assert.deepEqual(Object.keys(snapshot).sort(),['birds','emptyMonths','end','months','start'])
 const {start,end,birds,months,emptyMonths}=snapshot
+checkRecords(catalog,plants,birds)
 assert.ok([start,end].every(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))))
 assert.deepEqual(birds.map(b=>b.code).sort(),['blujay','carwre','fiscro','norcar','rebwoo','reshaw','tuftit','sancra','brdowl','rocpig','moudov','libher','comgra','dowwoo','bnhcow'].sort())
 const dates=[]

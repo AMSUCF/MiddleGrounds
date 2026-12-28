@@ -164,6 +164,9 @@
 .bird-profile .bird-stage{height:clamp(330px,31vw,505px);margin:15px 0 0}
 .bird-profile:not(.photo-layout) .portrait{grid-row:span 2}
 .bird-profile:not(.photo-layout) .bird-stage{height:clamp(410px,39vw,660px)}
+.visit-link{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:10px;font-size:.88rem;font-weight:625;color:var(--green)}
+.visit-link svg{width:16px;height:16px}
+.visit-link:hover{text-decoration:underline}
 .bird-profile:not(.photo-layout) .bird-notes{align-self:end}
 .bird-activity,.bird-notes{min-width:0}
 .bird-activity>div{padding-bottom:10px;border-bottom:1px solid var(--edge);margin-bottom:15px}
