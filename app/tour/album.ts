@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {front} from '../model'
+import {archAt,wireGrid} from './bed-layout'
 import {orchidSpray} from './flowers'
 import type {Parts,XYZ} from './batch'
 import {grade,heights,onDock,onWater,waterY,shoreline} from './grounds'
@@ -349,22 +350,22 @@ function habitatDetails(p:Parts,flower:Flower,tuft:Tuft){
     }
     // Suspended board feeder beside the oak and the pale bed. The block
     // behind its black mesh is visible through the square openings.
-    bar(ink,[408,0,812],[408,29,812],.189)
+    bar(ink,[397,0,770],[397,29,770],.189)
     for(let i=0;i<12;i++){
-      const point=(a:number):XYZ=>[408+2.37-2.37*Math.cos(a),29+2.39*Math.sin(a),812]
+      const point=(a:number):XYZ=>[397+2.37-2.37*Math.cos(a),29+2.39*Math.sin(a),770]
       bar(ink,point(i*Math.PI/12),point((i+1)*Math.PI/12),.18)
     }
-    const x=412.74
+    const x=401.74
     for(const s of [-1,1]){
-      bar(ink,[x,29,812],[x+s*3.28,25,812],.057)
-      box(0xb1784e,x+s*3.1,21.45,812,.74,6.86,1.91)
+      bar(ink,[x,29,770],[x+s*3.28,25,770],.057)
+      box(0xb1784e,x+s*3.1,21.45,770,.74,6.86,1.91)
     }
-    box(0xb88356,x,17.67,811.1,6.89,14.4,.65)
-    box(0xd5bc8f,x,21.4,812,5.51,5.62,1.46)
-    for(const y of [18.21,24.77])box(0xcd9562,x,y,812.36,8.16,.79,3.84)
+    box(0xb88356,x,17.67,769.1,6.89,14.4,.65)
+    box(0xd5bc8f,x,21.4,770,5.51,5.62,1.46)
+    for(const y of [18.21,24.77])box(0xcd9562,x,y,770.36,8.16,.79,3.84)
     for(let j=-3;j<=3;j++){
-      box(ink,x+j*.945,21.42,812.919,.102,6.05,.13)
-      box(ink,x,21.42+j*.94,812.92,6.04,.102,.129)
+      box(ink,x+j*.945,21.42,770.919,.102,6.05,.13)
+      box(ink,x,21.42+j*.94,770.92,6.04,.102,.129)
     }
     // The small sign is shown from the back by the feeder. Color and
     // board directions come from the earlier view facing the white fence.
@@ -384,12 +385,13 @@ function frontDetails(p:Parts,flower:Flower,tuft:Tuft){
   // Two stages of strawberry fruit hang below the rims, with a leafy
   // calyx and rows of tiny seeds sunk into the outside of each berry.
   const {pale:[px,pz],red:[rx,rz]}=front.towers
-  for(const [x,z,y,a] of [[px,pz+6.76,18.68,0],[px+6.44,pz,11.78,1.57],[rx-6.46,rz,15.23,-1.56],[rx,rz+6.78,22.13,0]]){
+  const rim=front.towerRadius
+  for(const [x,z,y,a] of [[px,pz+rim,15.29,0],[px+rim,pz,10.61,1.57],[rx-rim,rz,13.46,-1.56],[rx,rz+rim,19.59,0]]){
     const along=(t:number,d:number,h:number):XYZ=>[x+t*Math.cos(a)+d*Math.sin(a),y+h,z+d*Math.cos(a)-t*Math.sin(a)]
     for(const t of [-1,1]){
       const d=t<0?.684:1.098,h=t<0?-.511:-1.958,r=t<0?(x===px?.345:.423):.787
       if(t===1&&a===0&&x===px)p.frame('ripe-berry',...along(.189,d,-2.064),4.937,.094,.028,.636,1.021,2.282)
-      if(t===1&&a===0&&x===rx)p.frame('tower-berries',...along(2.745,d,-6.469),16.538,.106,.237,.569,.969,1.221)
+      if(t===1&&a===0&&x===rx)p.frame('tower-berries',...along(2.36,d,-5.92),14.61,.106,.237,.569,.969,1.221)
       const offset=x===px&&t<0?.146:t
       const end=along(offset,d,h),c=t<0?0xb6c548:0xe12328
       const lip=along(offset*.878,.526,.372)
@@ -430,88 +432,115 @@ function frontDetails(p:Parts,flower:Flower,tuft:Tuft){
       for(let j=0;j<9;j++)leaf(j%3?0x628332:0x789c48,...end,.348*r,1.221*r,j*tau/9,1.321+.279*Math.sin(j*7))
     }
   }
-  // Upright tomato grid, ties, trailing branches and unevenly ripening fruit.
-  for(let j=0;j<=11;j++)bar(j%5?0x969990:ink,[259,8,1083+j*4.48],[259,34,1083+j*4.48],j%5?.088:.235)
-  for(let j=0;j<7;j++)bar(0x949792,[259,10+j*4,1083],[259,10+j*4,1132.28],.093)
-  for(let i=0;i<6;i++){
-    const z=1088+i*7.26
-    let last:XYZ=[258,8,z]
-    // Side shoots behind the fruit keep the mesh and black supports
-    // visible between compound, rather irregular leaves.
-    p.seeded(108816+i,()=>{
-      for(let n=0;n<13;n++){
-        const y=10+n*2.191,a=2.397*n+.621*i
-        const shoot=(t:number):XYZ=>[258.5+4.25*t*Math.sin(a),y+1.2*Math.sin(t*4.57),z+6.21*t*Math.cos(a)]
-        for(let j=1;j<=6;j++){
-          const end=shoot(j/6)
-          bar(0x748436,shoot((j-1)/6),end,.064-.004*j,true)
-          for(const side of [-1,1]){
-            const dir=a+side*(1.72-.13*j)
-            const q:XYZ=[end[0]+.63*Math.sin(dir),end[1]+.196,end[2]+.66*Math.cos(dir)]
-            bar(0x647834,end,q,.048,true)
-            leaf(green[(n+j)%4],...q,.751+rand()*.631,1.979+rand(),dir,1.294+rand()*.679,'toothed')
+  // Keep the fruit at the aisle end of its wire panel when the bed turns.
+  const tomatoes=front.beds.find(b=>b.kind==='tomato')!
+  // Here +x points toward the exposed side of the grid and -z runs
+  // along it. Grow the stems inside the rim, loop ties through the mesh.
+  const grid=wireGrid(tomatoes)
+  const stems=grid.v-2.41
+  p.local(tomatoes.x,tomatoes.z,tomatoes.turn+90,()=>{
+    for(let i=0;i<6;i++){
+      const z=-12.85+i*5.14
+      const vigor=[1,.839,.932,.746,.972,.816][i]
+      let last:XYZ=[258,8,z]
+      // Side shoots behind the fruit keep the mesh and black supports
+      // visible between compound, rather irregular leaves.
+      p.seeded(108816+i,()=>{
+        for(let n=0;n<13;n++){
+          const y=10+n*2.191*vigor,a=2.397*n+.621*i
+          const shoot=(t:number):XYZ=>[258.5+4.25*t*Math.sin(a),y+1.2*Math.sin(t*4.57),z+6.21*t*Math.cos(a)]
+          for(let j=1;j<=6;j++){
+            const end=shoot(j/6)
+            bar(0x748436,shoot((j-1)/6),end,.064-.004*j,true)
+            for(const side of [-1,1]){
+              const dir=a+side*(1.72-.13*j)
+              const q:XYZ=[end[0]+.63*Math.sin(dir),end[1]+.196,end[2]+.66*Math.cos(dir)]
+              bar(0x647834,end,q,.048,true)
+              leaf(green[(n+j)%4],...q,.751+rand()*.631,1.979+rand(),dir,1.294+rand()*.679,'toothed')
+            }
+          }
+        }
+      })
+      for(let j=0;j<10;j++){
+        const a=j*2.4+i*1.359,h=9+j*2.97*vigor,end:XYZ=[259+Math.sin(a),h,z+Math.cos(a)*1.27]
+        bar(stem,last,end,.217,true);last=end
+        const u:XYZ=[end[0]+Math.sin(a)*5,h+1.12,end[2]+Math.cos(a)*5]
+        bar(stem,end,u,.113,true)
+        for(let k=0;k<6;k++)leaf(green[k%4],u[0]-Math.sin(a)*k*.66,u[1]-k*.174,u[2]-Math.cos(a)*k*.66,1.144,2.08,a+(k%2?1:-1),1.76)
+        if((j+i%2)%3!==2||i===3&&j===7)continue
+        // Ties, trusses and stages of ripening vary from cane to cane.
+        // The cropped truss at the aisle end stays on the sunlit face.
+        const side=(!i||(i+j)%3!==2)?1:-1
+        const across=[.14,.75,-.88,1.22,-1.13,.317][i]
+        const joint:XYZ=[259+side*2.34,h-.28,z+across]
+        bar(stem,end,joint,.12,true)
+        p.seeded(3100+100*i+j,()=>{
+          const postX=259+grid.v-stems
+          const col=Math.round((-z-grid.middle)*4/grid.half)
+          const tie:XYZ=[postX,h-.32,-grid.middle-col*grid.half/4]
+          if(h<grid.height+7.86){
+            for(const side of [-1,1])bar(0x337577,[end[0]-.17,h,end[2]+side*.223],
+              [tie[0],tie[1],tie[2]+side*.12],.068)
+          }
+        })
+        let previous=joint
+        const count=i?3+(i+j)%3:5
+        for(let k=0;k<count;k++){
+          const s=k%2?1:-1
+          const node:XYZ=[joint[0]+.332*Math.sin(k+i),h-.38-.961*k,z+across+.136*k]
+          const t:XYZ=[node[0]+side*(.5+.129*k),node[1]-.866,node[2]+s*(.792+.148*k)]
+          if(!i&&j===8&&k===2)p.frame('fruit-truss',...t,13.416,.968,.312,.529,1.21)
+          bar(0x6c8932,previous,node,.079)
+          previous=node
+          const top:XYZ=[t[0],t[1]+.792-.044*k,t[2]]
+          bar(0x69812d,node,top,.073,true)
+          const ripe=i?[0,2.08,4.53,2.32,3.84,1.37][i]-j*.119+.844*Math.sin(j*1.73+i):j*.612
+          const stage=Math.min(5,Math.max(0,Math.round(ripe+rand()*1.51-k*.837)))
+          const c=[0x80a233,0x98b447,0xc8c536,0xe99415,0xf33c16,0xd4270e][stage]
+          part('tomato',c,...t,.814-.047*k,.839-.047*k,.806-.047*k,2.399*k)
+          for(let l=0;l<5;l++)leaf(0x617234,...top,.216,.748,l*tau/5,1.317+.203*Math.sin(l*9),'lance')
+        }
+        for(let n=0;n<4;n++){
+          const s=n%2?1:-1,tip:XYZ=[end[0]-.76-n*.617,end[1]+1.14-.81*n,end[2]+3.61*s]
+          bar(0x6d8631,end,tip,.085,true)
+          for(let k=0;k<7;k++){
+            const f=(k+1)/7
+            leaf(green[k%4],end[0]+f*(tip[0]-end[0]),end[1]+f*(tip[1]-end[1]),end[2]+f*(tip[2]-end[2]),
+              1.281,k===6?2.65:1.856,s*1.32+k*Math.PI,1.031+jitter(.441),'strawberry')
           }
         }
       }
-    })
-    for(let j=0;j<10;j++){
-      const a=j*2.4,h=9+j*2.97,end:XYZ=[259+Math.sin(a),h,z+Math.cos(a)*1.27]
-      bar(stem,last,end,.217,true);last=end
-      const u:XYZ=[end[0]+Math.sin(a)*5,h+1.12,end[2]+Math.cos(a)*5]
-      bar(stem,end,u,.113,true)
-      for(let k=0;k<6;k++)leaf(green[k%4],u[0]-Math.sin(a)*k*.66,u[1]-k*.174,u[2]-Math.cos(a)*k*.66,1.144,2.08,a+(k%2?1:-1),1.76)
-      if(j%3!==2)continue
-      const across=([.14,.75,.88,1.22,1.91,2.17])[i]
-      const joint:XYZ=[261.34,h-.28,z+across]
-      bar(stem,end,joint,.12,true)
-      const tie:XYZ=[259.041,h-.411,z]
-      bar(0x337577,[258.71,tie[1],z-.39],[259.63,tie[1],z+.43],.084)
-      let previous=joint
-      for(let k=0;k<5;k++){
-        const s=k%2?1:-1
-        const node:XYZ=[joint[0]+.332*Math.sin(k),h-.38-.961*k,z+across+.136*k]
-        const t:XYZ=[node[0]+.5+.129*k,node[1]-.866,node[2]+s*(.792+.148*k)]
-        if(!i&&j===8&&k===2)p.frame('fruit-truss',...t,13.416,.968,.312,.529,1.21)
-        bar(0x6c8932,previous,node,.079)
-        previous=node
-        const top:XYZ=[t[0],t[1]+.792-.044*k,t[2]]
-        bar(0x69812d,node,top,.073,true)
-        const stage=Math.min(5,Math.max(0,Math.round(j*.612+rand()*1.51-k*.837)))
-        const c=[0x80a233,0x98b447,0xc8c536,0xe99415,0xf33c16,0xd4270e][stage]
-        part('tomato',c,...t,.814-.047*k,.839-.047*k,.806-.047*k,2.399*k)
-        for(let l=0;l<5;l++)leaf(0x617234,...top,.216,.748,l*tau/5,1.317+.203*Math.sin(l*9),'lance')
-      }
-      for(let n=0;n<4;n++){
-        const s=n%2?1:-1,tip:XYZ=[end[0]-.76-n*.617,end[1]+1.14-.81*n,end[2]+3.61*s]
-        bar(0x6d8631,end,tip,.085,true)
-        for(let k=0;k<7;k++){
-          const f=(k+1)/7
-          leaf(green[k%4],end[0]+f*(tip[0]-end[0]),end[1]+f*(tip[1]-end[1]),end[2]+f*(tip[2]-end[2]),
-            1.281,k===6?2.65:1.856,s*1.32+k*Math.PI,1.031+jitter(.441),'strawberry')
-        }
-      }
     }
-  }
+  },259-stems,0,tomatoes.height-8.43)
   // Loop edging at the bend by the vines, blue flowers, fine white
   // sprays and the flat black tubing along the stones.
-  for(let j=0;j<7;j++){
-    const z=954+6*j
+  const {edging}=front
+  for(let j=0;j<edging.count;j++){
+    const on=(a:number):XYZ=>{
+      const [x,z]=archAt(edging,j+.5+.5*Math.cos(a))
+      return [x,3.74*Math.sin(a),z]
+    }
     for(let k=0;k<10;k++){
-      const on=(a:number):XYZ=>[337,3.1*Math.sin(a),z+3.04*Math.cos(a)]
       bar(ink,on(k*Math.PI/10),on((k+1)*Math.PI/10),.114)
     }
   }
-  bar(ink,[337,0,986],[337,7.82,986],.248)
-  part('cone',0x4a504d,337,8.57,986,2.58,1.38,2.58)
-  for(let j=0;j<8;j++){
-    const x=358+jitter(.55),z=1036-j*5
-    bar(ink,[x,.22,z],[358,.21,z-5],.187)
+  const [lx,lz]=edging.lamp
+  bar(ink,[lx,0,lz],[lx,5.943,lz],.214)
+  part('cone',0x4d5151,lx,6.211,lz,2.101,.713,2.101)
+  p.seeded(399922,()=>{
+    part('disc',0x333b3c,lx,5.877,lz,2.1,.093,2.1)
+    part('disc',0x424644,lx,6.544,lz,.852,.223,.852)
+    part('disc',0x343132,lx,.324,lz,.892,.55,.892)
+  })
+  for(let j=0;j<12;j++){
+    const x=369+jitter(.55),z=1058-j*5
+    bar(ink,[x,.22,z],[369,.21,z-5],.187)
     tuft(372,0,z,5.3,17)
   }
   for(let j=0;j<6;j++){
-    const z=982-j*6
+    const z=974-j*6
     for(let k=0;k<7;k++){
-      const x=362+jitter(2),v=z+jitter(2),h=3+rand()*6
+      const x=349+j*j*.32+jitter(2),v=z+jitter(2),h=3+rand()*6
       bar(stem,[x,0,v],[x,h,v],.065)
       flower(x,h,v,.68,k%3?0x7862cb:0xfdf7ef,5)
     }
@@ -519,8 +548,8 @@ function frontDetails(p:Parts,flower:Flower,tuft:Tuft){
   // Repeated forked twigs on the sidewalk verge, with paired rows of
   // tiny leaflets and spherical, pink powderpuff flowers near the owl.
   for(let i=0;i<26;i++){
-    const x=i?294+rand()*46:321,z=i?1190-(x-294)*.522+jitter(4):1176,h=2.5+rand()*2.29
-    if(i&&Math.hypot(x-321,z-1176)<3.1)continue
+    const x=i?294+rand()*46:321,z=i?1255-(x-294)*.522+jitter(4):1241,h=2.5+rand()*2.29
+    if(i&&Math.hypot(x-321,z-1241)<3.1)continue
     const end:XYZ=[x+jitter(.52),h,z+jitter(.52)]
     if(!i)p.frame('sunshine-mimosa',...end,4.571,.621,.619,.547)
     bar(stem,[x,0,z],end,.036)
@@ -558,7 +587,7 @@ function frontDetails(p:Parts,flower:Flower,tuft:Tuft){
   }
   // Warm, dark-eyed flowers and white and magenta clusters by the
   // copper beds, as in the photograph of the two cranes.
-  for(const [cx,cz] of [[335,1121],[282,1101],[317,1136]]){
+  for(const [cx,cz] of [[335,1143],[275,1116],[317,1158]]){
     for(let i=0;i<15;i++){
       const x=cx+jitter(4.55),z=cz+jitter(2.93)
       const step=Math.hypot(x-cx,z-cz)

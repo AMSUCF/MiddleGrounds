@@ -33,7 +33,7 @@ export const closeFeatures:Feature[]=[
     note:'A low green frog rests in the mulch. In the December photograph, a pink camellia brushes its cheek, and a twig with bright berries crosses its head.'},
   {id:'planter-face',zone:'H',x:480,y:323,walk,name:'Terracotta face planter',
     note:'A large clay face with lowered eyelids and a rising rim sits in groundcover between the lakeside turn and the orange flower spikes.'},
-  {id:'white-rabbit',zone:'T',x:412,y:838,walk,name:'White rabbit by the side door',
+  {id:'white-rabbit',zone:'T',x:397,y:804,walk,name:'White rabbit by the side door',
     note:'A pale, weathered rabbit holds both paws up to its face at the edge of the brick path. A second, brown rabbit sits by the arch across the garden.'},
   {id:'tray-hooks',zone:'W',x:786,y:495,walk:'Yard photo · Apr 27, 2024',name:'Hanging feeders',
     note:'Doves gather on curved black hooks above an open tray and a pale green roofed feeder. The tour groups the older feeder arrangement with the pole seen in Woodland in December. Its earlier position is approximate.'}

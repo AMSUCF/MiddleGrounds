@@ -1,23 +1,42 @@
-import { readFileSync } from 'node:fs'
+import {readFileSync} from 'node:fs'
+import {archAt,brace,footprint,ribRadius,stemRadius,stoneBorder,topRadius,wireGrid} from '../app/tour/bed-layout.ts'
+import {darkHose,tableHose,tapHose,terraceHose} from '../app/tour/hoses.ts'
 import { zones, drive } from './plot.mjs'
 
 const walk = JSON.parse(readFileSync('app/front-walk.json'))
 const loop = JSON.parse(readFileSync('app/garden-loop.json'))
 
+// Keep the brick apron and the two stepping-stone curves in the same
+// register on both raster layers. Only the driveway meets the street.
+export function drawAccess({path,rect,pt,ink,paving}){
+  const sidewalk='M'+walk.sidewalk.map(p=>pt(...p)).join('L')
+  path(sidewalk,'none','#948e74',walk.sidewalkWidth+2)
+  path(sidewalk,'none','#e5e0cd',walk.sidewalkWidth)
+  path(walk.apron,'#ccc6b4',ink,.9)
+  path(drive,paving,ink)
+  for(const b of [...walk.paving,walk.towerPatio])rect(...b,paving,ink,.93)
+  for(const [x,y,w,h] of [...walk.paving,walk.towerPatio])rect(x,y,w,h,paving)
+  const r=walk.slabSize/2
+  for(const [x,z,t] of [...walk.doorStones,...walk.terraceStones]){
+    const a=t*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+    const point=(u,v)=>pt(x+u*c-v*s,z+u*s+v*c)
+    const corners=[point(-r,-r),point(r,-r),point(r,r),point(-r,r)]
+    path('M'+corners.join('L')+'Z','#dac09b','#665540',.83)
+  }
+}
+
 // Draw the photographed garden over the shared house and lot geometry.
-export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, grass,
+export function paintWalk({path, rect, line, round, clip, start, end, pt, bush, palm, grass,
   lawn, dissolve, paving, ink, greens, rnd, pick}) {
   const outline = id => zones.find(zone => zone.id === id).path
-  // On the current layer, leave out the original proposed fountain and the
-  // four rectangular kitchen beds. The walk shows pots and a mulched path.
+  // Potting area and mulched passage beside the house.
   path(outline('H'),'#8d9e5a')
   rect(751,681,104,122,dissolve)
   line(loop.paths.habitat,dissolve,19)
   line(loop.paths.woodland,dissolve,21)
   line(loop.paths.branch,dissolve,13)
-  for(const [x,y] of [[401,800],[387,782],[373,764],[420,550],[415,529],[419,507]])rect(x-8,y-8,16,16,'#c8a583',ink,.5,1)
+  for(const [x,y] of [[420,550],[415,529],[419,507]])rect(x-8,y-8,16,16,'#c8a583',ink,.5,1)
   line('M835 558Q809 480 828 406','#6399ad',2)
-  line('M309 787L411 327','#ede4ca',4)
   line('M876 234L884 540','#444733',2)
   for (const [x,y,r] of [[465,432,42],[407,577,40],[379,700,28],[539,307,46],[835,375,36],[821,509,33],[838,744,34],[815,822,31]]) {
     for(let i=0;i<15;i++) {
@@ -61,7 +80,8 @@ export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, g
   for(const x of [680,689])line('M'+x+' 40v9','#777f80',1.8)
   round(457,376,4,'#656458',ink)
   rect(452,587,20,30,'#9b9c89',ink)
-  rect(454,777,20,25,'#e6e1cc',ink)
+  rect(454,752,20,14,'#adb2a7',ink)
+  rect(455,768,14,9,'#e6e1cc',ink)
   round(438,558,6,'#afe1eb',ink)
   round(438,558,2,ink)
   round(434,573,2,'#b2aa90',ink)
@@ -72,22 +92,75 @@ export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, g
   round(798,495,4,'#a54d37',ink)
   rect(846,273,16,9,'#527989',ink)
   line('M864 279V269H841V281','#fffae5',2)
-  for(let i=0;i<6;i++)round(768+i*4,608,3,'#6a9040','#985936')
+  line(loop.shed.passage,'#796347',16,.63)
+  line(loop.shed.passage,dissolve,15)
+  line(loop.shed.passage,'#f5d7a4',13,.55)
+  path(loop.shed.paving,paving,ink,.7)
+  const hosePath=({points})=>'M'+points.map(([x,,z])=>pt(x,z)).join('L')
+  line(hosePath(tableHose),'#8b8374',.86)
+  rect(...loop.shed.table,'#a2a9a4',ink,.7,1)
+  for(const [x,z,r] of loop.shed.approachPots){
+    round(x,z,r,'#604834',ink,.73)
+    round(x,z,.731*r,'#709148')
+  }
+  for(let i=0;i<6;i++)round(784+i*4,590,2.3,'#6a9040','#985936')
+  for(let i=0;i<4;i++)round(813+i*3,616,2.5,'#423e37',ink)
+  for(const [x,z] of [[794,606],[819,606],[824,608]])round(x,z,2.27,'#705244','#ded0ac',.93)
+  for(let i=0;i<3;i++)rect(828,626+i*3.67,8,3.52,'#d3cdbc',ink,.59,1)
+  rect(827,667,9,10,'#416452',ink,.53,1)
+  rect(836,665,9,12,'#556f56',ink,.53,1)
+  rect(832,609,12,9,'#dfdacb',ink,.53,1)
+  const [mx,mz,mw,md]=loop.shed.mat
+  rect(mx,mz,mw,md,'#48413b',ink,.41)
+  for(let i=0;i<6;i++)for(let j=0;j<4;j++)round(mx+i*2+1,mz+j*2+1.4,.51,'#967151')
   line('M784 882L808 870','#4e4637',4)
   path(outline('J'), dissolve, ink)
   path(outline('M'), lawn, ink)
   path(outline('T'), dissolve, ink)
-  path('M244 1114 Q260 1030 308 1013 L401 1047 L396 1118 Q344 1138 244 1140Z', dissolve)
-  const sidewalk = 'M' + walk.sidewalk.map(p=>pt(...p)).join('L')
-  line(sidewalk, '#948e74', 19)
-  line(sidewalk, '#e5e0cd', 17)
-  path('M418 1098L404 1151L518 1105L530 1058L524 1060L427 1094Z','#ccc6b4',ink,.9)
-  path(drive, paving, ink)
-  for (const b of [...walk.paving,walk.towerPatio]) rect(...b, paving, ink)
+  path(walk.meadowMulch,dissolve)
+  drawAccess({path,rect,pt,ink,paving})
+  const fence='M'+pt(...walk.fenceCorner)+'L412 296'
+  line(fence,ink,3.7)
+  line(fence,'#ede4ca',2.53)
+  for(let i=0;i<=16;i++){
+    const z=walk.fenceCorner[1]+(296-walk.fenceCorner[1])*i/16
+    rect(476-z*.223,z-1.75,3.7,3.7,'#f5f0df',ink,.6,.47)
+  }
+  rect(472,783.5,3,15,'#a53531',ink,.52)
+  rect(467,784,5,14,'#5a5042',ink,.49)
+  for(const z of [811,821,831])rect(460,z-4.65,11,9,z===811?'#376184':'#555650',ink,.65,1)
+  rect(395,802,4,4,'#eeece2',ink,.64,1.5)
+  round(397,770,2.42,'#a5845b',ink)
   for (const [x,y] of walk.stones) rect(x-9,y-9,18,18,'#dec59e',ink,0.8,1)
-  rect(364,1010,6,20,'#bd7449',ink)
-  for(const [x,y] of [[343,1020],[354,887],[670,918]])round(x,y,6,'none',ink,1.5)
-  round(395,810,4,'#8e9592',ink)
+  for(const [x,z,r] of [[285,1054,9],[290,1063,8],[281,1072,10],[290,1079,7]])palm(x,z,r,greens[1])
+  const [ox,oz,or]=walk.obelisk
+  bush(ox,oz,or+2.8,greens[3])
+  round(ox,oz,or,'none','#413828',.95)
+  round(ox,oz,1.277,'#393529')
+  for(let i=0;i<4;i++)line('M'+pt(ox,oz)+'l'+pt(or*Math.cos(i*Math.PI*.5),or*Math.sin(i*Math.PI*.5)),'#413828',.59)
+  for(const [i,[x,z,w,d]] of [walk.trough,walk.coveredTrough].entries()){
+    start(x+w/2,z+d/2,i?0:walk.troughTurn)
+    start(-x-w/2,-z-d/2)
+    rect(x,z,w,d,'#bd7449',ink,.63,.91)
+    rect(x+.71,z+.784,w-1.42,d-1.568,i?'#2c3128':'#503a2b',ink,.37,.68)
+    if(i)for(const k of [0,1])bush(x+w*.5,z+3.74+k*6.46,4.871,greens[3])
+    else for(let j=1;j<10;j++)line('M'+pt(x+.91,z+j*d/10)+'h'+(w-1.82),'#956b56',.38)
+    end()
+    end()
+  }
+  rect(...walk.blueTray,'#578898',ink,.58,1)
+  round(...walk.nurseryBin,'#48443e',ink)
+  round(walk.nurseryBin[0],walk.nurseryBin[1],walk.nurseryBin[2]-.74,'#383331','#817d72')
+  round(walk.nurseryBin[0],walk.nurseryBin[1],walk.nurseryBin[2]*.589,'#21211f')
+  line(hosePath(terraceHose),ink,.97)
+  round(670,918,6,'none',ink,1.5)
+  line(hosePath(tapHose),'#777522',.88)
+  line(hosePath(darkHose),'#514238',.82)
+  line('M407 852.5L394 852.1',ink,.86)
+  round(...walk.tap,1.21,'#eeeece',ink,.55)
+  line('M'+pt(...walk.tap)+'v-3','#286989',1.1)
+  round(403,797,1.68,'#454640',ink)
+  round(400,798,1.1,'#d15b79',ink,.3)
   round(573,962,6,'#af9f70',ink)
   rect(700,861,4,4,'#b49969',ink)
   // Front path, lawn border, groundcover and the low bed along the windows.
@@ -107,53 +180,97 @@ export function paintWalk({path, rect, line, round, clip, end, pt, bush, palm, g
   round(730,937,4,'#514a41')
   round(623,940,4,'#cabda1',ink)
   for (let i=0;i<6;i++) line('M'+pt(590+i*30,964+i*0.6)+'v4','#e6dec7',3)
-  for (let i=0;i<8;i++) grass(402+i*5,816+i*10,12,greens[5],['#cba26c','#e4d0ae'])
-  bush(429,943,21,greens[5])
-  bush(390,837,24,greens[1])
-  for (let i=0;i<18;i++) bush(309+rnd(43),806+rnd(49),9,pick(greens))
-  for (let i=0;i<13;i++) bush(289+rnd(58),925+rnd(52),10,greens[1],i%4===0?'#e46079':null)
-  for (let i=0;i<8;i++) bush(287+rnd(23),860+rnd(48),11,pick(greens))
-  for (let i=0;i<6;i++) palm(268+12*i,1009,10,greens[0])
-  for (let i=0;i<7;i++) bush(310+i*2,928+6*i,12,greens[0])
+  for(let i=0;i<8;i++)grass(431+(i%3)*7,818+i*11,9,greens[5],['#cba26c','#e4d0ae'])
+  for(const [x,z,r] of [[435,908,11],[450,881,9],[435,868,9],[440,843,11],[440,817,10],[390,755,19],
+    [390,954,9],[426,961,10],[379,917,8],[384,822,9],[389,835,7],[320,807,10]])bush(x,z,r,greens[1])
+  for(let i=0;i<7;i++)grass(397+2*Math.sin(i),880+i*4.5,6,greens[5])
+  for(let i=0;i<10;i++)bush(307+rnd(32),949+rnd(49),8,greens[1],i%4===0?'#e46079':null)
+  for(let i=0;i<9;i++)bush(285+3.7*i,803+rnd(36),8,pick(greens))
+  for(const [x,z,r] of [[286,1016,10],[279,1032,8],[299,1008,7],[310,1003,8],[327,1003,9],[340,995,6],
+      [342,972,7],[347,950,6],[370,963,5],[386,945,5],[398,944,3],[375,808,6],[391,812,6],
+      [429,809,6],[447,808,6],[438,775,6],[385,799,5],[378,768,4],[353,781,6],[349,764,5]])bush(x,z,r,greens[2])
+  for(const chain of [walk.terraceStones,walk.doorStones]){
+    for(const [i,[x,z,deg]] of chain.entries()){
+      if(!i)continue
+      const a=deg*Math.PI/180
+      for(const s of [-1,1])grass(x-s*Math.sin(a)*9.1,z+s*Math.cos(a)*9.1,3.63,greens[(i+1+s)%4])
+    }
+  }
+  for(const [x,z,r] of [[376,952,4.3],[379,963,7],[392,968,8],[406,964,10],[414,949,7],[413,971,5],
+    [323,1016,8],[337,1016,6],[341,1026,7],[330,1028,5],[377,1006,6],[381,1014,7],[389,1023,8],
+    [379,1029,6],[382,1041,8],[388,1053,8],[381,1065,8],[444,770,6],[405,769,7],[300,842,7],[308,885,4]])
+    bush(x,z,r,greens[2],z>950&&x%2?'#c65e66':null)
+  const {hose,lights}=stoneBorder(walk.terraceStones,walk.slabSize)
+  line('M'+hose.map(([x,z])=>pt(x,z)).join('L'),'#443d32',.97)
+  for(const [x,z] of [...lights,...walk.sprinklers])round(x,z,1.17,'#343530',ink)
+  round(...walk.lawnFigure,2.86,'#ebe9d4',ink,.85)
+  round(...walk.lawnFigure,1.04,'#3b3628')
+  rect(...walk.pottingBag,'#84465d',ink,.75,1.6)
+  const {edging}=walk
+  line('M'+pt(edging.x,edging.z)+'L'+pt(...archAt(edging,edging.count)),'#494838',.84)
+  for(let i=0;i<=edging.count;i++)round(...archAt(edging,i),.81,ink)
+  round(...edging.lamp,2.7,'#706f67',ink)
   rect(...walk.redBench,'#ac393a',ink)
   for (const [x,y,c] of [[...walk.towers.pale,'#ece4c8'],[...walk.towers.red,'#bd5448']]) {
-    round(x,y,8,c,ink)
-    for(let i=0;i<4;i++)round(x+5*Math.cos(i*1.57),y+5*Math.sin(i*1.57),2.6,'#799649')
+    const r=walk.towerRadius
+    round(x,y,r,c,ink)
+    for(let i=0;i<6;i++)round(x+.67*r*Math.cos(i*1.047),y+.67*r*Math.sin(i*1.047),1.476,'#799649',c,.652)
   }
   // Meadow, between the curved sidewalk and the old street patio.
   clip('verge',outline('M'))
   for (let i=0;i<40;i++) {
-    const x=214+rnd(186), y=1217-(x-214)*0.52+rnd(20)
+    const x=214+rnd(186), y=1297-(x-214)*.616+rnd(18)
     grass(x,y,8,greens[5])
   }
-  for (let i=0;i<9;i++) grass(232,1102+i*12,12,greens[5],['#d3bb8b','#e7d0a9'])
-  for (let i=0;i<7;i++) palm(262+10*i,1144+i%2*8,12,greens[0])
-  for (let i=0;i<5;i++) grass(393+i*3,1051+i*13,10,greens[2])
+  for(const [x,z,r] of [[238,1149,10],[245,1166,8],[243,1178,9],[235,1191,14],[233,1216,12],[219,1210,10],
+    [290,1171,5],[305,1166,6],[329,1155,4],[376,1129,6],[383,1115,10],[370,1086,9],[243,1227,7],
+    [284,1195,6],[300,1188,7],[320,1172,8],[336,1167,6],[357,1157,7]])grass(x,z,r,greens[5],['#cfb780','#e9cfaf'])
+  for(const [x,z,r] of [[263,1164,6],[275,1166,10],[313,1162,5],[344,1142,10],[365,1138,8],[386,1080,12],[400,1104,7]])
+    bush(x,z,r,greens[r%3],z>1152?'#d65456':null)
   end()
-  bush(302,1186,28,greens[1])
-  for(const [x,y,r] of [[584,1069,24],[723,1038,22]]){
+  for(const [i,[x,y]] of walk.streetTrees.entries()){
+    const r=[28,24,22][i]
     bush(x,y,r,greens[1])
     bush(x+8,y-3,r*.57,greens[3])
     bush(x-8,y+2,r*.52,greens[2])
     round(x,y,2.6,'#775e44',ink)
   }
-  path('M547 1082L552 1080L555 1090L550 1092Z','#3a3531',ink)
-  for (const [x,y,w,h] of walk.trellisBeds) {
-    rect(x,y,w,h,greens[1],'#ebe9d8',2.6,5)
-    for(let i=0;i<11;i++)round(x+w/2+(w/2-4)*Math.sin(2.4*i),y+h/2+(h/2-4)*Math.cos(i*1.31),2,greens[i%4])
-  }
-  for (const {rect:[x,y,w,h],kind} of walk.beds) {
-    rect(x-2,y+2,w,h,'#71573b',ink,0.5,4)
-    rect(x,y,w,h,'#714d39',kind==='shoot'?'#fcf5d8':'#dfa37b',3,4)
-    for (let i=0;i<Math.floor(w/7);i++) for(let j=0;j<Math.floor(h/7);j++) {
-      const a=x+4+i*7,b=y+4+j*7
-      if(kind==='shoot') grass(a,b,2,greens[2])
-      else if(kind!=='wire') bush(a,b,kind==='herb'?3:4,greens[3],kind==='herb'?null:'#cb5531')
+  path('M547 1140L552 1138L555 1148L550 1150Z','#3a3531',ink)
+  for(const bed of walk.beds){
+    const {outline,distance,world}=footprint(bed)
+    const x=bed.length/2,z=bed.width/2
+    path(outline(-1.24),'#73573d',ink,.43)
+    path(outline(.4),'#745237',bed.z<1000?'#f5eedc':'#dfa37b',2.4)
+    for(let u=-x+4.5;u<x-2;u+=5.5)for(let v=-z+4;v<z-2;v+=5.5){
+      const [a,b]=world(u,v)
+      if(distance(a,b)>-2.68)continue
+      if(bed.id==='fence'&&u<0)grass(a,b,3.31,greens[3])
+      else if(bed.kind==='wire')round(a,b,.62,'#b6a384')
+      else if(bed.kind==='shoot'||bed.kind==='row'){
+        if(bed.id==='middle'?u>=-2:u<-6)grass(a,b,2.52,greens[4])
+        else if((u+v)%4<0)round(a,b,1.14,greens[2][3])
+      }
+      else {
+        round(a,b,2.31,greens[(u+v)%3<1?1:3][2+Math.round(Math.abs(u+v))%3],ink,.33)
+        if(bed.kind==='tomato'&&u*3+v<0)round(a+.8,b-.6,.885,'#cd5235',ink,.3)
+      }
     }
-    if(kind==='tomato'||kind==='wire') line('M'+pt(x+3,y+2)+'v'+(h-4),'#d8cfc0',1.2)
+    if(bed.kind==='tomato'||bed.kind==='wire'){
+      const {middle,half,v}=wireGrid(bed)
+      line('M'+pt(...world(middle-half,v))+'L'+pt(...world(middle+half,v)),'#393b3c',1.07)
+      for(const i of [-1,0,1])round(...world(middle+i*half,v),1.069,'#393b3c')
+    }
   }
-  for(const [x,z] of [[353,817],[326,865]]){
-    round(x,z,14,'none',ink,1.6)
-    round(x,z,4,'none',ink,1)
+  for(const [i,[x,z]] of walk.umbrellas.entries()){
+    if(i===2)bush(x,z,17,greens[1])
+    else for(let k=0;k<3;k++)bush(x-4.4+k*3.6,z+4-k*4,4.4,greens[k])
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3
+      line('M'+pt(x+stemRadius*Math.cos(a),z+stemRadius*Math.sin(a))+'L'+pt(x+topRadius*Math.cos(a),z+topRadius*Math.sin(a)),'#37382d',.76)
+    }
+    round(x,z,topRadius,'none','#3c392e',1.42)
+    round(x,z,ribRadius(brace),'none','#3c392e',.68)
+    round(x,z,stemRadius,'none','#3c392e',1)
+    if(!i)for(const a of [.394,1.451])rect(x+topRadius*Math.cos(a)-2.7,z+topRadius*Math.sin(a)-1.88,5.4,3.76,'#a44c40',ink,.52)
   }
 }

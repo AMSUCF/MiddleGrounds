@@ -15,7 +15,7 @@ import {hearingRadius} from './sound'
 // Narrow loops through the photographed aisles and along the lawn edge.
 // A resting crane probes for food while its neighbors continue walking.
 export const craneTrails=[
-  [339.75,1086.5,4.18,13.5,0],[305,1147,22,5.6,-.16],[305,1100.13,22,1.26,0]
+  [328,1148,4.42,9.6,-.37],[306,1168,22,3.71,-.37],[297,1123,10,3.1,-.59]
 ]
 export function cranePoint(i:number,t:number){
   const [x,z,w,d,slope]=craneTrails[i]
@@ -252,10 +252,10 @@ export function gardenBirds(scene:T.Scene,shadow:T.Mesh){
       if(focus===bird)model.closeup(camera)
     }
     const following=focus===leader
-    if(!cranes&&(following||Math.hypot(x-326,z-1116)<160))cranes=trio()
+    if(!cranes&&(following||Math.hypot(x-326,z-1138)<160))cranes=trio()
     cranes?.forEach((crane,i)=>{
       const {root,size}=crane
-      root.visible=(following||Math.hypot(x-326,z-1116)<160)&&!(focus&&isInsect(focus)&&camera.position.distanceTo(root.position)<size*5.25)
+      root.visible=(following||Math.hypot(x-326,z-1138)<160)&&!(focus&&isInsect(focus)&&camera.position.distanceTo(root.position)<size*5.25)
       if(!root.visible)return
       const clock=motion.matches?0:t
       const rest=Math.sin(clock*.53+[.73,2.21,4.21][i])

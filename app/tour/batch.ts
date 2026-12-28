@@ -2,10 +2,11 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {redFlower} from './tubular'
 import {bananaFinger,gardenHeron,pottingBag,strawberry,fleshyFruit,carambola,lionTube,orchidPetal} from './specimens'
-import {coordinates,detailMaterial,grainTexture,planter,surfaceSamples} from './surfaces'
+import {coordinates,detailMaterial,grainTexture,openBin,planter,surfaceSamples} from './surfaces'
 import {surfaceVariants} from './distance'
 import {sprayMesh,leafSprays} from './sprays'
 import {grade} from './grounds'
+import {houseRoof} from './facade'
 import {antler,blade,palmBoot,gingerBract,specimenLeaf,broadPetal,type DetailLeaf,fan,bananaLeaf,lilyPad,rayPetal,corolla,leafDisk,waterPetal} from './leaves'
 export type XYZ = [number,number,number]
 
@@ -59,10 +60,10 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
     raffia:new T.SphereGeometry(1,18,13),plaid:new T.SphereGeometry(1,22,14),
     rim:new T.TorusGeometry(1,.119,12,48),boulder:weatheredRock(),
     painted:new RoundedBoxGeometry(1,1,1,1,.048),brick:new RoundedBoxGeometry(1,1,1,1,.052),rock:new T.IcosahedronGeometry(1,1),
-    limb:new T.CylinderGeometry(.672,1,1,9,1),plank:new T.BoxGeometry(),pane:new T.BoxGeometry(),shingle:new T.BoxGeometry(),
+    limb:new T.CylinderGeometry(.672,1,1,9,1),plank:new T.BoxGeometry(),pane:new T.BoxGeometry(),shingle:new T.BoxGeometry(),hip:houseRoof(),
     bark:trunk(),ray:rayPetal(),box:new T.BoxGeometry(),petal:new T.SphereGeometry(1,7,4),round:new T.IcosahedronGeometry(1,0),
     pole:new T.CylinderGeometry(1,1,1,8),twig:new T.CylinderGeometry(.58,1,1,5,1,true),
-    pot:planter(),crown:new T.IcosahedronGeometry(1,1),grass:blade(true),fan:fan(),palm:fan(true),boot:palmBoot(),banana:bananaLeaf(),pad:lilyPad(),
+    bin:openBin(),pot:planter(),crown:new T.IcosahedronGeometry(1,1),grass:blade(true),fan:fan(),palm:fan(true),boot:palmBoot(),banana:bananaLeaf(),pad:lilyPad(),
     pinna:blade(false,'pinna'),lance:blade(false,'lance'),herb:blade(false,'herb'),strawberry:specimenLeaf('strawberry'),
     cone:new T.ConeGeometry(1,1,9),leaf:blade(),disc:new T.CylinderGeometry(1,1,1,16)
   }
@@ -80,7 +81,9 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
   // Only the instanced garden is clipped for macro views. Individual
   // animals and their flowers render with their own, uncut materials.
   const clearRadius={value:0}
-  const subject={value:new T.Vector4()}
+  // Vector4 defaults to w = 1. Start with zero clearance so a camera
+  // facing the map origin cannot cut a hole through the scene.
+  const subject={value:new T.Vector4(0,0,0,0)}
   mat.onBeforeCompile=shader=>{
     shader.uniforms.walking=walking
     shader.uniforms.clearRadius=clearRadius
@@ -133,11 +136,30 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
     base=height
     try{return build()}finally{base=prior}
   }
-  const land=(x:number,z:number)=>base??grade(x,z)
+  // Work in the object's own drawing plane, then batch in world space.
+  // A positive plan angle turns +x toward +z (opposite Three's y rotation).
+  // Bars, loose meshes, macro cameras and their focus points travel together.
+  type Placement={u:number,v:number,c:number,s:number,turn:number,rise:number}
+  let site:Placement|undefined
+  function local(x:number,z:number,degrees:number,build:()=>void,fromX=0,fromZ=0,rise=0){
+    const prior=site,a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+    const u=x-c*fromX+s*fromZ,v=z-s*fromX-c*fromZ
+    site=prior?{u:prior.u+prior.c*u-prior.s*v,v:prior.v+prior.s*u+prior.c*v,
+      c:Math.cos(a+prior.turn),s:Math.sin(a+prior.turn),turn:a+prior.turn,rise:prior.rise+rise}:
+      {u,v,c,s,turn:a,rise}
+    try{build()}finally{site=prior}
+  }
+  const land=(x:number,z:number)=>site?(base??grade(site.u+site.c*x-site.s*z,site.v+site.s*x+site.c*z))+site.rise:base??grade(x,z)
+  function position(dest:T.Vector3,x:number,y:number,z:number){
+    if(site)dest.set(site.u+site.c*x-site.s*z,y,site.v+site.s*x+site.c*z)
+    else dest.set(x,y,z)
+    return dest
+  }
   // One-off curved surfaces (e.g. a printed plant label) share the
   // terrain datum and are disposed during the scene traversal in walk.
   function place(mesh:T.Mesh,x:number,y:number,z:number){
-    mesh.position.set(x,land(x,z)+y,z)
+    position(mesh.position,x,land(x,z)+y,z)
+    if(site)mesh.rotateOnWorldAxis(up,-site.turn)
     mesh.castShadow=mesh.receiveShadow=true
     scene.add(mesh)
   }
@@ -154,12 +176,15 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
   function part(type:Shape,c:number,x:number,y:number,z:number,w:number,h:number,l:number,
     yaw=0,pitch=0,roll=0,aim?:T.Vector3,absolute=false){
     const grid=delicate.has(type)?42:clusters.has(type)?46:coarse[type]?91:155
-    const key=type+Math.floor(x/grid)+'/'+Math.floor(z/grid)
+    const pos=position(temp.position,x,absolute?y:y+land(x,z),z)
+    const key=type+Math.floor(pos.x/grid)+'/'+Math.floor(pos.z/grid)
     if(!batches.has(key))batches.set(key,{type,matrices:[],colors:[]})
     const b=batches.get(key)!
-    temp.position.set(x,absolute?y:y+land(x,z),z);temp.scale.set(w,h,l)
-    if(aim)temp.quaternion.setFromUnitVectors(up,aim)
-    else temp.rotation.set(pitch,yaw,roll,'YXZ')
+    temp.scale.set(w,h,l)
+    if(aim){
+      temp.quaternion.setFromUnitVectors(up,aim)
+      if(site)temp.rotateOnWorldAxis(up,-site.turn)
+    }else temp.rotation.set(pitch,yaw-(site?.turn??0),roll,'YXZ')
     temp.updateMatrix()
     b.matrices.push(temp.matrix.clone())
     b.colors.push(new T.Color(c).multiplyScalar(.88+.2*rand()))
@@ -202,7 +227,7 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
   // inside the surrounding plants instead of backing into a hedge on phones.
   const details=new Map<string,{center:T.Vector3,span:number,yaw:number,pitch:number,clear:number,aspect:number,tele:number}>()
   function frame(id:string,x:number,y:number,z:number,span:number,yaw=0,pitch=.32,clear=.517,aspect=.81,tele=1){
-    details.set(id,{center:new T.Vector3(x,y+land(x,z),z),span,yaw,pitch,clear,aspect,tele})
+    details.set(id,{center:position(new T.Vector3(),x,y+land(x,z),z),span,yaw:yaw-(site?.turn??0),pitch,clear,aspect,tele})
   }
   const cells:{mesh:T.InstancedMesh,type:Shape,limit:number,near:number}[]=[]
   function showNearby(x:number,z:number,study=false){
@@ -292,7 +317,7 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
       // horizon behind the curve of the street. Keep these low-detail
       // silhouettes through the haze. Interior beds still cull locally.
       const center=m.boundingSphere!.center
-      const skyline=(b.type==='bough'||b.type==='limb'||b.type==='lichen'||b.type==='box')&&
+      const skyline=b.type==='hip'||b.type==='shingle'||(b.type==='bough'||b.type==='limb'||b.type==='lichen'||b.type==='box')&&
         (center.z>1174||center.x<213||center.x>947)
       const limit=skyline?784:['raffia','plaid','lion','orchid','salvia','scarlet','ember','sheath','petal','ray','bud','spoon','ivory','lily','fall','standard','star','camellia','violet','princess','saucer','coin','heart','berry','tomato','pepper'].includes(b.type)?107:
         b.type==='grass'?(m.boundingSphere!.center.z<248?374:116):clusters.has(b.type)?168:b.type==='iron'?151:380
@@ -305,6 +330,6 @@ export function gardenParts(scene:T.Scene,player:T.Vector3){
     }
     batches.clear()
   }
-  return {dispose,details,frame,place,grain,wind,surfaces,seeded,reseed,level,part,box,ball,bar,limb,cinnamon,beam,leaf,rand,finish,showNearby,walking,subject,clearRadius}
+  return {dispose,details,frame,place,grain,wind,surfaces,seeded,reseed,level,local,part,box,ball,bar,limb,cinnamon,beam,leaf,rand,finish,showNearby,walking,subject,clearRadius}
 }
 export type Parts=ReturnType<typeof gardenParts>

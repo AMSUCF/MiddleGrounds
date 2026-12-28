@@ -139,7 +139,7 @@ export function lowFlowers(p:Parts){
   // Upright narrow shoots with opposite pairs of short rosemary leaves.
   for(let i=0;i<39;i++){
     const a=i*2.399,d=4.56*Math.sqrt(i/39)
-    const x=365+d*sin(a),z=1116+d*cos(a),h=4.83+rand()*6.18
+    const x=365+d*sin(a),z=1138+d*cos(a),h=4.83+rand()*6.18
     const at=(t:number):XYZ=>[x+1.67*t*sin(a)+.192*sin(4*t),h*t,z+1.56*t*cos(a)]
     bar(0x907346,at(0),at(1),.069,true)
     for(let j=0;j<29;j++)for(const s of [0,PI]){
@@ -147,7 +147,7 @@ export function lowFlowers(p:Parts){
       leaf([0x76a539,0x557f37,0x94ae4f,0x619d40][j%4],...at(t),.144,1.226-.33*t+.149*cos(a*7+j),a+s+j*1.617+.217*sin(i*3.4+j),1.05-.491*t+.287*cos(j+2*a),'lance')
     }
   }
-  frame('rosemary',365,7.241,1116,11.362,.508,1.118)
+  frame('rosemary',365,7.241,1138,11.362,.508,1.118)
   // Three violet petals, yellow anthers and a folded linear bract
   // above the rake of blades beside the brown irrigation line.
   for(let i=0;i<7;i++){
@@ -199,17 +199,17 @@ export function lowFlowers(p:Parts){
   }
   // White rays on branching plants beside the red spikes.
   for(let i=0;i<12;i++){
-    const x=362+sin(i*2.399)*3,z=878+cos(i*2.399)*3,h=i?5.524+rand()*3.123:8.846
+    const x=369+sin(i*2.399)*3,z=935+cos(i*2.399)*3,h=i?5.524+rand()*3.123:8.846
     const end:XYZ=[x,h,z]
-    bar(stem,[362,0,878],end,.073,true)
+    bar(stem,[369,0,935],end,.073,true)
     if(!i)frame('daisy',...end,6.265,-.691,1.027,.676,.81,1.275)
     for(let k=0;k<5;k++)for(const s of [0,PI]){
       const t=k*.124+.174
-      leaf(0x619634,362+(x-362)*t,h*t,878+(z-878)*t,.876,1.97,k*1.57+s,1.26,'toothed')
+      leaf(0x619634,369+(x-369)*t,h*t,935+(z-935)*t,.876,1.97,k*1.57+s,1.26,'toothed')
     }
     p.seeded(87642+i,()=>{
       for(const dir of [0,Math.PI]){
-        const node:XYZ=[362+(x-362)*.739,h*.739,878+(z-878)*.739]
+        const node:XYZ=[369+(x-369)*.739,h*.739,935+(z-935)*.739]
         const yaw=i*.345+dir
         const b:XYZ=[node[0]+.882*sin(yaw),node[1]+.32,node[2]+.882*cos(yaw)]
         bar(0x669344,node,b,.035,true)

@@ -52,6 +52,21 @@ export function enclosure(p:Parts){
       }
     }
   }
+  // The last screen bay steps back behind the house corner. Close the
+  // return above the tiled recess visible from the potting bench.
+  p.seeded(729546,()=>{
+    const end:XYZ=[729,eaves,546],corner:XYZ=[729,eaves,581]
+    panel([754,0,546],[729,0,546],end,[754,eaves,546])
+    panel([729,0,546],[729,0,581],corner,end)
+    for(const y of [.6,14.95,39.63]){
+      beam(frame,[754,y,546],[729,y,546],1.19,1.12)
+      beam(frame,[729,y,546],[729,y,581],1.19,1.12)
+    }
+    for(const z of [546,565,581])box(frame,729,eaves/2,z,1.17,eaves,1.17)
+    beam(frame,end,top(754,546),1.18,1.07)
+    panel([754,eaves,546],end,top(729,546),top(754,546))
+    panel(end,corner,top(729,581),top(729,546))
+  })
   // The paired rear doors have a reflective outside stile and double
   // head rail. Keep these proud of the screen so the weave stays behind.
   p.seeded(132858,()=>{

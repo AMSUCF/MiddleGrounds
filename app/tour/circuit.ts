@@ -5,15 +5,26 @@ type Mark=[number,number,...string[]]
 const route:Mark[]=[
   [642,844],[642,858,'stone-post'],[642,901,'purple-stars'],
   [640,920,'figure'],[603,920,'camellia','camellia-frog'],[559,920,'rock'],[507,934],
-  [478,971],[452,1051],[435,1099],[383,1124],[354,1138,'sandhill'],
-  [334,1148,'pair'],[315,1159,'sunshine-mimosa','owl'],[299,1167,'rebwoo'],
-  [280,1173,'ginger'],[260,1160,'gulf'],[260,1144],[271.6,1136],[271.6,1110,'fruit-truss'],
-  [274,1106.6],[289,1106.6,'metal'],[333,1106.6],[352,1106.6,'monarch'],
-  [356,1112,'lobed','peacock'],[356,1121,'rosemary'],[359,1111],
-  [350,1060,'ripe-berry'],[350,1042,'tower-berries'],[350,988,'tiger'],
-  [377,986],[377,940,'sage','banded'],[377,904,'trailing'],[377,879,'daisy'],
-  [377,831,'blujay'],[399,823,'white-rabbit','canopy-oak','hoop'],[402,802],
-  [383,783,'porterweed','white-spire'],[353,747,'trays'],
+  [478,971],[452,1065],[428,1135],[405,1157],[365,1178],[350,1187,'sandhill'],
+  [334,1197,'pair'],[315,1209,'sunshine-mimosa','owl'],[299,1219,'rebwoo'],
+  [282,1228,'ginger'],[263,1211],[258,1180],[281,1160],[285,1137,'gulf'],
+  [289,1121,'fruit-truss'],[301,1118,'metal'],[318,1114],[333,1125,'monarch'],
+  [341,1133,'lobed','peacock'],[349,1134,'rosemary'],[333,1125],[320,1113],
+  [318,1093,'ripe-berry'],[318,1073],[326,1061],[333,1056,'tower-berries'],
+  [357,1053],[358.5,1024],[358.5,987,'tiger'],
+  // Cross the six loose stones. Turn back into the mulched aisle
+  // between the umbrellas and come out beside the tap and the bins.
+  [359,969.5],[362,957],[368,945,'sage','banded','daisy'],[383,932],[397,929],
+  // Leave the last square on the bed side of the lamp. The row of
+  // metal hoops is continuous along the bricks beyond this point.
+  [393,917],[381,911],[362,912],[337,907],[329,904],[319,899],[320,880,'trailing'],
+  [319,899],[329,905],[346.75,905],[345.5,887],[343.5,875,'white-bed'],
+  [344,866],[350,861],[360,857],[369,851.5],[378,846],[388,844,'blujay'],
+  // Come out on the drive side of the loose coils before turning
+  // onto the bricks. The tap is on the other side of the hose.
+  [389,851],[395,860],[406,861],[414,857],[414,809],[414,791],[440,791,'service'],
+  [414,791],[399,789,'white-rabbit','canopy-oak','hoop'],
+  [383,785,'porterweed','white-spire'],[364,772],[354,757],[353,747,'trays'],
   [348,720,'pentas','spicebush'],[349,688,'cream-pink'],[353,675],[379,658,'coral-cup'],
   [414,631,'lavender-buds'],[426,599],[426,579,'buddha'],[424,564,'rouge','dish'],
   [417,548,'bath-pepper'],[415,532,'stone-cluster'],[418,505,'gargoyle'],
@@ -28,10 +39,14 @@ const route:Mark[]=[
   [714,285],[759,293],[792,314],[817,351,'fan'],[826,402,'princess'],
   [826,447],[821,476,'dove','gray'],[819,491,'tuftit','grackle'],
   [820,507,'pied'],[825,534,'yellow-heads','multi','orange-rays'],[823,565],
-  [809,578,'nursery','racks','potting'],[817,586,'reshaw','red-pots'],[842,594],
-  [849,622,'store'],[852,673,'banana'],[839,727,'carambola'],[829,763,'beautyberry'],
+  // Follow the worktable end, turn between shed and house, and
+  // come back into view of the doors from the fruit-tree side.
+  [820,599.8,'nursery'],[807,600.7],[793,601,'racks'],[786,604.5],[780,605.2,'potting'],
+  [772,605.7],[767,611],[766,620],[766,673],[770,689],[780,697],
+  [795,700],[822,701],[838,697],[849,687],[853,671],[853,650,'store'],
+  [854,609,'reshaw','red-pots'],[860,637],[858,661,'banana'],[852,682],[839,727,'carambola'],[829,763,'beautyberry'],
   [822,787,'cherry'],[809,826,'spike'],[800,870,'arch'],[798,895,'rabbit'],
-  [829,919],[847,953],[831,982],[782,997],[726,1006,'heron-bird','pigeon'],
+  [829,919],[847,966],[831,1033],[783,1058],[726,1067,'heron-bird','pigeon'],
   [696,987,'coontie','bowl'],[747,977,'heron'],[777,947],[776,895],
   [753,890],[731,883],[709,876,'norcar'],[687,873],[665,873],[642,873],[642,844]
 ]
@@ -191,48 +206,26 @@ function bearings(){
     return out
   }
   const dog=smooth(limited(smooth(raw,2),2.68),2)
-  // The camera cannot swing through the tall tomatoes or the rolled
-  // steel rim as the dog leaves the wire trellis. Pan down the aisle
-  // from the last open corner and turn later than Figment on this bend.
-  const metal=legs.findIndex(l=>l.id==='metal')
-  const enter=legs[metal-1].end,leave=legs[metal].arrive
-  const forward=Math.round(raw[Math.round(enter*hz)]/(2*Math.PI))*2*Math.PI
-  for(let i=Math.floor((enter-1.5)*hz);i<=(leave+1.5)*hz;i++){
-    const angle=.027+.996*ease((i/hz-enter-.21)/(leave-enter))
-    raw[i]=forward+angle
+  // Hold the view along each cross aisle. Turning as soon as the dog
+  // turns swings the lens through the trough or the seedling shelves.
+  function aisle(id:string,first:number,last:number,begin:number,end:number,until=Infinity){
+    const leg=legs.findIndex(l=>l.id===id),start=legs[leg-1].end,finish=legs[leg].arrive
+    for(let i=Math.round((start-1.28)*hz);i<(finish+1.26)*hz;i++){
+      const t=(i/hz-start)/(finish-start)
+      if(t>until)break
+      const bearing=first+(last-first)*ease((t-begin)/(end-begin))
+      raw[i]+=angleBetween(raw[i],bearing)
+    }
   }
-  // Sight along the middle of the gap between the copper beds as the
-  // cranes forage on the north side. The small offset keeps the lens
-  // clear of their backs as well as the leaves on the opposite rim.
-  const crossing=legs.findIndex(l=>l.id==='monarch')
-  const from=legs[crossing-1].end,to=legs[crossing].arrive
-  for(let i=Math.floor((from-.67)*hz);i<=(to+1.1)*hz;i++){
-    const t=i/hz
-    raw[i]-=.081*ease((t-from+.67)/.921)*ease((to+1.1-t)/.963)
-  }
-  // Keep the lens in the brick aisle until the tower has passed.
-  // Beginning the pan with Figment puts it inside the red pockets,
-  // particularly with the longer camera distance on narrow screens.
-  const terrace=legs.find(l=>l.id==='tiger')!.arrive
-  for(let i=Math.floor((terrace-3.81)*hz);i<=(terrace+1.68)*hz;i++){
-    const home=Math.round(raw[i]/(2*Math.PI))*2*Math.PI
-    raw[i]=home-.038+.187*ease((i/hz-terrace-.128)/1.673)
-  }
-  // From the opposite side of the trunk, keep looking toward the
-  // driveway until the rabbit comes into view.
-  const rabbit=legs.find(l=>l.id==='white-rabbit')!.arrive
-  for(let i=Math.floor((rabbit-2.75)*hz);i<=(rabbit+1.641)*hz;i++){
-    const home=Math.round(raw[i]/(2*Math.PI))*2*Math.PI
-    raw[i]=home+.806+.518*ease((i/hz-rabbit+2.25)/1.818)
-  }
-  // Start on the door side of the oak after the trellis study. Turning
-  // the camera behind the dog here would pass through the forked trunk.
-  const oak=legs.find(l=>l.id==='hoop')!.end
-  for(let i=Math.floor((oak-1.87)*hz);i<=(oak+1.651)*hz;i++){
-    const a=i/hz-oak
-    const home=Math.round(raw[i]/(2*Math.PI))*2*Math.PI
-    raw[i]=home-.414-.329*ease((a-.616)/1.576)
-  }
+  aisle('tiger',1.1,0,.255,.71)
+  // Follow the gap past the lawn figure, then round the end of the
+  // shorter planting row without turning across the sprinkler.
+  aisle('white-bed',3.15,.12,.307,.992)
+  // Keep the lens in the passage as she threads the gap between
+  // nursery trays and low stacks of pots at the end of the shed.
+  aisle('racks',-1.564,-1.567,0,1)
+  aisle('potting',-1.594,-1.822,.05,.69)
+  aisle('store',-1.822,-Math.PI,.047,.22,.272)
   const lens=smooth(smooth(limited(smooth(raw,13),.76),9),8)
   function sample(values:Float64Array,time:number){
     const f=Math.max(0,Math.min(n,time*hz)),i=Math.min(n-1,Math.floor(f))
@@ -246,18 +239,38 @@ const bearing=bearings()
 // through the rail cap. Raise the camera gently and shorten its reach
 // before the turn, using the same physical clearance on narrow screens.
 export function followView(x:number,z:number,next:string,mobile:boolean){
-  if(next==='metal'||next==='fruit-truss')return {distance:18.82,pitch:.555,ahead:4.29}
-  // Come a little higher in the confined gaps between the oak and
-  // the two hanging feeders, and between the fan palm and the hedge.
-  if(next==='white-rabbit'||next==='porterweed')return {distance:mobile?22.3:20.26,pitch:.571,ahead:4.813}
-  if(next==='fan'||next==='tower-berries')return {distance:mobile?23:20.631,pitch:.523,ahead:5.217}
   const base=25.7*(mobile?1.094:.892)
   const ramp=(v:number,a:number,b:number)=>ease((v-a)/(b-a))
+  // Ease over the rim and shorten the lead around the tower planters.
+  if(x<460&&z>732&&z<1190){
+    const garden=ramp(z,732,779)*ramp(z,1190,1158)
+    const patio=ramp(z,1001,1040)*ramp(z,1120,1085)
+    // Follow the widening mouth of the aisle. Lift slightly to see
+    // over the near rolled lip as Figment turns past the long row.
+    const row=ramp(x,315,339)*ramp(x,371,351)*ramp(z,850,874)*ramp(z,932,898)
+    const tight=(mobile?20.4:18.7)-5*patio
+    const lead=mobile?4:9
+    return {distance:base+garden*(tight-base),pitch:.357+garden*(.191+.106*patio+.106*row),
+      ahead:lead+garden*(4.296-lead-1.12*patio)}
+  }
+  if(x>732&&x<871&&z>557&&z<735){
+    const work=ramp(z,557,590)*ramp(z,735,697)*ramp(x,732,762)*ramp(x,871,855)
+    const passage=ramp(x,844,819)
+    const turn=work*passage
+    const close=mobile?17.9:16.5
+    return {distance:base+turn*(close-base),pitch:.357+.146*work+.097*turn,
+      ahead:mobile?4:9-4.96*turn}
+  }
+  // Clear the fan palm and the hedge.
+  if(next==='fan')return {distance:mobile?23:20.631,pitch:.523,ahead:5.217}
   const bend=ramp(x,652,681)*ramp(x,756,718)*ramp(z,286,323)*ramp(z,375,343)
   const steps=ramp(x,670,707)*ramp(x,763,724)*ramp(z,211,254)*ramp(z,391,346)
   const raised=steps*(1-bend)
+  // As she steps off the last riser the near board can hide both
+  // hind paws. Lift across the lip, easing down again along the pier.
+  const threshold=ramp(z,216,245)*ramp(z,284,254)*ramp(x,700,712)*ramp(x,736,721)
   return {distance:base+(19.63-base)*bend,
-    pitch:.357+.397*bend+.141*raised,
+    pitch:.357+.397*bend+.141*raised+.232*threshold,
     ahead:mobile?4:9-4.635*bend-2.026*raised}
 }
 

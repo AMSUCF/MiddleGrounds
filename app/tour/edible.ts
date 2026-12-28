@@ -1,4 +1,3 @@
-import {front} from '../model'
 import {bananaHeart} from './specimens'
 import type {Parts,XYZ} from './batch'
 
@@ -9,7 +8,7 @@ export function edibleGarden({part,bar,limb,ball,leaf,rand,frame,place,seeded}:P
   const jitter=(r:number)=>(rand()-.5)*r*2
   // The two December stands have the same rusty, overlapping cone
   // scales and undulating blades which spiral up a single cane.
-  for(const [cx,cz] of [[275,1144],[344,1120]]){
+  for(const [cx,cz] of [[275,1166],[344,1142]]){
     const large=cx===275
     for(let j=0;j<12;j++){
       const a=j*2.4,r=j?(large?3.98:3.34)+rand()*2.47:0
@@ -43,39 +42,6 @@ export function edibleGarden({part,bar,limb,ball,leaf,rand,frame,place,seeded}:P
         const width=.347+.509*Math.sin((.262+.684*f)*Math.PI)
         part('sheath',color,u+d*Math.sin(theta),y-.326+f*2.573,v+d*Math.cos(theta),
           width*(1-.32*f*f),.826-.16*f,.806,theta,.204-.531*f,.06*Math.sin(n))
-      }
-    }
-  }
-  for(const {rect:[x,z,w,d],kind} of front.beds){
-    if(kind==='wire')continue
-    const spacing=kind==='shoot'?4:kind==='tomato'?12:8
-    for(let u=x+4;u<=x+w-3;u+=spacing)for(let v=z+4;v<=z+d-3;v+=spacing){
-      if(kind==='shoot'||kind==='herb'){
-        const shoot=kind==='shoot'
-        for(let k=0;k<(shoot?4:24);k++){
-          const h=(shoot?5:7)*(.36+rand()*.65)
-          part('grass',green[k%4],u+jitter(1),8,v+jitter(1),shoot?.25:.49,h,.45*h,k*2.4,jitter(.46))
-        }
-        continue
-      }
-      const tomato=kind==='tomato',h=(tomato?19:10)*(.65+rand()*.49)
-      bar(0x667c33,[u,8,v],[u+1,8+h,v],.17,true)
-      for(let j=0;j<8;j++){
-        const a=j*2.4,y=9+h*j/8
-        const tip:XYZ=[u+Math.sin(a)*4,y+1,v+Math.cos(a)*4]
-        bar(0x56702c,[u+j/8,y,v],tip,.11,true)
-        for(let i=-1;i<=1;i++)leaf(green[j%4],...tip,1.48,3.57,a+i,1.3+rand()*.79)
-        if(j!==4&&j!==6)continue
-        for(let k=0;k<(tomato?5:1);k++){
-          const p:XYZ=[tip[0]+Math.sin(k*2.4),y-k*.58,tip[2]+Math.cos(k*2.4)]
-          bar(0x647937,tip,p,.083,true)
-          if(tomato)part('tomato',[0xabbb40,0xe95326,0xc3ba37,0xe88529,0xadbc46][k],...p,.7,.72,.71,rand()*6)
-          else{
-            const ripe=(u+v+j)%3===0
-            part('pepper',ripe?0xbd2018:0x7b9e35,...p,.65,1.05,.626,rand()*6,Math.PI-.175)
-            bar(0x588131,tip,[p[0],y+1,p[2]],.064)
-          }
-        }
       }
     }
   }
@@ -114,12 +80,13 @@ export function edibleGarden({part,bar,limb,ball,leaf,rand,frame,place,seeded}:P
     place(bananaHeart(),x-6,h-19.413,z)
   }
   // Star fruit and the weeping yaupon by the drive.
-  for(const [x,z,h] of [[789,724,35],[431,945,25]]){
+  for(const [x,z,h] of [[789,724,35],[435,908,44]]){
     bar(0x684732,[x,0,z],[x,h,z],1.22,true)
     for(let j=0;j<10;j++){
-      const a=j*2.4,u=x+Math.sin(a)*h*.37,v=z+Math.cos(a)*h*.37,top=h*(.68+rand()*.46)
+      const a=j*2.4,reach=x===435?8.24:h*.37
+      const u=x+Math.sin(a)*reach,v=z+Math.cos(a)*reach,top=h*(.68+rand()*.46)
       bar(0x654736,[x,h*.36,z],[u,top,v],.72,true)
-      bush(u,v,h*.23,green,top-3)
+      bush(u,v,x===435?5.6:h*.23,green,top-3)
       if(x===789){
         for(let k=4;k<8;k++){
           const t=k/8
@@ -193,11 +160,45 @@ export function edibleGarden({part,bar,limb,ball,leaf,rand,frame,place,seeded}:P
           }
         }
       }
-      if(x===431)for(let i=0;i<12;i++){
-        const px=u+jitter(3),pz=v+jitter(3),length=9+rand()*9
-        bar(0x857347,[px,top,pz],[px,top-length,pz],.091,true)
-        for(let k=0;k<length;k+=1.25)leaf(0x70813a,px,top-k,pz,.83,1.77,k*2.4,2.1)
-      }
+      else seeded(435908+j,()=>{
+        // Arch outward, then hang in loose strands from the slender fork.
+        // Keep the skirt at the inside edge of both brick runs. At the
+        // corner the camera can see the lamp below the bare lower twigs.
+        for(let i=0;i<13;i++){
+          const tx=u+jitter(1.51),tz=v+jitter(1.51)
+          const length=(top-1.72)*(.37+.622*rand()),angle=a+jitter(.728)
+          const dx=1.86*Math.sin(angle),dz=1.86*Math.cos(angle)
+          let node:XYZ=[u,top,v]
+          for(let k=1;k<=13;k++){
+            const t=k/13,sway=Math.sin(1.32*j+7.9*t+i)*.39
+            const tip:XYZ=[tx+dx*(1-Math.exp(-6.7*t))+sway,top-length*t*t,tz+dz*t-.43*sway]
+            bar(k<4?0x554631:0x7b7655,node,tip,.099-.063*t,true)
+            for(let n=0;n<2;n++){
+              const q=n*.5,leafDir=angle+n*3.1416+1.54*k
+              leaf([0x455d3f,0x788254,0x5d7045,0x829266][(k+i+n)%4],
+                tip[0]+(node[0]-tip[0])*q,tip[1]+(node[1]-tip[1])*q,tip[2]+(node[2]-tip[2])*q,
+                .28+rand()*.199,.735+rand()*.562,leafDir,1.791+rand()*.94,'wax')
+            }
+            // Short side sprays turn outward from the old hanging stems.
+            // Leave some bare ends and a clear lower edge along the bricks.
+            if(k>=5&&k<13&&k%3===i%3){
+              const phi=angle+(k%2?1.52:-1.37)
+              const px=Math.max(425.3,tip[0]+1.376*Math.sin(phi))
+              const pz=Math.min(918.52,tip[2]+1.376*Math.cos(phi))
+              const drop=1.92+1.73*Math.sin(i*1.313+j*4.79+k*.557)**2
+              const twig:XYZ=[px,tip[1]-drop,pz]
+              bar(0x726443,tip,twig,.042,true)
+              for(let n=1;n<=6;n++){
+                const s=n/6
+                leaf([0x486234,0x657950,0x728552,0x889361][(n+i)%4],
+                  tip[0]+(px-tip[0])*s,tip[1]-drop*s,tip[2]+(pz-tip[2])*s,
+                  .323,.82+.431*Math.cos(n*3.21)**2,phi+2.4*n,1.878+.151*n,'wax')
+              }
+            }
+            node=tip
+          }
+        }
+      })
     }
   }
   // Small purple fruit in rings around the canes, then the berries beyond the arch.

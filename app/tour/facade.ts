@@ -1,4 +1,59 @@
+import * as T from 'three'
 import type {Parts,XYZ} from './batch'
+
+// Main roof with the shallow hip over the shed passage and a cross
+// gable over the side door. The two visible valleys meet the lower
+// ridge of the garage. The slopes behind the entrance are estimates.
+export function houseRoof(){
+  const vertices=[
+    [601,40,577],[755,40,577],[755,40,809],[601,40,809],
+    [678,96.4,628],[678,96.4,776],
+    // Low eave, ridge, and the cut back toward the entrance.
+    [471,40,633],[525,40,633],[678,40,633],
+    [471,107.3,743],[525,107.3,743],[678,96.4,743],
+    [471,40,853],[525,77,792.5],[579,40,815],[678,40,815]
+  ]
+  const faces=[
+    [0,4,1],[1,4,5],[1,5,2],[2,5,3],[3,5,4],[3,4,0],
+    [6,9,7],[7,9,10],[7,10,8],[8,10,11],
+    [9,12,13],[9,13,10],[10,13,11],[13,14,11],[11,14,15]
+  ]
+  const geom=new T.BufferGeometry()
+  // Offsets from the center of the long hip. Keep the faces flat
+  // shaded so a seam is visible where the direction of fall changes.
+  geom.setAttribute('position',new T.Float32BufferAttribute(
+    vertices.flatMap(([x,y,z])=>[x-678,y-40,z-700]),3))
+  geom.setIndex(faces.flat())
+  const slopes=geom.toNonIndexed()
+  slopes.computeVertexNormals()
+  return slopes
+}
+
+export function sideGable({part,box,bar,beam}:Parts){
+  // Looking across the lawn, the left and right rakes frame the nine
+  // lights of the red door. The right rake stops above the window.
+  const peak=743,run=110,rise=67.3,courses=29,step=rise/courses
+  for(let i=0;i<courses;i++){
+    const width=2*run*(1-(i+.5)/courses)
+    const h=40+(i+.5)*step
+    box(0x698da6,476.1,h,peak,2.218,step+.04,width)
+    box(0x7494aa,474.94,h,peak,width,step-.093,.37,Math.PI/2,-.071)
+  }
+  for(const side of [-1,1]){
+    const end=peak+side*run
+    beam(0x493730,[471.2,106.15,peak],[471.2,38.86,end],1.97,3.1)
+    beam(0x725344,[473.36,105.91,peak],[473.36,38.59,end],4.017,.69)
+  }
+  beam(0x6b503f,[471,107.46,743],[525,107.46,743],1.349,1.012)
+  beam(0x6b503f,[525,107.46,743],[678,96.68,743],1.349,1.012)
+  box(0x493d31,628.5,39.1,815,99.4,2.77,1.49)
+  box(0x493d31,574.5,39.1,633,207,2.77,1.49)
+  // Two distinct short pipes show above the rake from the lawn.
+  for(const [x,z,r,h] of [[536,748,1.31,109.28],[560,751,1.151,117.2]]){
+    bar(0x685749,[x,89,z],[x,h,z],r)
+    part('pole',0x53453b,x,h,z,r*1.41,1.339,r*1.41)
+  }
+}
 
 // Garden loop 19:46, front walk 0:47 and 1:12–1:33, plus the oblique
 // garden photograph showing the entry. All dimensions are estimates.

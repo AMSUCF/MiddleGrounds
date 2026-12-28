@@ -61,7 +61,7 @@ export function canopy(p:Parts){
       const u=x+d*Math.sin(a),v=z+d*Math.cos(a)
       // The next segment of this root, with its bark ridges and
       // pigeon, is modeled separately in photographedDetails.
-      if(x===723&&j===7)limb(color,[x,2.041,z],[718.688,.173,1034.802],1.621)
+      if(x===723&&j===7)limb(color,[x,2.041,z],[718.688,.173,1094.802],1.621)
       else limb(color,[x+radius*.381*Math.sin(a),radius*.581,z+radius*.381*Math.cos(a)],
         [u,grade(u,v)-grade(x,z)-.32,v],radius*.239)
     }
@@ -433,7 +433,7 @@ export function canopy(p:Parts){
       }
     })
   })
-  p.frame('canopy-oak',390,39.784,837,50.061,.34,-.826,.49,.808,1.127)
+  p.frame('canopy-oak',390,39.784,755,50.061,.34,-.826,.49,.808,1.127)
   p.frame('pine',474.5,121.687,220,158.731,1.178,-.671,.802,.881,1.309)
   p.frame('fan',800,52.62,341,57.448,.264,-1.028,.474,.868,1.153)
   p.frame('multi',802.516,18.939,534.941,33.943,1.458,-.142,.364,.923)
@@ -441,7 +441,7 @@ export function canopy(p:Parts){
   // clear for the actual view photographed from the end of the dock.
   for(let i=0;i<118;i++){
     const x=i<38?60+i*28:i<81?363-6.14*(i-38)+vary(12):968+vary(22)
-    const z=i<38?1196+Math.max(0,742-x)*.43+vary(24):208+(i<81?(i-38)*25:(i-81)*21.5)
+    const z=i<38?1266+Math.max(0,742-x)*.43+vary(24):208+(i<81?(i-38)*25:(i-81)*21.5)
     const h=62+rand()*67
     const base:XYZ=[x,-2.36,z],axis=i*2.4
     const knee=point(base,axis,2+rand()*3.4,h*(.21+rand()*.139))
@@ -465,17 +465,17 @@ export function canopy(p:Parts){
     // Through the front beds the yard photos show a run of pale fence,
     // dark forked trees and the roof edge behind them. Keep the background
     // broad and low contrast beyond the opposite verge.
-    const fenceZ=(x:number)=>1206+Math.max(0,839-x)*.123
+    const fenceZ=(x:number)=>1276+Math.max(0,839-x)*.123
     for(let i=0;i<9;i++){
       const x=618+39*i,z=fenceZ(x)
       p.box(0xc8c9b7,x,12.73,z,39.7,26,1.8,.121)
       p.box(0xede4cf,x,25.87,z,39.7,1.116,2.19,.121)
       p.box(0xdbd9c8,x-19.5,13.27,z+2.41,2.25,28.7,2.72,.121)
     }
-    p.box(0xc5af83,788,23.4,1272,134,41,81,.05)
-    for(const sign of [-1,1])p.box(0x665c58,788+sign*36.38,47.39,1272,78,3.1,92,.05,0,-sign*.33)
+    p.box(0xc5af83,788,23.4,1342,134,41,81,.05)
+    for(const sign of [-1,1])p.box(0x665c58,788+sign*36.38,47.39,1342,78,3.1,92,.05,0,-sign*.33)
     for(let j=0;j<4;j++){
-      const [x,z]=[[338,1341],[516,1242],[721,1187],[907,1176]][j]
+      const [x,z]=[[338,1411],[516,1312],[721,1257],[907,1246]][j]
       const bottom:XYZ=[x,-2,z]
       const fork=point(bottom,j+.5,3.4,32+rand()*17)
       limb(0x685e54,bottom,fork,6.88)
@@ -495,7 +495,7 @@ export function canopy(p:Parts){
     // the road mesh, even as the camera swings past the driveway.
     for(let i=0;i<50;i++){
       const x=i<32?-127+i*47:i<41?65+vary(41):1145+vary(39)
-      const z=i<32?1316+Math.max(0,729-x)*.332+vary(34):898+(i%9)*62+vary(17)
+      const z=i<32?1386+Math.max(0,729-x)*.332+vary(34):898+(i%9)*62+vary(17)
       const origin:XYZ=[x,-6,z]
       const h=81+rand()*76
       const fork=point(origin,i,11,h*.514)

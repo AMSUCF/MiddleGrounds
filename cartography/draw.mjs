@@ -1,8 +1,9 @@
 import {mkdirSync,copyFileSync} from 'node:fs'
 import sharp from 'sharp'
 import {writeFileSync,readFileSync} from 'node:fs'
+import front from '../app/front-walk.json' with {type:'json'}
 import * as site from './plot.mjs'
-import { paintWalk } from './front.mjs'
+import { paintWalk, drawAccess } from './front.mjs'
 const {edge,deck,house,drive,pool,patio,trail,walk,zones,groups}=site
 // The site needs the footprints, zone outlines and drawing scale only.
 writeFileSync('app/garden.json',JSON.stringify({
@@ -39,7 +40,7 @@ const dissolve=pattern('mulch',46,51,()=>{rect(0,0,46,51,'#b89b6d');for(let i=0;
 const lawn=gradient('lawn','97b571 d3d991 b6cc7f c4d48e','65%','80%')
 const surface=gradient('water','318e91 7ec5b2 51ada9 91d4c7')
 const lake=gradient('lake','79bfbe 9ccfca 83c4c1 b4d8c1','5%','100%')
-const street="M155 1303L194 1270Q342 1162 520 1106Q685 1040 915 1038L971 1037"
+const street='M118 1384'+front.curb.map(([x,z])=>'L'+pt(x,z)).join('')+'L1005 1098'
 line(street,'#cfc7b4',4);line(street,'#fffbec',2)
 start(0,32);line(street,'#b2ac9e',55,.55);line(street,'#e2dfd4',52);line(street,'#f4f0e4',46);end()
 start(0,64);line(street,'#bab5a8',1.4);end()
@@ -47,9 +48,9 @@ const shore='M95 103Q210 144 302 105C405 53 441 85 471 118C529 169 534 187 605 2
 const waterArea=shore+'V-125H100Z'
 path(edge,lawn,ink,1.8)
 clip('yard',edge)
-for(let i=0;i<2900;i++)path(blob(180+rnd(740),90+rnd(1180),4+rnd(28),.45,9),pick(pal('fcf1b5 81994b dcec8d 469256 fafcc6')),'none',0,.08)
+for(let i=0;i<2900;i++)path(blob(180+rnd(740),90+rnd(1262),4+rnd(28),.45,9),pick(pal('fcf1b5 81994b dcec8d 469256 fafcc6')),'none',0,.08)
 for(let i=0;i<10500;i++){
-const x=200+rnd(716),y=145+rnd(1106)
+const x=200+rnd(716),y=145+rnd(1190)
 line('M'+pt(x,y)+'l1 2 .4 -3',pick(pal('577031 fff2a7 719044 fffbb9')),rnd(.75)+.3,.46)}
 path(zones[2].path,'#738d45',ink,.8)
 path(zones[5].path,'#9ead5d',ink,.7)
@@ -63,18 +64,14 @@ path('M569 803L749 811Q838 824 774 935C745 979 661 956 610 981L565 1013Z',dissol
 path('M559 935C626 953 618 900 650 929C685 983 730 933 719 909C696 862 647 925 599 884L550 852Z','#8eab62',ink)
 path('M649 955Q733 989 779 902Q783 982 649 955Z','#7a9345',ink)
 path('M694 995C756 969 846 985 872 1012L915 942L920 1050L676 1078Z','#b4c578')
-path('M230 1126Q279 1035 410 1055L393 1160L194 1270Z','#d2d681')
+path('M230 1126Q279 1035 410 1055L375 1232L195 1340L176 1351Z','#d2d681')
 path('M308 790L412 789L406 933Q367 940 348 965L257 963Z','#abbe69')
 path('M414 659Q441 659 437 685C429 719 378 722 418 761L452 783Q333 784 351 704Z','#adc673',ink)
-const stepping='M405 786C352 782 320 729 365 672M354 977Q366 939 406 933'
 line(trail,'#6c6f47',23);line(trail,'#f1dfb6',20);line(trail,'#d9bd8c',15)
-line('M484 325L564 321M444 479L521 531M356 984L355 1057H311','#7a765f',20)
-line('M484 325L564 321M444 479L521 531M356 984L355 1057H311','#eed9ac',17)
-line(stepping,'#786953',15);line(stepping,'#efdcb7',13)
-svg+='<path d="'+stepping+'" stroke-width="9" stroke-dasharray="9 3" stroke="#af9d82" fill="none"/>'
-path(drive,paving,ink,1.3)
-path("M461 984H368V1037H348V1067H292V1087H353V1056H371V997H461Z",paving,ink)
-path("M477 879H425V920H477Z M563 881L629 817L669 815V941H559Z",dissolve,ink)
+line('M484 325L564 321M444 479L521 531','#7a765f',20)
+line('M484 325L564 321M444 479L521 531','#eed9ac',17)
+drawAccess({path,rect,pt,ink,paving})
+path("M475 879H425V920H475Z M563 881L629 817L669 815V941H559Z",dissolve,ink)
 for(let [x,y] of [[590,917],[616,920],[641,918],[642,893],[643,867],[643,842]])rect(x-13,y-11,24,21,'#e6dcc0','#7e7765',1,1)
 line(walk,'#6e5e46',16);line(walk,'#d6ba90',14)
 svg+='<path d="'+walk+'" fill="none" stroke="#eee2ca" stroke-width="9" stroke-dasharray="8 3"/>'
@@ -110,21 +107,27 @@ path(d,tile)
 path(shade,'#615b54','none',0,.42);path(inner,'#fff9d9','none',0,.43)
 line(hip,'#705f51',3);line(hip,'#f5e5c7',1)
 line(d,'#5b5047',2.3);line(d,'#ffefd8',.92)}
-roof(house,'M476 548L654 551L597 628H553Z M725 582H751V845L678 776V628Z M575 879V806L524 759V830Z','M476 548L553 628H678L724 581M654 551L597 628M678 628V776L751 845M678 776L621 817M678 776L750 845M476 879L524 830L575 879M524 830V759L476 711M524 759L553 628M524 759H678M524 759L575 806','M476 548L553 628L524 759L476 711Z M524 759H678L752 845H659V808H629L621 817H585L575 806Z M476 711L524 759V830L476 879Z')
-for(const [x,y,w,h] of [[528,597,20,14],[709,728,19,20],[492,801,14,18]]){
+roof(house,
+  'M476 548L654 551L597 628H553Z M725 582H751V845L678 776V628Z M575 879V806L525 793V879Z',
+  'M476 548L553 628H678L724 581M654 551L597 628M678 628V776L751 845M678 776L621 817M476 743H678M476 848L525 793L575 806M525 793V879',
+  'M476 548L553 628L476 633Z M476 743H678L752 845H659V808H629L621 817H585L575 806L525 793L476 848Z M476 848L525 793V879H476Z')
+for(const [x,y,w,h] of [[528,597,20,14],[709,728,19,20]]){
 rect(x-2,y+1,w+2,h+1,'#695f4d');rect(x,y,w,h,'#ded2c0',ink,.7);rect(x+2,y+2,w-4,h-4,'#71857a',ink,.8);line('M'+pt(x+w/2,y)+'v'+h,light,1)}
-rect(753,584,87,94,paving,ink)
-rect(755,593,9,28,wood,ink);rect(780,582,51,13,wood,ink)
-roof('M775 621H833V679H775Z','M775 621H804V679H775Z','M804 621V679','M804 621H833V679H804Z')
-for(let i=0;i<9;i++)rect(791.7+i*2.73,609,2.72,12,wood,ink,.43)
-rect(757,633,20,28,'#a2a9a4',ink,.7,1)
-for(let y of [712,750]){
-rect(782,y-11,50,25,'#675238',ink)
-rect(784,y-11,46,22,'#aa7949',ink)
-rect(786,y-9,42,18,'#6e4d32',ink)
-rect(833,y-11,14,22,wood,ink)}
+for(const [x,z] of [[536,748],[560,751]])round(x,z,1.79,'#695f4d',ink,.47)
+const {shed}=JSON.parse(readFileSync('app/garden-loop.json'))
+line(shed.passage,dissolve,17)
+path(shed.paving,paving,ink)
+rect(781,575,31,18,wood,ink)
+const [sx,sy,sw,sh]=shed.walls
+const left=sx-1.8,right=sx+sw+1.8,over=sy-1,bottom=sy+sh+1
+const strip=(a,b)=>'M'+pt(a,over)+'H'+b+'V'+bottom+'H'+a+'Z'
+roof(strip(left,right),strip(right-5,right),'M'+pt(left,over)+'V'+bottom,strip(left,left+5))
+const [rx,ry,rw,rh]=shed.ramp
+for(let i=0;i<shed.planks;i++)rect(rx,ry+i*rh/shed.planks,rw,rh/shed.planks,wood,ink,.43)
+line('M'+pt(rx,ry+(rh-shed.doorWidth)/2)+'v'+shed.doorWidth,'#e1dfce',2.1)
+line('M'+pt(rx-.85,ry+rh/2)+'h2.22',ink,.53)
+rect(...shed.table,'#a2a9a4',ink,.7,1)
 line("M748 676V795M474 778V874M575 812V876",'#4e422a',4);line("M748 676V795M474 778V874M575 812V876",'#cb9963',2)
-round(398,708,13,'#cbb998',ink,1);round(398,708,10,surface,ink);round(398,708,6,'#e0dac6',ink);round(398,708,3,'#629e97',ink)
 for(let [x,y] of [[741,937],[754,929],[760,915],[706,911],[590,985],[575,995],[422,1019],[429,1032],[424,743],[417,749]]){
 const d=blob(x,y,6,.39,7)
 start(-1,2);path(d,'#524736');end();path(d,'#b9b2a0',ink);path(blob(x+1,y-1,4,.25,6),'#d3cdb7')}
@@ -263,7 +266,7 @@ bush(x,y,r,greens[col])}
 for(let [x,y,r] of [[815,393,13],[836,470,17],[818,530,10],[874,809,12],[385,689,10],[459,494,12],[526,422,10],[624,952,11],[802,286,12],[831,351,11]])palm(x,y,r,greens[1])
 for(let i=0;i<45;i++){let x=306+rnd(150),y=1050+rnd(98);if(y+(x-308)*.5<1185&&x<406) grass(x,y,10,greens[2],i%3==0?pink:null)}
 await paint('canopy')
-paintWalk({path,rect,line,round,clip,end,pt,blob,bush,palm,grass,flower,lawn,dissolve,paving,ink,greens,pink,rnd,pick})
+paintWalk({path,rect,line,round,clip,start,end,pt,blob,bush,palm,grass,flower,lawn,dissolve,paving,ink,greens,pink,rnd,pick})
 await paint('front')
 copyFileSync('outputs/v2/front.webp','public/current.webp')
 if(process.argv.includes('--current'))process.exit()

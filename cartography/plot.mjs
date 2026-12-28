@@ -1,8 +1,12 @@
 // Coordinates are in the upright drawing's 1152 by 1536 pixel frame.
 // Paths are approximate traces. Stable identifiers do not depend on list order.
-export const edge="M194 1270 L454 104 Q496 97 545 160 L874 155 L915 1038 Q685 1040 520 1106 Q342 1162 194 1270Z"
+import front from '../app/front-walk.json' with {type:'json'}
+// The property line meets the garden side of the sidewalk. Include
+// the public walk and its planted verge, stopping at the actual curb.
+const boundary=(lo,hi)=>front.curb.filter(([x])=>x>=lo&&x<hi).reverse().map(p=>'L'+p.join(' ')).join('')
+export const edge="M176 1351L454 104Q496 97 545 160L874 155L918 1100"+boundary(195,918)+"Z"
 export const house="M476 548L654 551V558H666V579H681L691 570H724L734 582H751V845H658V809H630L622 817H589L575 806V879H475Z"
-export const drive="M418 1098L456 940H405V790H474V879H574L561 1016L530 1058L524 1060L427 1094Z"
+export const drive="M397 1151L456 939V920H475V879H574L561 1016L520 1105L487 1114L448 1129L408 1145Z"
 export const pool="M551 485Q552 457 583 453L663 456Q697 458 700 495Q696 526 675 527H593Q582 525 579 514Q550 513 551 485Z"
 export const deck="M624 320H690V354H686V394H624Z"
 export const patio="M477 549L480 509L519 495L524 452L581 390L754 396V546H729V581L655 551Z"
@@ -12,10 +16,10 @@ export const zones=[
 {id:'L',name:'Lakeside',art:0,color:'#377f84',at:[551,229],bounds:[382,50,752,330],path:"M455 104Q503 99 545 160L716 158Q740 240 663 262T522 282Q490 319 408 317Z",blurb:"The shoreline by the swing. The plan puts marsh flowers and grasses along the water, with a bald cypress at the corner."},
 {id:'W',name:'Woodland',art:1,color:'#34694e',at:[829,363],bounds:[619,117,940,591],path:"M716 158L874 155L893 560Q833 606 752 580L754 397L686 392L686 355L742 355L742 323L628 320L628 361Q528 359 562 274L663 262Q740 240 716 158Z",blurb:"The wooded side of the lake garden curls around the deck and follows the screening border toward the shed."},
 {id:'H',name:'Habitat',art:2,color:'#b4663c',at:[406,562],bounds:[277,285,620,815],path:"M408 317Q491 319 522 282L562 274Q528 359 628 361L627 392L581 390L524 452L519 495L480 509L477 549L475 790L300 793Z",blurb:"A winding path runs through the original butterfly garden, past frogfruit, coontie and the flowering shrubs along the house."},
-{id:'F',name:'Food Forest',art:3,color:'#657942',at:[816,757],bounds:[716,519,940,1054],path:"M752 580Q833 606 893 560L915 1038L852 1042Q889 969 838 907Q800 877 751 845Z",blurb:"The edible side garden includes the shed, potting bench and raised beds. The blueberry planting follows the outer boundary."},
-{id:'J',name:'Japanese',art:4,color:'#ae5550',at:[697,945],bounds:[538,786,891,1126],path:"M575 806L589 817H622L630 809H658V845H751Q800 877 838 907Q884 961 863 1003Q810 965 752 983Q656 1010 560 1042L575 878Z",blurb:"The front entry garden sits between the house and the curved street. A line of stepping stones winds past boulders and low plantings."},
-{id:'T',name:'Trellis',art:5,color:'#8a5d8e',at:[349,887],bounds:[208,759,485,1125],path:"M300 793L475 790V879H424V941L455 940L431 1042C362 1035 331 1071 290 1085L226 1125Z",blurb:"Three umbrella trellises mark the former flower garden. The original legend offered eight possible vine choices."},
-{id:'M',name:'Meadow',art:6,color:'#ab772a',at:[315,1142],bounds:[155,968,479,1290],path:"M226 1125L290 1085C331 1071 362 1035 431 1042L404 1153Q297 1197 194 1270Z",blurb:"The tapered street corner beside the driveway. The earlier design shows sod edged by muhly grass. The current sketch marks this as meadow."}
+{id:'F',name:'Food Forest',art:3,color:'#657942',at:[816,757],bounds:[716,519,940,1124],path:"M752 580Q833 606 893 560L918 1100L852 1103Q889 969 838 907Q800 877 751 845Z",blurb:"The edible side garden includes the shed, potting bench and raised beds. The blueberry planting follows the outer boundary."},
+{id:'J',name:'Japanese',art:4,color:'#ae5550',at:[697,945],bounds:[519,786,891,1176],path:"M575 806L589 817H622L630 809H658V845H751Q800 877 838 907Q889 969 852 1103"+boundary(540,852)+"L493 1179L520 1105L561 1016L575 878Z",blurb:"The front entry garden sits between the house and the curved street. A line of stepping stones winds past boulders and low plantings."},
+{id:'T',name:'Trellis',art:5,color:'#8a5d8e',at:[349,887],bounds:[208,747,485,1110],path:"M300 793L475 790V920H456V939L420 1067C386 1069 359 1082 321 1082L236 1082Z",blurb:"Three umbrella trellises mark the former flower garden. The original legend offered eight possible vine choices."},
+{id:'M',name:'Meadow',art:6,color:'#ab772a',at:[315,1164],bounds:[155,1001,474,1365],path:"M236 1082L321 1082C359 1082 386 1069 420 1067L375 1232"+boundary(176,375)+"Z",blurb:"The tapered street corner beside the driveway. The earlier design shows sod edged by muhly grass. The current sketch marks this as meadow."}
 ]
 // Individual labels and groups, not a census. Extra x,y coordinate pairs mark repeated symbols.
 export const groups=[]

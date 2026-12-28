@@ -1,26 +1,30 @@
 import * as T from 'three'
 import type {Parts,XYZ} from './batch'
 
-// Front walk 3:03–3:39. A single corrugated sheet wraps all four ends,
-// with a narrow silver safety strip over the dark rolled upper edge.
-export function raisedBed(p:Parts,x:number,z:number,w:number,d:number,pale=false){
+import type {Footprint} from './bed-layout'
+
+// Both finishes have four deep waves. Roll one continuous sheet around
+// the outside and back through the notch, with no internal partition.
+export function raisedBed(p:Parts,shape:Footprint){
+  const {bed,contour}=shape
+  const {length:w,width:d,arm,height}=bed
+  const pale=bed.z<1000
   const points:number[]=[],colors:number[]=[],faces:number[]=[]
-  const corner=4.75,m=w/2-corner,n=d/2-corner
-  const row=12,count=row*4
-  const paint=new T.Color(pale?0xe5e3d9:0xc58867),rim=new T.Color(pale?0xa49d8b:0xb9b2a8)
-  const profile=Array.from({length:66},(_,i)=>{
-    const y=-.07+i*.128,a=2*Math.PI*(y-.738)/1.557
-    return {y,r:corner-.237+.237*Math.cos(pale?a*.621:a),color:paint,light:.931+.102*Math.cos(pale?a*.621:a)}
+  const count=contour.length
+  const paint=new T.Color(pale?0xe5e3d9:0xc58867),rim=new T.Color(pale?0xc2c4c1:0xb9b2a8)
+  const wave=(height-.24)/4
+  const profile=Array.from({length:49},(_,i)=>{
+    const y=-.08+wave*i/12,a=2*Math.PI*(y/wave-.45)
+    return {y,offset:-.194+.194*Math.cos(a),color:paint,light:.931+.102*Math.cos(a)}
   })
-  for(const [y,inset,c] of [[8.314,.437,.47],[8.478,.312,.63],[8.585,.137,.89],[8.621,.043,1.07],
-    [8.598,-.172,.89],[8.493,-.323,.693],[8.312,-.512,.542],[8.013,-.69,.434]])
-    profile.push({y,r:corner-.183+inset,color:rim,light:c})
-  for(const [k,{y,r,color,light}] of profile.entries()){
-    for(let j=0;j<4;j++)for(let i=0;i<row;i++){
-      const a=(j+i/(row-1))*Math.PI/2,shade=light+.018*Math.sin(j*87+i*7.98+k*.29)
-      const u=j===0||j===3?m:-m,v=j<2?n:-n
-      const a0=points.length/3,a1=i===row-1&&j===3?a0-count+1:a0+1
-      points.push(u+Math.cos(a)*r,y,v+Math.sin(a)*r)
+  for(const [dy,offset,light] of [[-.23,-.06,.56],[-.14,.069,.8],[-.045,.04,.92],[0,-.117,1.01],
+    [-.02,-.26,.84],[-.12,-.392,.61],[-.23,-.419,.49],[-.57,-.531,.43]])
+    profile.push({y:height+dy,offset,color:rim,light})
+  for(const [k,{y,offset,color,light}] of profile.entries()){
+    for(const [j,{u,v,nx,nz}] of contour.entries()){
+      const shade=light+.018*Math.sin(j*7.98+k*.29)
+      const a0=points.length/3,a1=j===count-1?a0-count+1:a0+1
+      points.push(u+nx*offset,y,v+nz*offset)
       colors.push(color.r*shade,color.g*shade,color.b*shade)
       if(k)faces.push(a0-count,a0,a1-count,a1-count,a0,a1)
     }
@@ -49,32 +53,76 @@ export function raisedBed(p:Parts,x:number,z:number,w:number,d:number,pale=false
       `)
   }
   const panel=new T.Mesh(g,metal)
-  if(pale)panel.scale.y=.644
-  p.place(panel,x,0,z)
-  // Two vertical lines of screws plus fasteners at the seams in long runs.
-  for(const sign of [-1,1])for(let i=0;i<(pale?3:5);i++){
-    const y=(pale?.475:.738)+1.557*i
-    for(const u of (w>24?[-m,.125*m,m]:[0])){
-      const at:XYZ=[x+u,y,z+sign*d/2]
-      p.part('disc',0x685047,...at,.173,.133,.173,0,Math.PI/2)
-      p.part('disc',0xa79f93,x+u,y,z+sign*(d/2+.073),.126,.117,.126,0,Math.PI/2)
+  p.place(panel,0,0,0)
+  // Each straight panel ends with a column of exposed fasteners. The
+  // heads sit on the crests and face outwards, even in the inside bend.
+  for(const [i,a] of contour.entries()){
+    const b=contour[(i+1)%count],run=Math.hypot(a.u-b.u,a.v-b.v)
+    if(run<2)continue
+    const n=arm&&run>w*.62?3:Math.ceil(run/14)
+    // Each long panel is overlapped at the column of bolts. Keep a
+    // hairline seam down the wavy face, including the troughs.
+    for(let k=1;k<n;k++){
+      const s=k/n,u=a.u+s*(b.u-a.u),v=a.v+s*(b.v-a.v)
+      const seam=(j:number):XYZ=>{
+        const {y,offset}=profile[j]
+        return [u+a.nx*(offset+.011),y,v+a.nz*(offset+.011)]
+      }
+      for(let j=1;j<49;j++)p.bar(pale?0x9c9386:0x75533b,seam(j-1),seam(j),.016)
     }
-    for(const v of (d>24?[-n,.125*n,n]:[0])){
-      p.part('disc',0x786454,x+sign*w/2,y,z+v,.159,.153,.159,0,0,Math.PI/2)
-      p.part('disc',0xbab4a7,x+sign*(w/2+.086),y,z+v,.107,.115,.107,0,0,Math.PI/2)
+    for(let k=0;k<=n;k++)for(let j=0;j<4;j++){
+      const s=run<6?.5:(.366+(run-.732)*k/n)/run
+      if(k&&run<6)continue
+      const x=a.u+s*(b.u-a.u),z=a.v+s*(b.v-a.v),y=wave*(j+.45)
+      const yaw=Math.atan2(a.nx,a.nz)
+      p.part('disc',0x796c5d,x,y,z,.138,.14,.138,yaw,Math.PI/2)
+      p.part('disc',0xbab4a7,x+a.nx*.082,y,z+a.nz*.082,.097,.104,.097,yaw,Math.PI/2)
     }
+  }
+  // Fill to just below the roll. Join both arms under the surface.
+  const soil=(x:number,z:number,l:number,b:number,drop=0)=>{
+    const r=shape.radius
+    const y=height-.51-drop
+    p.part('loam',0x59423a,x,y,z,l-2*r,.34,b-.77)
+    p.part('loam',0x59423a,x,y-.009,z,l-.77,.34,b-2*r)
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const u=x+i*(l/2-r),v=z+j*(b/2-r)
+      if(drop&&j<0)continue
+      p.part('soil',0x554039,u,y-.021,v,r-.385,.34,r-.385)
+    }
+  }
+  if(arm){
+    soil(0,(arm-d)/2,w,arm)
+    soil((arm-w)/2,0,arm,d,.014)
+  }else soil(0,0,w,d)
+  const open=bed.kind==='wire'||bed.kind==='shoot'
+  for(let j=0;j<w*d*(open?1.08:.62);j++){
+    const u=(p.rand()-.5)*w,v=(p.rand()-.5)*d
+    if(shape.distance(...shape.world(u,v))>-.89)continue
+    p.part('herb',[0x78513d,0x634128,0x332822,0xb47b49,0x493426,0x624739][j%6],u,height-.35+p.rand()*.07,v,
+      .217+.488*p.rand(),.31+p.rand()*.89,.13+.247*p.rand(),p.rand()*6.28,1.44+.235*p.rand(),(p.rand()-.5)*.656)
+    if(j%3===1)p.ball(j%2?0x36281e:0x805841,u,height-.32,v,.142,.069,.196)
+    // At the elbow, tan leaf backs, dark husks and perlite stand out
+    // among the young blades. Lay the curls just proud of the finer mix.
+    if(open&&j%7===0){
+      const len=.239+p.rand()*.778
+      p.part('leaf',[0x905939,0xc27a41,0x835235,0xb08a66,0x9d6739][j%5],u,height-.284,v,
+        len*.47,len,.192,j*2.409,1.584+(p.rand()-.5)*.384,.102)
+    }
+    if((arm||open)&&j%2===1)p.part('petal',j%3?0xc3ad89:0xe7dfc3,u,height-.294,v,
+      .044+p.rand()*.063,.064,.091,j*2.4,p.rand()*.48)
   }
 }
 
 // The photograph with the two cranes shows billowing clusters of white
 // flowers, a few dry shoots hanging over the rim and tall hollow blades.
 // Keep this seasonal layer away from the drip lines visible in December.
-export function sprays({part,leaf,bar,rand,frame}:Parts){
-  frame('metal',331.7,12.36,1078.3,48.4,-.303,.286,.212,.996,1.306)
+export function sprays({part,leaf,bar,rand}:Parts,kind:string){
   const drift=(r:number)=>r*(2*rand()-1)
   const olive=[0x748843,0x79963d,0x6d8038,0x94a64e]
-  for(const [cx,cz,num] of [[326,1083,37],[327,1090,42],[316,1093,25],[311,1081,26],
-    [376,1107,45],[372,1099,31],[379,1085,43],[321,1117,29]]){
+  const patch=kind==='herb'?[[10,-4,37],[13,2,42],[6,5,25],[1,-4,26]]:
+    [[-8,-5,29]]
+  for(const [cx,cz,num] of patch){
     for(let j=0;j<num;j++){
       const x=cx+drift(2.719),z=cz+drift(1.93)
       const a=2.399*j,d=1.8+rand()*3.61,h=9.883+rand()*5.213
@@ -97,17 +145,19 @@ export function sprays({part,leaf,bar,rand,frame}:Parts){
       }
     }
   }
-  for(const [x,z] of [[372,1087],[378,1097],[314,1088],[320,1088]]){
+  if(kind==='pepper')return
+  for(const [x,z] of [[1,0],[7,0]]){
     for(let j=0;j<28;j++){
       const h=6.183+rand()*6.473
       part('grass',[0x49846b,0x57745b,0x628663,0x609375][j%4],x+drift(1.7),8.244,z+drift(1.602),
         .452,h,h*.38,j*2.4,drift(.193)-.188)
     }
   }
+  if(kind!=='herb')return
   for(let i=0;i<34;i++){
-    const x=317+drift(3.91),h=8.724+rand()*1.471
-    const a:XYZ=[x,h,1096.65+rand()*.614]
-    bar(0x87764d,[x+drift(.587),9.094,1094],a,.044,true)
+    const x=6+drift(3.91),h=8.724+rand()*1.471
+    const a:XYZ=[x,h,8.95+rand()*.464]
+    bar(0x87764d,[x+drift(.587),9.094,6],a,.044,true)
     let prev=a
     for(let j=0;j<5;j++){
       const next:XYZ=[prev[0]+drift(.724),prev[1]-.466-rand()*.888,prev[2]+drift(.391)]

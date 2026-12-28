@@ -21,15 +21,25 @@ Counts include the walks, [December close-ups](../app/closeups.ts) and [dated al
 | --- | ---: | ---: | --- |
 | Japanese Garden | 7 | 9 | Front door, curve of the drive, heron, birdbath, square stones |
 | Meadow | 11 | 4 | Sidewalk, oak verge, copper-colored beds |
-| Trellis Garden | 13 | 13 | Pocket planters, paving, pale bed, steel trellis and side door |
+| Trellis Garden | 13 | 13 | Two planting towers, three umbrella frames, five pale beds and red side door |
 | Habitat Garden | 18 | 14 | Fence, house windows, leaf bin, blue basin, grate and pool screen |
 | Lakeside | 11 | 12 | Bench, deck stairs, landing, boardwalk, covered slip and ladder |
 | Woodland | 11 | 11 | Boundary fence, pump, pole, blue line and rear corner of the pool screen |
-| Food Forest | 8 | 5 | Nursery shelves, shed, banana, star fruit and vine arch |
+| Food Forest | 8 | 5 | Nursery shelves, potting table, shed passage, ramp, banana and vine arch |
 
 A plant record describes a visible plant or group at a location. Repeated observations can share a name. **Identified** means visible features, a nursery label or the spoken identification support the displayed level, sometimes only a family or genus. **Likely ID** is tentative. **ID open** keeps a recognizable plant in the guide without assigning an unsupported botanical name. Native labels refer to the indicated species, including candidates where marked. An unmarked record carries no conclusion about origin.
 
 The model uses the recorded sequence and positions relative to structures. A walking video does not determine individual stem counts, underground routes, exact heights or construction dimensions. The map follows the bench visible on the lakeside walk and places the copper-colored beds by the Meadow. See the [infrastructure register](infrastructure.md) for what is known about water, light and drainage.
+
+## Front paths and work area
+
+The earlier drawing locates the house corners, entrance, paving, shed and street frontage. The beds were placed from the overlapping yard photos and forward and reverse walks. The drawing gives an approximate scale. Camera angles, distances across the lawn and the extent of obscured beds are estimates.
+
+- In the Meadow, follow the front walk from 3:03 to 4:31. Four copper beds stand at angles to the paving. Two wire grids frame the opening toward the towers and the bench. The black hose, pots and bin can move.
+- In the Trellis Garden, compare 4:56 through 6:25 with the beginning of the garden loop. Six separate stones connect the terrace to the brick return beside the weeping tree. Three L-shaped beds surround the bases of the umbrellas. Two long beds run nearer the lawn. At the red door the short brick walk turns toward the drive. Five separate stones curve toward Habitat.
+- At the shed, compare the garden loop around 15:24 and 16:48 with the December 23 views. The table stands on the pool end under the window. The passage runs between the house and the high back wall. The ramp projects from the opposite face below the double doors. The shed depth and roof slope follow the photographed siding, trim, windows and door proportions.
+
+[Bed outlines](../app/tour/bed-layout.ts) keep the drawing, mesh, crops and walking clearances together. In the [local viewer](geometry.html#copper), use the six photo dividers to check the projected outlines and fixed points. [View checks](check-angles.mjs) measure distances to hand-marked points in the same crops at a common width of 640 pixels. This is a regression check on those views. It cannot establish physical dimensions or hidden geometry.
 
 ## Geometry
 

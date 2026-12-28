@@ -1,5 +1,6 @@
 import station from './station.json'
-import {tourPath} from '../model'
+import {front,tourPath} from '../model'
+import {perchHeight,topRadius} from '../tour/bed-layout'
 import {onArm,platformEdges} from './feeder'
 
 // These are interpretive perches on existing geometry, never microphone locations.
@@ -9,23 +10,23 @@ export type Perch = {
   length:number, ink:string, wash:string, fieldMark:string
 }
 // The pigeon and the raised bark ridges use the same contact point.
-export const oakRoot:[number,number,number]=[714.688,1.236,1033.298]
+export const oakRoot:[number,number,number]=[714.688,1.236,1093.298]
 // Keep the original gallery links even where the eBird code differs.
 const perches:Record<string,Perch & {code?:string,date?:string}>={
   sancra:{code:'sandhill',date:'October 22, 2026',
-    area:'M',place:'Front verge and copper beds',at:[340,0,1123],start:[357,1141],facing:0,length:112,
+    area:'M',place:'Front verge and copper beds',at:[340,0,1145],start:[357,1183],facing:0,length:112,
     ink:'#8c392d',wash:'#e4e6d8',fieldMark:'A pair walks beside the copper beds. In another visit, three cranes work the verge. Look for the red forehead, pale cheek and long, drooping feathers over the tail.'},
   brdowl:{code:'owl',date:'April 10, 2025',
-    area:'M',place:'Grass at the oak edge',at:[327,0,1164],start:[325,1172],facing:2.867,length:46,
+    area:'M',place:'Grass at the oak edge',at:[327,0,1229],start:[325,1203],facing:2.867,length:46,
     ink:'#523d33',wash:'#e3e3d5',fieldMark:'A dark outline frames the pale face and deep brown eyes. Short white bars cross the wings. The photographs show an owl on the lawn, another view beside pink flowers and a small face peering from a tree hollow.'},
   rocpig:{code:'pigeon',date:'December 2, 2023',
-    area:'J',place:'Roots at the front oak',at:oakRoot,start:[704,1007],facing:1.106,length:33,
+    area:'J',place:'Roots at the front oak',at:oakRoot,start:[704,1069],facing:1.106,length:33,
     ink:'#35585b',wash:'#d9e6df',fieldMark:'Green and violet flash on the neck above a blue-gray breast. This visitor has a white patch at the bill and two different leg bands, one bright green and one blue.'},
   moudov:{code:'dove',date:'April 27, 2024',
     area:'W',place:'Curved feeder arm',at:onArm(795.609),start:[820,489],facing:.121,length:29,
     ink:'#78493d',wash:'#eee1d3',fieldMark:'Three doves balance on the black hooks. The side view shows a fine dark bill, a delicate blue eye ring, rosy feet and distinct black spots on a folded wing.'},
   libher:{code:'heron',date:'Yard photograph',
-    area:'J',place:'Front oak',at:[711,10.49,1035],start:[704,1007],facing:2.85,length:60,
+    area:'J',place:'Front oak',at:[711,10.49,1095],start:[704,1069],facing:2.85,length:60,
     ink:'#42445e',wash:'#d8e5ec',fieldMark:'The plum-colored neck curves back into slate-blue shoulders. The bill is pale blue at the base and darkens sharply at the tip.'},
   comgra:{code:'grackle',date:'July 2, 2023',
     area:'W',place:'Open feeder tray',at:[812.5,platformEdges.grackle.level,498.49],start:[828,510],facing:.38,length:30,
@@ -45,16 +46,16 @@ const perches:Record<string,Perch & {code?:string,date?:string}>={
   fiscro:{area:'L',place:'Dock railing',at:[721.291,11.327,128],facing:1.32,start:[742,134],
     length:38,ink:'#364858',wash:'#d8e2df',
     fieldMark:'Look for a dark bill and a glossy black back. The short, nasal call is a better clue than size for telling a Fish Crow from an American Crow.'},
-  rebwoo:{area:'M',place:'Oak trunk',at:[307.421,13,1185.77],facing:3.093,start:[325,1172],
+  rebwoo:{area:'M',place:'Oak trunk',at:[307.421,13,1254.77],facing:3.093,start:[325,1203],
     length:24,ink:'#953d2a',wash:'#e9e1c9',
     fieldMark:'Black and white bars cross the back. On this male the red crown runs down the nape. The faint blush low on the belly is much harder to spot.'},
-  blujay:{area:'T',place:'Hanging basket frame',at:[367,34.25,817],facing:-1.1,start:[385,831],
+  blujay:{area:'T',place:'Hanging basket frame',at:[front.umbrellas[0][0]+topRadius,perchHeight,front.umbrellas[0][1]],facing:-1.1,start:[385,831],
     length:28,ink:'#305d93',wash:'#d8e6ed',
     fieldMark:'Follow the black necklace up to the back of the crest. Black bars and bright white tips break up the blue of the wings and tail.'},
   tuftit:{date:'February 7, 2025',area:'W',place:'Curved feeder arm',at:onArm(808.41),facing:3.094,start:[821,480],
     length:15,ink:'#535f6d',wash:'#e8e3d6',
     fieldMark:'A little black patch sits just above the bill. Look below the folded gray wing for a wash of peach along the flank.'},
-  reshaw:{area:'F',place:'Blue shed roof',at:[804,47.066,622.423],facing:-2.9,start:[807,598],
+  reshaw:{area:'F',place:'Blue shed roof',at:[822.3,42.98,634],facing:2.03,start:[855,607],
     length:48,ink:'#894120',wash:'#efdfbd',
     fieldMark:'On this adult, rusty shoulders give way to dark wings checkered with white. Narrow pale bands cross a long dark tail.'}
 }

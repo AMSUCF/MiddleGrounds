@@ -72,11 +72,26 @@ export function planter(simple=false){
   return g
 }
 
-const kinds:Record<string,number>={leaf:1,grass:2,banana:3,fan:4,palm:4,boot:27.5,pad:5,ray:6,petal:7,bark:8,limb:8,pot:9,box:10,round:11,crown:12,
+// Tapered open bin by the bench. The rolled edge catches the light,
+// then turns down into the much darker inner wall.
+export function openBin(){
+  const profile=[[.002,-.5,.42],[.716,-.5,.64],[.764,-.486,.8],[.917,.192,.93],
+    [.94,.203,1.12],[.982,.47,1],[1,.486,1.22],[.998,.497,1.26],[.958,.5,1.21],
+    [.945,.492,.86],[.895,.21,.55],[.721,-.462,.284],[.001,-.466,.22]]
+  const g=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),48),color=[]
+  for(let i=0;i<g.attributes.position.count;i++){
+    const c=profile[i%profile.length][2]
+    color.push(c,c,c)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+  return g
+}
+
+const kinds:Record<string,number>={leaf:1,grass:2,banana:3,fan:4,palm:4,boot:27.5,pad:5,ray:6,petal:7,bark:8,limb:8,bin:9,pot:9,box:10,round:11,crown:12,
   pentas:1.1,toothed:1.18,wax:1.26,velvet:1.34,spiral:1.4,heartleaf:1.46,
   camellia:6.125,violet:6.25,princess:6.375,saucer:6.47,scarlet:7,salvia:7,ember:7,sheath:6.49,
   strawberry:13,lance:1,pinna:20,raffia:28,plaid:29,bag:30,siding:31,galvanized:32,soil:33,loam:33,painted:34,herb:1,iron:14,berry:15,bud:7,lion:7,orchid:17,drupe:16.38,finger:16.118,starfruit:16.25,tomato:16,pepper:16,coin:5,heart:5,
-  ivory:6.664,lily:6,fall:6,standard:6,spoon:6,star:6,pane:18,shingle:19,plank:21,brick:22,rock:23,basin:24,rim:24,insert:24,water:25,boulder:26,cinnamon:27,antler:1}
+  ivory:6.664,lily:6,fall:6,standard:6,spoon:6,star:6,pane:18,shingle:19,hip:19,plank:21,brick:22,rock:23,basin:24,rim:24,insert:24,water:25,boulder:26,cinnamon:27,antler:1}
 export function coordinates(g:T.BufferGeometry,type:string){
   const a=g.getAttribute('position'),m=[]
   for(let i=0;i<a.count;i++){
@@ -103,7 +118,7 @@ export function coordinates(g:T.BufferGeometry,type:string){
       u=tex.getX(i);v=tex.getY(i)
     }else if(type==='bag'){
       u=x+.5;v=z+.5
-    }else if(type==='pot'){
+    }else if(type==='pot'||type==='bin'){
       u=g.getAttribute('uv').getX(i)
     }else if(kinds[type]===8){
       u=g.getAttribute('uv').getX(i);v=g.getAttribute('uv').getY(i)
@@ -334,13 +349,22 @@ export function detailMaterial(material:T.MeshLambertMaterial,grain:T.Texture,wi
         heightField=.092*clay.r+.016*pores.b-.027*dip;
         glaze=.052;
       }else if(kind>32.5){
-        // Potting mix has irregular flakes of bark and pinches of perlite.
-        vec4 mixGrain=texture2D(grain,gardenPoint.xz*vec2(.427,.657));
-        float chip=texture2D(oakFurrows,gardenPoint.zx*.217+.037*mixGrain.r).r;
-        float dust=smoothstep(.68,.759,mixGrain.b+.271*(mixGrain.a-.5));
-        heightField=.084*chip+.074*mixGrain.b+.028*dust;
-        diffuseColor.rgb*=(.137+1.292*chip+.735*mixGrain.b);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.411,.286,.184),dust);
+        // Two sizes of perlite, dark grains and irregular chips. Sample in
+        // world space so the two arms and curved ends blend into one bed.
+        vec2 pos=gardenPoint.xz;
+        vec4 chips=texture2D(grain,pos*.0291);
+        vec4 fines=texture2D(grain,vec2(pos.x+.613*pos.y,pos.y-.613*pos.x)*.0697);
+        float fragments=texture2D(oakFurrows,pos.yx*.058+.062*chips.rg).r;
+        float peat=.27+.74*fragments+.78*chips.b+.62*(fines.b-.5)+.53*(chips.a-.5);
+        float bark=smoothstep(.629,.793,chips.b+.093*(fines.a-.5)+.119*(chips.g-.5));
+        float grit=.67*smoothstep(.738,.86,chips.a+.207*(fines.g-.5))
+          +.93*smoothstep(.716,.843,fines.a+.158*(chips.r-.5));
+        // Once the flecks fall below a pixel retain the average pale cast.
+        float detail=1.-smoothstep(.028,.14,length(fwidth(pos)));
+        diffuseColor.rgb*=vec3(1.,1.035,1.081)*max(.193,peat);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.263,.147,.087),bark);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.768,.697,.592),mix(.056,min(1.,grit),detail));
+        heightField=.044*chips.b+.022*fines.b+.009*grit+.023*bark;
       }else if(kind>31.5){
         vec4 brushed=texture2D(woodFiber,gardenPoint.xz*vec2(.526,.032));
         float wear=.066*brushed.g+.221*(mottle.a-.5)+.192*(mottle.g-.5);

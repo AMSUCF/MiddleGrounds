@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {armRadius,poleZ,railSurface,platformEdges} from '../birds/feeder'
 import type {ShapeBank} from '../birds/shape'
+import {front} from '../model'
+import {perchHeight,topRadius} from './bed-layout'
 import {birdModel} from '../birds/model'
 
 type Songbird=Pick<ReturnType<typeof birdModel>,'claws'|'root'>
@@ -17,7 +19,7 @@ export function grip({root,claws}:Songbird,code='dove'){
   const inverse=root.matrixWorld.clone().invert(),p=new T.Vector3()
   const radius=branch?.274:hoop?.25:armRadius
   const mid=branch?449:poleZ
-  const top=branch?15.612:hoop?34.25:railSurface(root.position.x,poleZ)
+  const top=branch?15.612:hoop?perchHeight:railSurface(root.position.x,poleZ)
   for(let i=0;i<pos.count;i++){
     p.fromBufferAttribute(pos,i)
     if(p.y>.512)continue
@@ -35,7 +37,7 @@ export function grip({root,claws}:Songbird,code='dove'){
       pos.setXYZ(i,p.x,p.y,p.z)
       continue
     }
-    const line=hoop?367-.04366*Math.abs(p.z-817):mid+(branch?.0984*(p.x-455):0)
+    const line=hoop?front.umbrellas[0][0]+topRadius-.04366*Math.abs(p.z-front.umbrellas[0][1]):mid+(branch?.0984*(p.x-455):0)
     const s=((hoop?p.x:p.z)-line)/radius
     const a=T.MathUtils.clamp(s,-1.992,1.992)
     const height=branch?top-.47*(p.x-455):hoop?top:railSurface(p.x,line)

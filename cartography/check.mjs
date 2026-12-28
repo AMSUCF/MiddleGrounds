@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import {albumPlants} from '../app/album-plants.ts'
 import {seasonalPlants,seasonalFeatures} from '../app/album.ts'
 import {closePlants,closeFeatures,details,decemberViews} from '../app/closeups.ts'
+import {checkAngles} from './check-angles.mjs'
 import {checkCircuit} from './check-circuit.mjs'
 import {halts,clockText,duration} from '../app/tour/circuit.ts'
 assert.deepEqual(checkCircuit(),[])
+console.log(checkAngles())
 console.log({guidedStops:halts.length,walkingTime:clockText(duration)})
 const geometry=JSON.parse(fs.readFileSync('app/garden.json'))
 const {zones,crs}=geometry

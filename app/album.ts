@@ -3,13 +3,13 @@ import type {Feature,Specimen} from './model'
 // Dated views are kept apart from December's walk records. A point marks
 // the corresponding garden setting, never an image's camera position.
 export const seasonalPlants:Specimen[]=[
-  {id:'sunshine-mimosa',photo:'yard-owl-verge',zone:'M',x:321,y:1176,walk:'Apr 25, 2025',name:'Sunshine mimosa',latin:'Mimosa strigillosa',status:'Seen',native:true,
+  {id:'sunshine-mimosa',photo:'yard-owl-verge',zone:'M',x:321,y:1241,walk:'Apr 25, 2025',name:'Sunshine mimosa',latin:'Mimosa strigillosa',status:'Seen',native:true,
     source:'https://www.fnps.org/plant/mimosa-strigillosa',
     note:'Look below the owl. Pink powderpuffs rise on long stalks above a low carpet of feathery leaves. Each leaf divides again into paired rows of tiny leaflets.'},
-  {id:'fruit-truss',zone:'M',x:259,y:1103,walk:'Mar 20, 2025',name:'Cherry tomatoes on wire',latin:'Solanum lycopersicum',status:'Seen',
+  {id:'fruit-truss',zone:'M',x:309,y:1101,walk:'Mar 20, 2025',name:'Cherry tomatoes on wire',latin:'Solanum lycopersicum',status:'Seen',
     source:'https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/',
     note:'The tomato stems hook over a rectangular wire panel tied to black posts. Lower clusters are green. Higher ones are yellow-orange and bright red.'},
-  {id:'ripe-berry',zone:'T',x:325,y:1040,walk:'Apr 27, 2025',name:'Strawberry fruit',latin:'Fragaria sp.',status:'Seen',
+  {id:'ripe-berry',zone:'T',x:328,y:1076,walk:'Apr 27, 2025',name:'Strawberry fruit',latin:'Fragaria sp.',status:'Seen',
     source:'https://gardeningsolutions.ifas.ufl.edu/plants/edibles/fruits/strawberries/',
     note:'A ripe red strawberry hangs over the pale lip on a thin stalk. Above it is a much smaller green berry. The tour shows both stages on the pale tower.'},
   {id:'white-cluster',zone:'H',x:474,y:316,walk:'May 24, 2025',name:'Giant milkweed',latin:'Calotropis gigantea',status:'Likely',
@@ -29,9 +29,9 @@ export const seasonalPlants:Specimen[]=[
     note:'Brilliant orange rays ring a yellow disk well above broad, roughly heart-shaped leaves. The tall branching stems rise just in front of the feeder.'}
 ]
 export const seasonalFeatures:Feature[]=[
-  {id:'loop-edge',zone:'T',x:336,y:984,walk:'Apr 23, 2024',name:'Looped path edging',
+  {id:'loop-edge',zone:'T',x:402,y:915,walk:'Apr 23, 2024',name:'Looped path edging',
     note:'A row of low black semicircles separates the pavers from the planting below the vines. A shallow gray lamp stands at the corner.'},
-  {id:'oak-feeder',zone:'T',x:408,y:812,walk:'Feb 4, 2024',name:'Wooden mesh feeder',
+  {id:'oak-feeder',zone:'T',x:397,y:770,walk:'Feb 4, 2024',name:'Wooden mesh feeder',
     note:'A square wire grid covers the upper half of a wooden board. Two short lines suspend it from a black hook near the oak and the flared trellis.'},
   {id:'stone-cluster',zone:'H',x:416,y:533,walk:'Oct 29, 2024',name:'Stones in the groundcover',
     note:'Small pebbles fill the gaps between broad, uneven stones on the path below the mossy trees. Low leafy mats crowd the mulched approach from both sides.'},

@@ -22,37 +22,37 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 | [Stone birdbath](../public/field/birdbath.webp) | Front | 0:55 | 695, 924 | A shallow bowl sits among coontie fronds across from the stepping stones. |
 | [Tubing along the front path](../public/field/front-lines.webp) | Front | 1:09 | 670, 918 | Thin dark lines loop around the purple flowers in the mulch. Their endpoints are hidden. |
 | [Stone Buddha](../public/field/stone-post.webp) | Front | 1:13 | 588, 837 | Look for the coils carved into the topknot. The tall Buddha sits among the shrubs where the blue brick garage wall meets the bay window beside the front entrance. Fallen leaves collect in the terracotta pot at its feet. |
-| [Curved sidewalk](../public/field/footway.webp) | Loop | 19:06 | 744, 1016 | Concrete separates the street trees and low groundcover from the lawn by the house. |
+| [Curved sidewalk](../public/field/footway.webp) | Loop | 19:06 | 744, 1064 | Concrete separates the street trees and low groundcover from the lawn by the house. |
 
 ## Meadow
 
 | Feature and photo | Walk | Time | Drawing x, y | Visible detail |
 | --- | --- | --- | --- | --- |
-| [Sidewalk verge](../public/field/sidewalk.webp) | Front | 2:29 | 313, 1179 | A carpet of tiny leaves follows the curved sidewalk to the trunk of the oak. |
-| [Copper-colored beds](../public/field/beds.webp) | Front | 3:03 | 311, 1087 | Vertical rows of fasteners follow the seams of the ribbed copper-colored beds. In the crane photograph, white flowers spill over a rounded end. The December walk shows more exposed mulch and drip lines. |
-| [Drip lines](../public/field/irrigation.webp) | Front | 3:40 | 293, 1087 | Black irrigation lines loop across the soil inside the copper-colored bed. |
-| [Wire trellis](../public/field/tower.webp) | Front | 3:51 | 378, 1088 | A rectangular wire grid rises from a bed facing the stacked planters. |
+| [Sidewalk verge](../public/field/sidewalk.webp) | Front | 2:29 | 313, 1241 | A carpet of tiny leaves follows the curved sidewalk to the trunk of the oak. |
+| [Copper-colored beds](../public/field/beds.webp) | Front | 3:03 | 316, 1131 | Vertical rows of fasteners follow the seams of the ribbed copper-colored beds. In the crane photograph, white flowers spill over a rounded end. The December walk shows more exposed mulch and drip lines. |
+| [Drip lines](../public/field/irrigation.webp) | Front | 3:40 | 310, 1139 | Black irrigation lines loop across the soil inside the copper-colored bed. |
+| [Wire trellis](../public/field/tower.webp) | Front | 3:51 | 348, 1103 | Three dark posts support a flat wire grid along one long edge of each bed nearest the terrace. The grids stand on opposite edges as you look toward the stacked planters. |
 
 ## Trellis Garden
 
 | Feature and photo | Walk | Time | Drawing x, y | Visible detail |
 | --- | --- | --- | --- | --- |
-| [Hose across the brick path](../public/field/patio-lines.webp) | Front | 4:31 | 321, 1017 | Black hose loops across the brickwork beside a large dark bin. The hose may move between visits. |
-| [Pocket planters](../public/field/tower-berries.webp) | Front | 4:31 | 338, 1017 | From the copper beds, the pale tower stands to the left of the red tower. A low red bench sits behind the dark bin on the paved terrace. |
-| [Rectangular planter](../public/field/tub.webp) | Front | 4:53 | 367, 1020 | A long terracotta-colored container with an open grid sits beside the pavers and loose hose. |
-| [Vine canopy](../public/field/vine.webp) | Front | 4:57 | 314, 950 | Trailing stems meet in a dense green roof over the side path. Only a few lengths of the support show through the leaves. |
-| [L-shaped bed](../public/field/shoots.webp) | Front | 5:49 | 325, 898 | Rows of shoots follow the bend of a light corrugated bed. A path runs behind it. |
-| [Hose and upright pipe](../public/field/trellis-tap.webp) | Front | 5:57 | 354, 887 | A yellow-green hose lies in loops at the bend beside the light bed. A short pale pipe rises close by. |
-| [Side door and pavers](../public/field/service.webp) | Loop | 0:00 | 474, 823 | The red side door opens onto brick paving at the junction with the path toward Habitat. |
-| [Outdoor units at the side door](../public/field/side-units.webp) | Loop | 0:09 | 463, 798 | A pale unit with a circular fan grille stands in front of a larger unit. Boxes, conduit and a drainpipe are visible against the wall. |
-| [Light at the stepping stones](../public/field/trellis-lamp.webp) | Loop | 0:14 | 395, 810 | A low round lamp and a small marker sit at the transition from paving to square stones. |
-| [Flared steel trellis](../public/field/hoop.webp) | Loop | 0:23 | 353, 817 | Black uprights flare outward above two circular braces. Pale metal beds sit behind the frame. |
+| [Hose across the brick path](../public/field/patio-lines.webp) | Front | 4:31 | 320, 1061 | Black hose loops across the brickwork beside a large dark bin. The hose may move between visits. |
+| [Pocket planters](../public/field/tower-berries.webp) | Front | 4:31 | 339, 1045 | The pale planter has four deep tiers below a round cap. Seven shallower tiers rise from the red planter. A low red bench sits behind the dark bin on the paved terrace. |
+| [Rectangular planter](../public/field/tub.webp) | Front | 4:53 | 341, 1073 | The long terracotta-colored planter has small wheels and an open grid. A second planter at the other edge of the terrace has a dark cover and tall stems. |
+| [Vine canopy](../public/field/vine.webp) | Front | 4:57 | 325, 935 | Trailing stems spread across the broad steel ring by the lawn and hang toward the pale bed below. Only a few sections of the rim show through. |
+| [L-shaped bed](../public/field/shoots.webp) | Front | 5:49 | 356, 878 | Short green shoots follow one arm of the pale corrugated bed. The upright ribs of an umbrella trellis rise inside the bend. Look past the hose to the brick walk from the side door. |
+| [Hose and upright pipe](../public/field/trellis-tap.webp) | Front | 5:57 | 399, 848 | A yellow-green hose loops onto the bricks beside the pale bed. Look for a blue handle on the short white pipe and a dark wand resting across the coils. |
+| [Side door and pavers](../public/field/service.webp) | Loop | 0:00 | 474, 791 | A short brick path leads out from the red door. Turn toward the driveway to follow the pavers, or take the square stones into Habitat. |
+| [Outdoor units at the side door](../public/field/side-units.webp) | Loop | 0:09 | 463, 767 | A pale unit with a circular fan grille stands in front of a larger unit. Boxes, conduit and a drainpipe are visible against the wall. |
+| [Light at the stepping stones](../public/field/trellis-lamp.webp) | Loop | 0:14 | 400, 800 | A low round lamp and a small marker sit at the transition from paving to square stones. |
+| [Flared steel trellis](../public/field/hoop.webp) | Loop | 0:23 | 358, 820 | Black uprights flare outward above two circular braces. Pale metal beds sit behind the frame. |
 
 ## Habitat Garden
 
 | Feature and photo | Walk | Time | Drawing x, y | Visible detail |
 | --- | --- | --- | --- | --- |
-| [Stepping stones to Habitat](../public/field/stones.webp) | Loop | 0:18 | 387, 780 | Weathered square stones lead away from the red side door into dense planting between the house and fence. |
+| [Stepping stones to Habitat](../public/field/stones.webp) | Loop | 0:18 | 385, 786 | Weathered square stones lead away from the red side door into dense planting between the house and fence. |
 | [Fence-side nursery bed](../public/field/trays.webp) | Loop | 1:00 | 330, 738 | A rounded white bed holds small pots, trays and a tied plant beside the light-colored privacy fence. |
 | [Slatted leaf bin](../public/field/compost.webp) | Loop | 1:39 | 451, 696 | Leaves fill an open slatted bin against the house between the windows. |
 | [Path light and riser](../public/field/lamp.webp) | Loop | 1:48 | 413, 613 | A broad gray cap sits on a black stake beside a pink-topped riser near the concrete equipment pad. |
@@ -96,8 +96,8 @@ The front walk includes the driveway, front garden and kitchen beds. The garden 
 
 | Feature and photo | Walk | Time | Drawing x, y | Visible detail |
 | --- | --- | --- | --- | --- |
-| [Nursery shelves](../public/field/racks.webp) | Loop | 15:16 | 788, 596 | Black pots sit on low stepped shelves next to the trays of young plants. |
-| [Potting station](../public/field/potting.webp) | Loop | 15:24 | 770, 606 | A covered work surface shelters stacked pots beside the paving. Bags of soil and loose boards sit nearby. |
-| [Blue shed](../public/field/store.webp) | Loop | 16:48 | 804, 650 | A pale blue outbuilding with white trim stands across the path from the house. A plank ramp leads up to the double doors. Black nursery pots stack under the worktable on the window side. |
+| [Nursery shelves](../public/field/racks.webp) | Loop | 15:16 | 788, 585 | Black pots sit on low stepped shelves next to the trays of young plants. |
+| [Potting station](../public/field/potting.webp) | Loop | 15:24 | 803, 617 | The worktable sits beneath the shed window on the pool side. Stacks of black nursery pots and a few nested glazed pots flank the brick paving. |
+| [Blue shed](../public/field/store.webp) | Loop | 16:48 | 823, 652.5 | The double doors face the fruit trees. A timber ramp rises from the mulch to the sill. Follow the passage behind the shed to walk between its back wall and the house. |
 | [Garden arch](../public/field/arch.webp) | Loop | 17:36 | 800, 875 | Black metal ribs curve above the path, almost concealed by leafless vines. |
 | [Rabbit ornament](../public/field/rabbit.webp) | Loop | 17:48 | 817, 886 | A small brown rabbit sits beside the trellis foot and green flags. |

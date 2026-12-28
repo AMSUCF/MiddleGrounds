@@ -1,7 +1,8 @@
 import type {Parts,XYZ} from './batch'
-import {plantable,clearPath,onPaving,inside,hardscape,onWater,onDock,grade,shoreline} from './grounds'
+import {plantable,clearPath,aisleCenter,onPaving,onStone,bedShapes,inside,hardscape,onWater,onDock,grade,shoreline} from './grounds'
 import {floweringShrub,lowFlowers} from './flowers'
 import {cycad,windowBed} from './window-bed'
+import {topRadius,topRing} from './bed-layout'
 import {edibleGarden} from './edible'
 import {fieldDetails} from './field-details'
 import {front,loop} from '../model'
@@ -30,7 +31,7 @@ export function vegetation(parts:Parts){
     // young tree, its name tag and tie visible from the path.
     if(y===0)r=Math.min(r,Math.max(3.9,Math.hypot(x-812,z-782)*.881),
       Math.max(2.21,Math.hypot(x-588,z-837)*.519),Math.max(2.17,Math.hypot(x-605,z-943)*.55),Math.max(1.976,Math.hypot(x-623,z-940)*.617),
-      Math.max(4,Math.hypot(x-358,z-798)*.71),Math.max(2.3,Math.hypot(x-412,z-835)*.588))
+      Math.max(4,Math.hypot(x-358,z-798)*.71),Math.max(2.3,Math.hypot(x-397,z-801)*.588))
     const habit=Math.sin(x*15.22+z*21.481),thin=habit<-.38
     const style=thin?'lance':habit>.7?'herb':'leaf'
     const lean=rand()*tau,tall=1.07+.29*habit
@@ -177,7 +178,7 @@ export function vegetation(parts:Parts){
     }
   }
   // Looping silver filaments and narrow rosettes attached to forks.
-  for(const [x,z] of [[388,508],[450,377],[390,837],[866,400],[802,535],[302,1186]]){
+  for(const [x,z] of [[388,508],[450,377],[390,755],[866,400],[802,535],[302,1255]]){
     for(let j=0;j<7;j++){
       const a=j*2.4,h=11+j*3.7,u=x+4.17*Math.sin(a),v=z+4.17*Math.cos(a)
       for(let n=0;n<11;n++)part('grass',cool[n%4],u,h,v,.396,4+rand()*4,4.53,n*2.4,.41)
@@ -208,28 +209,36 @@ export function vegetation(parts:Parts){
   }
   // Group foliage along the edges visible in each walk. Positions within
   // a clump are illustrative, with deterministic variation for repeat visits.
-  const clearings=[[511,325,9],[474,316,7],[412,812,5],[747,248,5],[841,544,6],[417,533,17],[337,984,4],[356,722,12],[413,667,10],[480,323,11],[412,838,8],[443,462,4],[445,472,23],[438,558,20],[872,664,15],[810,606,39],[841,295,23],[815,574,22],[805,841,21]]
+  const clearings=[[511,325,9],[474,316,7],[399,770,6],[747,248,5],[841,544,6],[417,533,17],[401,921,6],[356,722,12],[413,667,10],[480,323,11],[397,804,10.8],[443,462,4],[445,472,23],[438,558,20],[872,664,15],[860,624,9],[810,606,39],[841,295,23],[815,574,22],[805,841,21]]
   function border(points:number[][],spread:number,dense=false){
     for(let i=1;i<points.length;i++){
       const [x,z]=points[i-1],[a,b]=points[i]
       const len=Math.hypot(a-x,b-z)
       for(let j=0;j<len;j+=dense?1.97:3.1)for(const s of [-1,1]){
         const d=s*(10+rand()*spread)
-        const cx=x+((a-x)*j-(b-z)*d)/len,Z=z+((b-z)*j+(a-x)*d)/len
-        if(!plantable(cx,Z)||clearPath(cx,Z)||(Z>920&&Z<996&&cx>681)||clearings.some(([u,v,r])=>(cx-u)**2+(Z-v)**2<r*r)||hardscape.some(p=>inside(cx,Z,p,4)))continue
-        // The brick pad continues under both sets of pockets. Group
-        // these clumps on its two soil margins, clear of the bench.
-        const [left,,width]=front.towerPatio,right=left+width
-        const X=!inside(cx,Z,front.towerPatio,2)?cx:
-          cx<left+width/2?left-4-.31*(cx-left):right+4+.31*(right-cx)
+        const X=x+((a-x)*j-(b-z)*d)/len,Z=z+((b-z)*j+(a-x)*d)/len
+        if(!plantable(X,Z)||clearPath(X,Z)||(Z>920&&Z<996&&X>681)||clearings.some(([u,v,r])=>(X-u)**2+(Z-v)**2<r*r)||hardscape.some(p=>inside(X,Z,p,4)))continue
+        // Along the clipped beds keep woody stems and large fans out
+        // of the two narrow cross paths. Runners fill the edges below.
+        let span=20
+        if(X<474&&Z>752&&Z<1125){
+          for(let i=0;i<8;i++){
+            const dx=Math.cos(i*pi/4),dz=Math.sin(i*pi/4)
+            for(let r=3;r<span;r+=3){
+              const u=X+r*dx,v=Z+r*dz
+              if(clearPath(u,v)||!plantable(u,v)){span=r;break}
+            }
+          }
+        }
+        if(X>338&&X<373&&Z>1082&&Z<1111)span=Math.min(span,6.33)
         const distance=Math.abs(d)
-        if(distance>20&&rand()>.52)bush(X,Z,6+rand()*(dense?13:8),rand()<.6?dark:green)
-        else if(rand()<.57)blades(X,0,Z,3.4+rand()*8,rand()<.79?.067:.18,rand()<.18?dry:green,17)
+        if(distance>20&&rand()>.52)bush(X,Z,Math.min(span,6+rand()*(dense?13:8)),rand()<.6?dark:green)
+        else if(rand()<.57)blades(X,0,Z,Math.min(span*1.28,3.4+rand()*8),rand()<.79?.067:.18,rand()<.18?dry:green,17)
         else for(let k=0;k<24;k++){
           // Reflect a stray shoot back into its own patch. Don't move
           // the whole clump or change the layout farther along the walk.
           const color=pick(green),dx=jitter(4),dz=jitter(4)
-          const edge=onPaving(X+dx,Z+dz)?-.434:1
+          const edge=onPaving(X+dx,Z+dz)||onStone(X+dx,Z+dz)?-.434:1
           leaf(color,X+dx*edge,0,Z+dz*edge,1.34,1.4+rand()*2,k*2.4,.33+rand())
         }
       }
@@ -237,8 +246,17 @@ export function vegetation(parts:Parts){
   }
   border(loop.route.slice(1,14),35,true)
   border(loop.route.slice(29,44),33,true)
-  border(front.route.slice(18,26),32)
-  border([[292,1046],[303,940],[309,820],[342,775]],21,true)
+  // Start at the bin on the paved terrace, leaving the copper beds open.
+  const terrace=front.route.findIndex(p=>inside(p[0],p[1],front.towerPatio))
+  border(front.route.slice(terrace),32)
+  border([[271,1068],[284,948],[293,914],[313,818],[342,775]],16,true)
+  // Low shrubs separate the two short driveway spurs. The west edge
+  // is a narrow curve of individual squares, clear of both canopies.
+  for(const [u,v,h] of [[435,828,9],[444,842,13],[452,847,9],[435,866,8],[450,883,13],[460,909,11],
+    [390,817,12],[383,828,9],[382,803,8],[394,836,6],[395,952,7],[415,959,8],[432,954,11],[386,969,6],[369,923,6]]){
+    bush(u,v,h,dark)
+    for(let j=0;j<3;j++)blades(u+jitter(4),0,v+jitter(3),3+rand()*4,.15,green,12)
+  }
   // Keep the remaining beds independent of adjustments to this terrace.
   parts.reseed(3394216882)
   border([[581,871],[594,942],[640,937],[691,927],[731,890],[731,860],[674,855]],15)
@@ -465,47 +483,45 @@ export function vegetation(parts:Parts){
   blades(781,0,525,29,.016,[0x487044,0x5e773e,0x939462,0x7c8f6b,0x687e56],83)
   fieldDetails(parts)
   parts.seeded(838,()=>{
-    // The white rabbit sits among runners and larger opposite leaves.
-    // Keep the paving outside the planting pocket.
+    // Low runners meet a bank of larger paired leaves behind the rabbit.
+    // Keep the short entrance path open all the way to the brick turn.
     for(let i=0;i<9;i++){
-      const a=i*.53-1.96
-      const px=412+Math.sin(a)*7,pz=838+Math.cos(a)*6
-      bush(px,pz,6+2*rand(),i%3?green:dark)
+      const a=i*.462-2.16
+      const x=397+Math.sin(a)*6.2,z=804+Math.cos(a)*6.23
+      bush(x,z,6+2*rand(),i%3?green:dark)
     }
-    // The white cast just clears the mat of small round leaves. A few
-    // upright shoots have much longer pointed leaves in opposite pairs.
-    parts.seeded(412838,()=>{
-      for(let k=0;k<178;k++){
-        const a=k*2.399,d=1.497+rand()**.736*6.593
-        const u=412+Math.sin(a)*d,v=838+Math.cos(a)*d
-        if(v<832.22||v>842.647)continue
-        const h=.476+rand()*.847
-        bar(0x758341,[u,.024,v],[u,h,v],.031,true)
-        for(let i=0;i<4;i++){
-          const az=1.572*i+a,l=.438+.471*rand()
-          leaf(pick([0x416028,0x648934,0x7d9c46,0x668531]),u,h-.118*Math.floor(i/2),v,l*.719,l,az,1.193+jitter(.432),'toothed')
-        }
+    for(let k=0;k<166;k++){
+      const a=k*2.399,d=1.497+rand()**.736*6.593
+      const u=397+Math.sin(a)*d,v=804+Math.cos(a)*d
+      if(v<798.22||v>808.647)continue
+      const h=.476+rand()*.847
+      bar(0x758341,[u,.024,v],[u,h,v],.031,true)
+      for(let i=0;i<4;i++){
+        const az=1.572*i+a,l=.438+.471*rand()
+        leaf(pick([0x416028,0x648934,0x7d9c46,0x668531]),u,h-.118*Math.floor(i/2),v,l*.719,l,az,1.193+jitter(.432),'toothed')
       }
-      for(let k=0;k<7;k++){
-        const x=412.53+1.197*k,v=845+jitter(2.341)
-        const point=(t:number):XYZ=>[x+t*.946,13.71*t,v+t*k*.37]
-        bar(0x674e39,point(0),point(1),.086,true)
-        for(let j=1;j<9;j++)for(const s of [0,Math.PI]){
-          const a=s+j*1.618+k
-          leaf(pick(dark),...point(j/8),1.934+jitter(.412),3.794+jitter(.479),a,1.227+jitter(.437),'toothed')
-        }
+    }
+    for(let k=0;k<7;k++){
+      const x=395.53+1.197*k,v=811+jitter(2.341)
+      const point=(t:number):XYZ=>[x+t*.946,13.71*t,v+t*k*.37]
+      bar(0x674e39,point(0),point(1),.086,true)
+      for(let j=1;j<9;j++)for(const s of [0,Math.PI]){
+        const a=s+j*1.618+k
+        leaf(pick(dark),...point(j/8),1.934+jitter(.412),3.794+jitter(.479),a,1.227+jitter(.437),'toothed')
       }
-    })
+    }
     for(let j=0;j<4;j++){
-      const x=405+j*4,z=843+(j%2)*2
+      const x=389+j*4,z=809+(j%2)*2
       bar(0x895333,[x,0,z],[x-.67,11,z],.084)
       for(let k=1;k<=8;k++)for(const side of [0,Math.PI])leaf(pick(dark),x-.074*k,k*1.34,z,1.776,3.45,j+k*1.57+side,1.57,'herb')
     }
+    bar(0x746040,[401.2,0,797.71],[401.34,5.01,797.65],.044)
+    parts.box(0xd8567d,401.28,4.4,797.26,.063,1.04,1.72,-.386,.13,.168)
   })
   // The low potted sage and its counterpart by the terrace have long,
   // widely spaced scarlet lips. The dense firespikes stand farther south.
-  for(const [x,z] of [[787,611],[360,934]]){
-    const pot=x===787
+  for(const [x,z] of [[876,601],[360,934]]){
+    const pot=x===876
     for(let i=0;i<(pot?6:10);i++){
       const u=pot?x-4.5+(i%3)*3.66:x+jitter(6.517)
       const v=pot?z-3+Math.floor(i/3)*3.84:z+jitter(6.14),y=pot?2.528:0
@@ -559,7 +575,10 @@ export function vegetation(parts:Parts){
   cycad(parts,711,949,13.88)
   parts.frame('coontie',710.561,10.327,948.27,19.941,-.215,.624,.531,.923)
   for(const [x,z] of [[687,934],[681,918],[707,916],[697,952],[720,939],[701,938],[687,952],[722,950]])cycad(parts,x+jitter(2),z+jitter(2),10.7)
-  for(let i=0;i<4;i++)cycad(parts,384+jitter(8),1034+jitter(6),11)
+  for(let i=0;i<4;i++)cycad(parts,384+jitter(8),1056+jitter(6),11)
+  parts.seeded(2871063,()=>{
+    for(const [x,z,r] of [[285,1054,10.8],[290,1063,9.23],[281,1072,10.4],[290,1079,8.531]])cycad(parts,x,z,r)
+  })
   parts.seeded(3724,()=>lowFlowers(parts))
   const bluish=[0x52776e,0x547571,0x779589,0x619381]
   for(let j=0;j<13;j++)blades(721+j*2.5,0,943+jitter(6),10,.064,bluish,44)
@@ -572,15 +591,15 @@ export function vegetation(parts:Parts){
   for(const [x,z] of [[681,858],[695,857],[712,861],[728,862],[748,866],[612,852],[608,877],[619,887],[599,883]])bush(x,z,12,dark)
   spikes(747,920,18,0xcd2b39);spikes(639,948,13,0xca3328)
   parts.seeded(22427,()=>windowBed(parts))
-  for(let j=0;j<15;j++)meadowGrass(234+jitter(14),1172+jitter(14),11+rand()*5)
-  for(let j=0;j<10;j++)meadowGrass(284+jitter(15),1041+jitter(10),10+rand()*7)
+  for(let j=0;j<15;j++)meadowGrass(234+jitter(14),1208+jitter(14),11+rand()*5)
+  for(let j=0;j<10;j++)meadowGrass(284+jitter(15),1063+jitter(10),10+rand()*7)
   // Between the candy canes and the pavement Figment walks on short,
   // patchy turf. Small groups of blades and dry runners catch side light.
   parts.seeded(231046,()=>{
     const grass=[0x748638,0x557134,0x8f993d,0x8ba242,0xa4ab5c,0x687d3c,0xb9a86c]
     for(let j=0;j<3207;j++){
-      const x=661+rand()*220,z=933+rand()*92
-      if(z<958&&x<761||z>1005+.00172*(x-852)**2||!plantable(x,z)||clearPath(x,z))continue
+      const x=661+rand()*220,z=933+rand()*132
+      if(z<958&&x<761||z>1050+.00172*(x-852)**2||!plantable(x,z)||clearPath(x,z))continue
       const vigor=.51+.327*Math.sin(x*.209+z*.06)*Math.cos(z*.153)+.242*rand()
       const h=.226+vigor*.675
       for(let k=0;k<4;k++){
@@ -593,9 +612,9 @@ export function vegetation(parts:Parts){
   })
   // Silver groundcover follows the street side of the sidewalk.
   for(let i=0;i<3800;i++){
-    const x=232+rand()*166,z=1201-.52*(x-232)+rand()*21
+    const x=232+rand()*166,z=1280-.617*(x-232)+rand()*26
     if(plantable(x,z)&&!clearPath(x,z)){
-      if(Math.hypot(x-327,z-1164)<8.972)
+      if(Math.hypot(x-327,z-1229)<8.972)
         part('grass',pick(green),x,0,z,.246,.748+rand(),.68,i*2.4,.222+rand()*.27)
       else leaf(pick(cool),x,0,z,1.95,2+rand(),i*2.4,.65+rand())
     }
@@ -604,7 +623,7 @@ export function vegetation(parts:Parts){
     // Short turf around the owl, with the two green marking flags
     // and a few prostrate shoots in the background of the close-up.
     for(let i=0;i<264;i++){
-      const a=i*2.399,r=1.03+6.784*rand(),x=327+Math.sin(a)*r,z=1164+Math.cos(a)*r
+      const a=i*2.399,r=1.03+6.784*rand(),x=327+Math.sin(a)*r,z=1229+Math.cos(a)*r
       if(clearPath(x,z))continue
       for(let j=0;j<11;j++){
         const len=.984+rand()*1.591
@@ -613,27 +632,37 @@ export function vegetation(parts:Parts){
       }
     }
     for(const x of [333.171,331.42]){
-      const y=x>332?7.037:6.334,z=1161.074
+      const y=x>332?7.037:6.334,z=1226.074
       bar(0x204334,[x,0,z],[x+.78,y,z],.054)
       part('cone',0x2c9671,x+.68,y-.954,z,.444,1.938,.138,.206,-.016,-.131)
       part('cone',0x67b79b,x+.524,y-.754,z+.031,.207,1.505,.134,.21,-.049,-.332)
     }
     for(let i=0;i<23;i++){
-      const x=328.35+6.33*rand(),z=1158.964+rand()*2.181
+      const x=328.35+6.33*rand(),z=1223.964+rand()*2.181
       if(clearPath(x,z))continue
       const a=i*2.399
       for(let j=0;j<5;j++)leaf(pick([0x769a43,0xa7b54f,0x537635]),x,.058,z,
         .714,1.198+rand(),a+j*1.32,1.069+rand()*.44,'herb')
     }
   })
-  bar(0x454439,[317,0,942],[317,32,942],.85)
-  for(let j=0;j<34;j++){
-    const x=317+jitter(17),z=942+jitter(15)
-    bush(x,z,6,green,26)
-    for(let k=0;k<5;k++){
-      const u=x+jitter(3),v=z+jitter(3),length=8+rand()*18
-      bar(0x425027,[u,28,v],[u,28-length,v],.13,true)
-      for(let i=0;i<length;i+=1.28)leaf(pick(dark),u,28-i,v,1.86,3.15,k+i*2.4,2.28)
+  const [vineX,vineZ]=front.umbrellas[2]
+  for(let j=0;j<57;j++){
+    const a=j*2.4,r=topRadius*Math.sqrt((j+1)/57)
+    const x=vineX+r*Math.sin(a),z=vineZ+r*Math.cos(a)
+    bush(x,z,6,green,topRing-3)
+    // Leaves cluster in cascades at the rim. Allow glimpses of the
+    // iron waist through the thinner interior shoots.
+    for(let k=0;k<(r>15?5:2);k++){
+      const u=x+jitter(1.71),v=z+jitter(1.71),length=(r>15?9:4)+rand()**1.25*20
+      const tilt=jitter(2.7),curl=jitter(1.27),s=Math.sin(a),c=Math.cos(a)
+      let last:XYZ=[u,topRing-1,v]
+      for(let i=0;i<length;i+=1.32){
+        const t=(i+1.32)/length,d=t*tilt+curl*Math.sin(t*6.7)+.44*Math.sin(3.86*i)
+        const end:XYZ=[u+s*d+c*t,topRing-2.32-i,v+c*d-s*t]
+        bar(0x4e5427,last,end,.117-.051*t,true)
+        leaf(pick(k%3?dark:green),...end,1.849-.515*t,2.56+rand()*.981,k+i*2.4+a,1.998+jitter(.633),'heartleaf')
+        last=end
+      }
     }
   }
   for(let j=0;j<7;j++){
@@ -641,13 +670,110 @@ export function vegetation(parts:Parts){
     bar(0x923d32,[345,0,975],[x,h,z],.19,true)
     for(let k=0;k<9;k++)leaf(pick([0x8d9b4c,0x7e8134,0xaa6443]),x,h,z,2.1,5.3,k*2.4,1.65)
   }
-  blades(361,0,873,6.929,.104)
-  // The planting pocket here ends at x 405, at the driveway margin.
-  meadowGrass(400,881,17,true)
+  blades(371,0,928,6.929,.104)
+  // The tall clump borders the outer edge of the side-door path.
+  meadowGrass(399,898,17,true)
   parts.seeded(401881,()=>{
     for(let i=0;i<153;i++){
-      const u=389+rand()*15.3,v=863+rand()*33
+      const u=390+rand()*13.6,v=871+rand()*41
+      if((v>905&&u<398)||bedShapes.some(b=>b.distance(u,v)<.75))continue
       for(let k=0;k<5;k++)leaf(pick(green),u,0,v,.821+rand()*.44,1.197+rand()*2.135,k*2.4+i,.382+rand())
+    }
+  })
+  // Along both sets of squares the low mat almost covers the margins,
+  // leaving brown bark in the gaps. Reject roots on the actual slabs.
+  parts.seeded(398789,()=>{
+    function patch(x:number,z:number,w:number,d:number,count:number,height:number){
+      for(let j=0;j<count;j++){
+        const u=x+jitter(w),v=z+jitter(d)
+        if(onStone(u,v)||onPaving(u,v)||!plantable(u,v))continue
+        const a=j*2.399,b=.52+.32*Math.sin(.754*u+.335*v)+rand()*.374
+        const h=.181+height*b*(aisleCenter(u,v)?.056:1)
+        const tip:XYZ=[u+.69*Math.sin(a),h,v+.72*Math.cos(a)]
+        bar(0x6e813b,[u,.012,v],tip,.041,true)
+        for(let m=0;m<4;m++){
+          const r=.228+m*.256,az=a+m*2.72
+          const len=.958+rand()*.839
+          leaf(pick(m<2?dark:green),u+(tip[0]-u)*r,h*r,v+(tip[2]-v)*r,len*(j%7?.59:.293),len,az,
+            1.54-r*.367+jitter(.349),j%7?'toothed':'lance')
+        }
+      }
+    }
+    for(const chain of [front.terraceStones,front.doorStones]){
+      for(const [x,z,deg] of chain){
+        const a=deg*pi/180
+        for(const side of [-1,1])patch(x-side*Math.sin(a)*8,z+side*Math.cos(a)*8,4.611,4.633,47,z>900?2.674:2.212)
+      }
+    }
+    for(const [x,z,w,d,n,h] of [[446,807,21,6,182,3.94],[435,776,18,5,167,2.69],
+      [430,863,6,55,322,3.86],[402,829,4,13,78,2.28],[385,922,6,4,55,1.87],
+      [385,983,16,13,186,3.38],[344,952,6,20,81,3.34],[371,966,6,10,67,2.71],
+      [370,882,11,16,98,2.15],[389,861,12,5,56,2.4],[339,807,13,8,83,3.7],
+      [376,812,9,11,136,4.38],[349,842,8,7,84,2.49]])patch(x,z,w,d,n,h)
+    parts.seeded(392892,()=>{
+      // From the path the raised corner shows through a mass of low
+      // runners. Taller stems and violet sprays sit behind the hoops.
+      for(const [x,z,w,d,count,h] of [[377,921,11,3,151,2.66],[393,901,9,10,116,4.11],
+        [364,916,8,6,156,2.68],[378,901,6,6,92,3.91],[395,879,6,11,144,3.54],
+        [370,869,9,5,101,2.47],[357,842,13,17,156,3.78],[332,901,8,4,67,2.7]]){
+        patch(x,z,w,d,count,h)
+      }
+      for(let i=0;i<88;i++){
+        const x=393+jitter(9),z=890+jitter(15)
+        if(!plantable(x,z)||clearPath(x,z))continue
+        const a=i*2.399,h=9+rand()*14.66,lean=rand()*5.38
+        let last:XYZ=[x,0,z]
+        for(let j=1;j<=8;j++){
+          const t=j/8,theta=a+.72*Math.sin(j)
+          const u=x+t*lean*Math.cos(theta),y=h*t,v=z+t*lean*Math.sin(theta)
+          bar(i%5?0x65532f:0xb39368,last,[u,y,v],.087-.052*t,true)
+          if(i%5&&j%5)for(const side of [0,pi]){
+            const len=.914+rand()*2.04
+            leaf(pick(j<4?dark:green),u,y,v,len*.477,len,a+side+1.57*j,1.176+jitter(.67),'toothed')
+          }
+          if(i%4===1&&j>6)for(let k=0;k<5;k++){
+            const phi=k*tau/5
+            part('petal',k%2?0x9045a2:0x783585,u+.207*Math.sin(phi),y+.122*Math.sin(phi),v+.231*Math.cos(phi),
+              .137,.171,.215,phi,.415)
+          }
+          last=[u,y,v]
+        }
+      }
+      for(const [x,z,h] of [[354,872,3.21],[348,873,3.92],[342,853,2.88],[336,847,3.7]]){
+        if(plantable(x,z))blades(x,0,z,h,.083,green,63)
+      }
+    })
+    // Tiny blue flowers spread between the last pale elbow and the
+    // inside of the bend. The dark hose still shows against the bark.
+    parts.seeded(358928,()=>{
+      for(let i=0;i<253;i++){
+        const a=i*2.4,r=Math.sqrt(rand()),u=11.21*r*Math.sin(a),v=4.67*r*Math.cos(a)
+        const x=356.47+u+.49*v,z=928.84+v-.47*u
+        if(!plantable(x,z)||onStone(x,z)||clearPath(x,z))continue
+        const h=1.18+(1-r*r)*2.13+rand()*1.09
+        const top:XYZ=[x+.83*Math.sin(a),h,z+.71*Math.cos(a)]
+        bar(0x4e6436,[x,0,z],top,.055,true)
+        for(let n=0;n<8;n++){
+          const t=.16+n*.118,az=a+n*2.387
+          leaf(pick([0x284e3a,0x395c36,0x4e743c,0x698648]),x+t*(top[0]-x),h*t,z+t*(top[2]-z),
+            .463+rand()*.253,.82+rand()*.65,az,1.184+rand()*.589,'herb')
+        }
+        if(i%3===0)continue
+        const c=pick([0x6985d2,0x7e93ef,0x6188de,0x8d9dee])
+        for(let j=0;j<5;j++){
+          const phi=a+j*tau/5
+          part('petal',c,top[0]+.149*Math.sin(phi),h+.072,top[2]+.149*Math.cos(phi),.161,.075,.188,phi,-.224)
+        }
+        part('disc',0xf4edcc,...top,.106,.18,.106)
+      }
+    })
+    // Low meadow stems fade out into the sidewalk bend. The interior
+    // at the feet of the wire panels remains exposed, pine-strewn mulch.
+    for(const [x,z,h] of [[241,1152,9],[254,1169,6],[245,1178,8],[290,1171,5],[305,1166,4],
+      [330,1155,4],[376,1129,6],[383,1115,10],[370,1086,9],[277,1076,7],[281,1048,11],
+      [243,1227,7],[284,1195,6],[300,1188,7],[320,1172,8],[336,1167,6],[357,1157,7]]){
+      meadowGrass(x,z,h)
+      patch(x,z,h,h,36,2.45)
     }
   })
 }

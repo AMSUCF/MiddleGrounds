@@ -9,7 +9,7 @@ import {checkCircuit} from './check-circuit.mjs'
 import {circuit,halts,animalCode,duration,clockText} from '../app/tour/circuit.ts'
 import {wildlife} from '../app/wildlife/records.ts'
 import {closeupIds} from '../app/model.ts'
-import {heights,allowed,onDock,spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
+import {heights,allowed,clearPath,onPaving,onStone,stoneRise,onDock,spawn, areaAt, elevation, shoreline, grade, dockY, waterY} from '../app/tour/grounds.ts'
 import {callLevel,recording} from '../app/birds/calls.ts'
 import {hearingRadius,listenAt} from '../app/tour/sound.ts'
 import {pollinators,photographed,photoFrames} from '../app/wildlife/records.ts'
@@ -19,7 +19,7 @@ import {albumPlants} from '../app/album-plants.ts'
 import {items, tourOrder, zone, front, loop, imageFor} from '../app/model.ts'
 
 const messages=[]
-const step=3, width=319, height=426
+const step=3, width=319, height=462
 const idx=(x,z)=>Math.round(z/step)*width+Math.round(x/step)
 const visited=new Uint8Array(width*height)
 const queue=[idx(...tourOrder[0].start)]
@@ -62,6 +62,47 @@ for(let i=1;i<line.length;i++){
     if(last>height+.001||height-last>.22)messages.push('Unexpected rise at '+i+' sample '+n)
     last=height
   }
+}
+// Test the actual ground mask, including the two corners of the side
+// walk and the passage in the gap behind the shed. Check across the
+// passage as well as down the center so a thin gap can't pass the test.
+for(const [x,z,expected] of [[468,791,true],[435,791,true],[414,891,true],[428,848,false],
+  [449,909,false],[435,929,true],[432,962,false],[386,987,true],[358,1008,true],
+  [366,946,false],[341,866,false],[324,1044,true],[358,1052,true],[374,1052,false],
+  [364,1136,false],[331,1228,false],[394,1188,true],[430,1199,true],[441,1210,false],
+  [348,1261,false],[698,1107,false],[769,1125,false],[766,625,true],[803,601,true],[835,653,false]]){
+  if(onPaving(x,z)!==expected)messages.push('Check ground at '+x+', '+z)
+}
+// Follow both margins, including the driveway crossing. A single
+// coincident centerline could conceal a narrowing at a segment join.
+for(let i=1;i<front.sidewalk.length;i++){
+  const [x,z]=front.sidewalk[i-1],[u,v]=front.sidewalk[i],d=Math.hypot(u-x,v-z)
+  for(let k=.5;k<d;k++)for(const offset of [-9,0,9]){
+    const a=x+((u-x)*k-(v-z)*offset)/d,b=z+((v-z)*k+(u-x)*offset)/d
+    if(!onPaving(a,b)||!clearPath(a,b))messages.push('Broken sidewalk at '+a+', '+b)
+  }
+}
+for(let i=1;i<front.curb.length;i++){
+  const [x,z]=front.curb[i-1],[u,v]=front.curb[i]
+  for(let j=0;j<24;j++){
+    const a=x+(u-x)*j/24,b=z+(v-z)*j/24
+    if(onPaving(a,b+1)||allowed(a,b+1))messages.push('Path extends into road at '+a+', '+b)
+  }
+}
+for(let z=605;z<=683;z++)for(const x of [760,765,770]){
+  if(!allowed(x,z)||!clearPath(x,z))messages.push('Blocked shed passage at '+x+', '+z)
+}
+for(let x=765;x<842;x++){
+  if(!allowed(x,601))messages.push('Blocked potting aisle at '+x)
+}
+for(const [x,z] of [...front.doorStones,...front.terraceStones]){
+  if(!allowed(x,z)||!clearPath(x,z)||!onStone(x,z)||Math.abs(elevation(x,z)-grade(x,z)-stoneRise)>.001)
+    messages.push('Missing or obstructed stone at '+x+', '+z)
+}
+const [toe,edge,run,widthRamp]=loop.shed.ramp
+for(let i=0;i<16;i++){
+  const x=toe+run*(i+1)/16,z=edge+widthRamp/2
+  if(!allowed(x,z)||Math.abs(elevation(x,z)-loop.shed.rise*(15-i)/16)>.01)messages.push('Check ramp at '+x)
 }
 messages.push(...checkCircuit())
 let last=-100

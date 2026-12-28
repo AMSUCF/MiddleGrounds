@@ -43,7 +43,7 @@ export const meters = .3048/plan.crs.unitsPerFoot
 export const closeupIds=new Set([
   'camellia-frog','gargoyle','canopy-oak','pine','fan','multi','bowl','rock','hoop','pier','boathouse','potting',
   'steps','screen','threshold','dock','seat','dish','stone-cluster','trays','store','arch',
-  'heron','figure','stone-post','metal','racks','nursery','spike','red-pots','sage','ginger','lobed','carambola','beautyberry',
+  'heron','figure','stone-post','metal','white-bed','service','racks','nursery','spike','red-pots','sage','ginger','lobed','carambola','beautyberry',
   'tail','pentas','cream-pink','buddha','bath-pepper','lavender-buds','coral-cup','white-spire',
   'water-lily','purple-fans','moon-orchid','orange-rays','white-cluster','frog','ripe-berry',
   'tower-berries','fruit-truss','sunshine-mimosa','blue-pot','planter-face','white-rabbit','rabbit',
@@ -56,6 +56,8 @@ export const relatedViews:Record<string,string[]>={
   'yellow-alder':['serrated'],serrated:['yellow-alder'],
   'garden-ginger':['myoga','ginger'],myoga:['garden-ginger'],
   'aquatic-milkweed':['white-cluster'],
+  service:['side-units','stones','white-rabbit'],stones:['service','trellis-lamp'],
+  'white-bed':['hoop','shoots','trellis-tap'],hoop:['white-bed','canopy'],
   'tower-berries':['ripe-berry','towers'],'ripe-berry':['tower-berries','towers'],towers:['ripe-berry','tower-berries'],
   'purple-stars':['lavender-buds'],'lavender-buds':['purple-stars'],
   'purple-fans':['strap'],strap:['purple-fans'],'water-lily':['pads'],pads:['water-lily'],

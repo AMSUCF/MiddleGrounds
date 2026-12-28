@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {front} from '../model'
 import {sculpt} from '../birds/shape'
 import type {Parts, XYZ} from './batch'
 
@@ -111,11 +112,11 @@ function grumichama({frame,part,bar,beam,leaf,limb,rand,seeded,place}:Parts){
 }
 
 function beans({bar,leaf,part,rand,frame,place}:Parts){
-  // Terrace bed, front walk 5:36. A long petiole ends in three leaflets.
+  // Long bed by the lawn, front walk 5:36. A long petiole ends in three leaflets.
   const center=302,z=893
   const colors=[0x7ba42e,0x518121,0x749434,0x9cb840,0x528939]
   for(let i=0;i<29;i++){
-    const a=2.4*i,r=7.9*Math.sqrt(i/29)
+    const a=2.4*i,r=5.8*Math.sqrt(i/29)
     const x=center+r*Math.sin(a),v=z+r*Math.cos(a),h=2.2+rand()*3.48
     const at=(t:number):XYZ=>[x+1.43*Math.sin(a+t*2.71)*t,h*t,v+t*1.53*Math.cos(a+t*2.71)]
     for(let j=0;j<5;j++){
@@ -191,6 +192,11 @@ function redStems({part,bar,leaf,frame,rand}:Parts){
 }
 export function fieldDetails(parts:Parts){
   parts.seeded(102889,()=>grumichama(parts))
-  parts.seeded(336,()=>beans(parts))
+  // The bright green row is on the right looking out across the
+  // lawn. The pods hang over the last pocket, near the small figure.
+  const row=front.beds.find(b=>b.kind==='bean')!
+  const a=row.turn*Math.PI/180
+  parts.seeded(336,()=>parts.local(row.x+11*Math.cos(a),row.z+11*Math.sin(a),
+    row.turn-90,()=>beans(parts),302,893,row.height-.47))
   parts.seeded(896,()=>redStems(parts))
 }

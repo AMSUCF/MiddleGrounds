@@ -1,4 +1,4 @@
-import {raisedBed,sprays} from './copper'
+import {planting} from './planting'
 import {winter} from './winter'
 import {stoneBases} from './stone'
 import {grade} from './grounds'
@@ -101,147 +101,65 @@ export function frontBorder(parts:Parts){
 }
 
 export function kitchenBeds(parts:Parts){
-  const {part,bar,ball,box,leaf,rand}=parts
-  parts.seeded(170206,()=>sprays(parts))
-  const rail=0x32332e,white=0xe8e4d9,pi=Math.PI
-  // A sunken perforated insert and four feet on the terracotta trough.
-  box(0x452e24,367,.82,1020,6.6,.57,19.6)
-  for(const side of [-1,1]){
-    box(0xbd6441,367+side*3.29,2.99,1020,.39,4.78,20,0,0,-.055*side)
-    box(0xda8050,367+side*3.45,5.34,1020,.52,.46,20.57)
-    box(0xc06b47,367,2.99,1020+side*9.8,6.64,4.78,.39)
-    box(0xda8050,367,5.34,1020+side*10,7.29,.46,.52)
-    for(const v of [-1,1])part('disc',0x332d29,367+side*2.8,.44,1020+8.7*v,.68,.88,.68)
-  }
-  for(let i=0;i<31;i++)box(0x352e29,367,2.1,1011+i*.6,6.18,.17,.203)
-  for(let j=0;j<=10;j++)box(0x50473e,364+j*.6,2.13,1020,.187,.158,18.55)
-  // Rounded corrugated panels. The pale elbow shares its soil level with
-  // the long bed. Only the fence-side bed holds propagation trays.
-  for(const bed of [...front.beds,{id:'tray',rect:[319,716,18,49],kind:'tray'}]){
-    const [a,b,w,d]=bed.rect,x=a+w/2,z=b+d/2
-    const light=bed.kind==='shoot'||bed.kind==='tray'
-    function layer(c:number,y:number,h:number,inset:number,top=false){
-      const r=4.75-inset
-      part(top?'loam':'box',c,x,y,z,w-9.5,h,d-2*inset)
-      part(top?'loam':'box',c,x,y,z,w-2*inset,h,d-9.5)
-      for(const i of [-1,1])for(const k of [-1,1])
-        part(top?'soil':'disc',c,x+i*(w/2-4.75),y,z+k*(d/2-4.75),r,h,r)
-    }
-    if(light){
-      layer(0xaca99b,4,8,.47)
-      for(let j=0;j<5;j++)layer(white,.74+j*1.55,1.06,0)
-      layer(0xd4d3c4,8.02,.42,-.12)
-    }else parts.seeded(x+z,()=>raisedBed(parts,x,z,w,d))
-    layer(0x493327,8.27,.16,.53,true)
-    if(!light)parts.seeded(x*100+z,()=>{
-      for(let i=0;i<w*d*.454;i++){
-        const u=x+(rand()-.5)*(w-2.72),v=z+(rand()-.5)*(d-2.72)
-        if(Math.hypot(Math.max(0,Math.abs(u-x)-w/2+4.75),Math.max(0,Math.abs(v-z)-d/2+4.75))>3.71)continue
-        part('herb',[0x78513d,0x634128,0x332822,0xb47b49,0x493426,0x624739][i%6],u,8.362+rand()*.093,v,
-          .261+.626*rand(),.35+rand()*1.25,.177+.333*rand(),rand()*2*pi,1.44+.235*rand(),(rand()-.5)*.656)
-      }
-    })
-    for(let j=0;j<125;j++)ball(j%2?0x36281e:0x805841,a+3+rand()*(w-6),8.33,b+3+rand()*(d-6),.24,.14,.29)
-    if(bed.kind==='tray'){
-      // Flats with round seed cells, two short nursery labels and loose
-      // starter pots at the far end. Specks of perlite sit in the soil.
-      for(const s of [-1,1]){
-        bar(rail,[x+s*w/2,8.34,b+4.75],[x+s*w/2,8.34,b+d-4.75],.157)
-        for(let k=0;k<5;k++)for(const q of [14,32])part('bud',0x83827e,x+s*(w/2+.03),.942+k*1.55,b+q,.154,.19,.196)
-      }
-      // Every cell in a flat sits at the same height, including the
-      // downstream row on the gently sloping garden floor.
-      parts.level(grade(x,z),()=>parts.seeded(230716,()=>{
-        for(let j=0;j<426;j++){
-          const u=x+(rand()-.5)*(w-1.6),v=b+1.5+rand()*(d-3)
-          if(Math.abs(u-x)>5&&(v<b+3.4||v>b+d-3.4))continue
-          part('herb',[0x63412b,0xb1845c,0x563c2a,0x84603a,0x48352b][j%5],
-            u,8.371+.17*rand(),v,.288+rand()*.704,.331+rand()*1.42,.177+rand()*.498,
-            rand()*2*pi,1.419+.225*rand(),(rand()-.5)*.681)
-        }
-        function cell(u:number,v:number,loose=false){
-          part('pot',loose?0x423f39:0x2f2c2e,u,9.741,v,1.57,2.49,1.57)
-          part('disc',0x1f2023,u,10.908,v,1.483,.119,1.483)
-          part('disc',0x30241e,u,10.97,v,1.322,.042,1.322)
-          for(let k=0;k<54;k++){
-            const a=k*2.4+rand(),r=Math.sqrt(rand())*1.27
-            part('round',[0xede6d5,0x674c37,0x978872,0x41291d,0x322119,0xb69678][k%6],
-              u+r*Math.cos(a),10.994+.061*rand(),v+r*Math.sin(a),.026+rand()*.11,.047+rand()*.071,.042+rand()*.128,a)
-          }
-          if(loose)part('disc',rail,u,8.577,v,1.089,.458,1.089)
-        }
-        for(let i=0;i<3;i++){
-          const n=i===2?2:3,m=i===2?3:4,c=b+7.429+i*12.194
-          box(0x232226,x,8.681,c,m*3.51,.39,n*3.51)
-          box(0x414043,x,10.654,c,m*3.51,.232,n*3.51)
-          for(let k=0;k<m-1;k++)for(let j=0;j<n-1;j++){
-            part('disc',0x171617,x+(k-(m-2)/2)*3.51,10.779,c+(j-(n-2)/2)*3.51,.156,.032,.156)
-          }
-          for(let k=0;k<m;k++)for(let j=0;j<n;j++)cell(x+(k-(m-1)/2)*3.51,c+(j-(n-1)/2)*3.51)
-          for(const s of [-1,1]){
-            const u=x+s*(m-1)*1.72,v=c+s*(n-1)*1.644
-            const yaw=.34*s+.07*i,flat=s>0||i===1
-            part('brick',0xeeeae7,u,11.374,v,2.123,.998,.054,yaw,flat?-1.321:-.366)
-            box(0xe8e7dd,u,11.084,v+.121,.433,.994,.083,yaw,-.327)
-            if(flat)for(let n=0;n<11;n++){
-              const d=(n-5)*.107
-              box(0x757575,u+d*Math.cos(yaw),11.434,v-d*Math.sin(yaw),.03+rand()*.052,.023,.13+rand()*.16,yaw,.216)
-            }
-            if(i===1)leaf(0x956c45,u-5*s,11.132,v-1.737*s,1.001,2.146,2.788,1.468,'wax')
-          }
-        }
-        cell(x+2.818,b+37.378,true);cell(x-1.718,b+38.52,true)
-        for(let j=0;j<4;j++){
-          const a=j*1.571,tip:XYZ=[x+Math.cos(a)*5,14+j*2,b+43+Math.sin(a)*4]
-          bar(0x765737,[x,10,b+42],tip,.111,true)
-          for(let n=0;n<8;n++)leaf([0x648336,0x427033,0x375128][n%3],tip[0],tip[1]-n*.613,tip[2],1.678,2.871,a+n*2.4,1.22,'leaf')
-        }
-      }))
-      bar(0x61422d,[x,8,b+41],[x,28,b+41],.34)
-      box(0x1e9b81,x,20,b+41,2.42,.74,.8)
-    }
-    if(bed.kind==='wire'||bed.kind==='tomato'){
-      for(let i=0;i<=12;i++)box(i%6?0xb6b5ae:rail,x,21,b+i*d/12,i%6?.14:.5,26,i%6?.14:.5)
-      for(let i=0;i<=6;i++)box(0xb6b5ae,x,9+i*4,b+d/2,.14,.14,d)
-    }
-    if(bed.kind==='herb')for(const dz of [-4,4])box(0x292928,x,8.54,z+dz,w-2,.44,.44)
-  }
-
+  const {part,bar,leaf,rand}=parts
+  const rail=0x32332e,pi=Math.PI
+  planting(parts)
+  parts.seeded(1071,()=>propagationTray(parts))
+  parts.seeded(3461072,()=>{
+    rollingPlanter(parts,front.trough,false)
+    rollingPlanter(parts,front.coveredTrough,true)
+    terraceVine(parts)
+  })
   parts.seeded(3201004,()=>patioBench(parts))
   parts.seeded(3751020,()=>patioMargin(parts))
-  // Offset rows of tapered pockets on a black base, with runners spilling
-  // out between them. The red tower has seven tiers in the front video.
+  // Four deep tiers and a capped center on the cream planter, seven
+  // short tiers on the red one. Offset successive rings by half a pocket.
   for(const tower of [front.towers.red,front.towers.pale]){
     const [x,z]=tower,red=tower===front.towers.red
-    const c=red?0xed5964:0xe7c4aa
-    part('disc',rail,x,.68,z,5.7,1.35,5.7)
-    for(let n=0;n<7;n++){
-      const y=1.25+n*3.45
-      part('pot',c,x,y+1.78,z,4.6,3.64,4.6)
+    const c=red?0xd0555b:0xd8ccb7
+    const size=front.towerRadius/6.81,r=size*2.31,tier=red?3.05:4.68,levels=red?7:4
+    part('pole',rail,x,.55,z,5.7*size,1.07,5.7*size)
+    if(!red){
+      const y=1.05+levels*tier
+      part('pole',0xd7cbb8,x,y+.551,z,2.949,1.041,2.949)
+      part('pole',0xe8d9ba,x,y+1.066,z,3.11,.321,3.11)
+      part('pole',0xcfc4ae,x,y+1.251,z,2.592,.08,2.592)
+    }
+    for(let n=0;n<levels;n++){
+      const y=1.05+n*tier,lip=y+tier,top=n===levels-1
+      part('pot',c,x,y+tier*.5,z,4.6*size,tier+.133,4.6*size)
+      if(top&&red)part('soil',0x37291f,x,lip-.22,z,4.221*size,.153,4.221*size)
       for(let j=0;j<6;j++){
-        const a=j*pi/3+(n%2)*pi/6,u=x+4.38*Math.sin(a),v=z+4.38*Math.cos(a)
-        part('pot',c,u,y+1.72,v,2.31,3.45,2.31)
-        part('disc',c,u,y+3.45,v,2.43,.25,2.43)
-        part('soil',0x35271c,u,y+3.61,v,2.12,.1,2.12)
+        const a=j*pi/3+(n%2)*pi/6,u=x+size*4.38*Math.sin(a),v=z+size*4.38*Math.cos(a)
+        part('pot',c,u,y+tier*.5,v,r,tier,r)
+        part('disc',c,u,lip,v,2.43*size,.137,2.43*size)
+        part('soil',0x35271c,u,lip+.091,v,2.198*size,.1,2.198*size)
         parts.seeded(x*1021+n*17+j,()=>{
+          if(top&&red){
+            for(let i=0;i<9;i++){
+              const len=1.973+2.04*rand()
+              leaf([0x92b143,0xbbc554,0xd3dc76,0x97ad44][i%4],u,lip+.111,v,
+                .767+rand()*.559,len,a+i*2.4,.245+.68*rand(),'toothed')
+            }
+          }
           for(let i=0;i<24;i++){
-            const az=i*2.399,r=Math.sqrt(rand())*2.027
+            const az=i*2.399,r=Math.sqrt(rand())*2.027*size
             part('round',i%6===0?0xb6b0a7:i%2?0x76462e:0x433329,
-              u+r*Math.sin(az),y+3.666,v+r*Math.cos(az),.065+.095*rand(),.074,.119,az)
+              u+r*Math.sin(az),lip+.152,v+r*Math.cos(az),.05+.061*rand(),.053,.083,az)
           }
         })
-        if(n<2&&rand()>.4)continue
+        if(top&&red||n<2&&rand()>(red?.43:.61))continue
         for(let k=0;k<3;k++){
-          const yaw=a+(k-1)*1.17,h=n===6?3.7:1.88
-          const tip:XYZ=[u+Math.sin(yaw)*3.02,y+3.55+rand()*h,v+Math.cos(yaw)*3.02]
-          bar(0x607939,[u,y+3.53,v],tip,.053,true)
+          const yaw=a+(k-1)*1.17,h=top?3.26:1.94
+          const tip:XYZ=[u+Math.sin(yaw)*2.49,lip+.167+rand()*h,v+Math.cos(yaw)*2.49]
+          bar(0x607939,[u,lip+.12,v],tip,.053,true)
           if(!k&&(n+j)%3===0)parts.seeded(x*101+n*31+j,()=>{
             // Thin, jointed runners fall between the offset tiers.
-            const start:XYZ=[u,y+3.614,v],dx=Math.sin(a),dz=Math.cos(a)
+            const start:XYZ=[u,lip+.16,v],dx=Math.sin(a),dz=Math.cos(a)
             let last=start
             for(let s=1;s<=9;s++){
-              const t=s/9,r=3.968*(1-(1-t)**5)
-              const end:XYZ=[u+r*dx+1.131*t*t*dz,y+3.614+1.19*Math.sin(4.1*t)-(n===0?2.36:5.34)*t*t,v+r*dz-.935*t*t*dx]
+              const t=s/9,r=3.127*(1-(1-t)**5)
+              const end:XYZ=[u+r*dx+1.131*t*t*dz,lip+.16+1.19*Math.sin(4.1*t)-(n===0?2.36:5.34)*t*t,v+r*dz-.935*t*t*dx]
               bar(0x956035,last,end,.044-.021*t,true)
               if(s===8)for(const q of [-1,0,1])
                 leaf(q?0x659431:0x92ba47,...end,1.225,1.771,a+q*1.08,1.08+.29*q,'strawberry')
@@ -250,13 +168,13 @@ export function kitchenBeds(parts:Parts){
           })
           const lean=red?.214*Math.sin(n*1.687+j*2.26+k*2.661):0
           for(let l=-1;l<=1;l++)leaf((red?[0x73a830,0x92c441,0xc4d355]:[0x305922,0x365b2a,0x627f31])[l+1],
-            ...tip,l?1.611:1.924,l?2.15:2.48,yaw+1.137*l,1.02+rand()*1.18+lean,'strawberry')
+            ...tip,l?1.123:1.411,l?1.857:2.126,yaw+1.137*l,1.02+rand()*1.18+lean,'strawberry')
           if(red&&k===0&&(j===0&&n===4||j===1&&n===2||j===5&&n===3))parts.seeded(513*j+n,()=>{
             const yaw=a+(n===2?.265:-.34),dx=Math.sin(yaw),dz=Math.cos(yaw)
-            let last:XYZ=[u,y+3.649,v]
+            let last:XYZ=[u,lip+.179,v]
             for(let i=0;i<12;i++){
               const t=(i+1)/12,d=4.076*Math.sin(t*1.94)
-              const next:XYZ=[u+d*dx+t*t*.68,y+3.649+1.342*Math.sin(t*3.14)-t*t*5.246,v+d*dz+.421*t]
+              const next:XYZ=[u+d*dx+t*t*.68,lip+.179+1.342*Math.sin(t*3.14)-t*t*5.246,v+d*dz+.421*t]
               bar(0x737533,last,next,.048,true)
               if(i===3||i===8||i===11)for(let s=-1;s<=1;s++)
                 leaf([0x9db839,0xacc742,0xc4ce68][1+s],...next,1.227,1.884,
@@ -268,37 +186,159 @@ export function kitchenBeds(parts:Parts){
       }
     }
   }
-  parts.frame('hoop',353,19.934,817,47.86,2.493,-.093,.758,.931,1.159)
-  parts.seeded(353830,()=>vineBeds(parts))
-  // Flared black steel and suspended red trays (garden loop 0:23).
-  for(let i=0;i<24;i++){
-    const a=i*pi/12,u=Math.cos(a),v=Math.sin(a)
-    if(i%4===0){
-      const node=(t:number):XYZ=>{
-        const r=4+10*(1-Math.cos(t*pi*.5))
-        return [353+u*r,15+19*Math.sin(t*pi*.5),817+v*r]
+}
+
+// The open planter at 4:52 has a black perforated floor and casters.
+// At the other edge of the brick pad a dark cover fits around live stems.
+function rollingPlanter(p:Parts,rect:number[],covered:boolean){
+  const {part,bar,box,leaf,rand}=p
+  const [x,z,w,d]=rect,a=w/2,b=d/2,clay=0xc26b46
+  p.local(x+a,z+b,covered?0:front.troughTurn,()=>{
+    box(0x59382a,0,1.244,0,w-.288,.356,d-.442)
+    for(const s of [-1,1]){
+      box(clay,s*(a-.198),3.06,0,.331,3.93,d-.18,0,0,-.078*s)
+      box(0xdc855f,s*a,5.036,0,.46,.319,d+.358)
+      box(clay,0,3.063,s*(b-.181),w-.21,3.935,.352,0,.079*s)
+      box(0xd97d54,0,5.036,s*b,w+.331,.329,.497)
+      for(const k of [-1,1]){
+        const u=s*(a+.558),v=k*(b-1.971)
+        box(0xcc7044,u,1.449,v,2.769,.883,1.069,0,0,-s*.39)
+        part('disc',0x2d2a26,u+s*.849,.599,v,.61,.74,.61,0,0,Math.PI/2)
+        part('disc',0x45423b,u+s*1.226,.599,v,.31,.09,.31,0,0,Math.PI/2)
       }
-      parts.beam(rail,[353+u*4,0,817+v*4],node(0),.692,.346)
-      parts.beam(rail,node(0),node(.1),.692,.346)
-      parts.seeded(5678+i,()=>{
-        for(let j=1;j<9;j++)parts.beam(rail,node(j/10),node((j+1)/10),.692,.346)
-      })
-      parts.beam(rail,node(.9),node(1),.692,.346)
     }
-    for(const [y,r] of [[9,4],[15,4],[34,14]]){
-      const pos=(j:number):XYZ=>[353+r*Math.cos(a+j*pi/36),y,817+r*Math.sin(a+j*pi/36)]
-      parts.beam(rail,pos(0),pos(1),.283,.5)
-      parts.seeded(34232+i,()=>{
-        for(const j of [1,2])parts.beam(rail,pos(j),pos(j+1),.283,.5)
-      })
+    if(!covered){
+      part('pole',0x242424,a-1.31,3.818,b-1.26,.47,3.56,.47)
+      part('disc',0x8c8174,a-1.31,5.63,b-1.26,.523,.188,.523)
+      part('disc',0x141416,a-1.31,5.744,b-1.26,.349,.132,.349)
+      for(let v=-b+.6;v<b-.5;v+=.423)box(0x352e29,0,2.1,v,w-.752,.17,.181)
+      for(let u=-a+.6;u<a-.5;u+=.473)box(0x50473e,u,2.132,0,.177,.144,d-.883)
+      return
+    }
+    part('bag',0x282724,0,4.71,0,w+.42,1.33,d+.61)
+    for(const i of [-1,1])bar(0x736855,[1.88,4.54,i*(b-1)],[2.15,29.35,i*(b-1)],.119)
+    for(let i=0;i<13;i++){
+      const u=rand()*4.2-2.1,v=(d-3)*(rand()-.5),high=13+rand()*14
+      let last:XYZ=[u,5,v]
+      for(let j=1;j<=13;j++){
+        const a=j*2.4+i,t=j/13
+        const q:XYZ=[u+t*4.77*Math.sin(i)+.396*Math.cos(a),5+high*t,v+t*6.85*Math.cos(i)]
+        bar(0x796c40,last,q,.164-.107*t,true)
+        const tip:XYZ=[q[0]+3.674*Math.sin(a),q[1]+1.283,q[2]+3.674*Math.cos(a)]
+        bar(0x6c8240,q,tip,.059,true)
+        if(j>2)for(let k=-1;k<2;k++)leaf([0x456726,0x64832b,0x89ab36][k+1],...tip,
+          .911+rand()*.725,1.867+rand()*1.063,a+k*1.473,1.181+rand()*.756,'toothed')
+        last=q
+      }
+    }
+    part('pot',0x75746a,-1.16,1.349,b+2.94,1.64,2.73,1.64)
+    part('soil',0x493624,-1.16,2.571,b+2.94,1.467,.176,1.467)
+    for(let i=0;i<9;i++)leaf(0x649134,-1.16,2.611,b+2.94,.721,2.71,i*2.4,.581+rand(),'herb')
+    part('boulder',0xb19b70,-4.76,1.57,b+2.2,2.12,2.937,1.02,.213,.338)
+  })
+}
+
+// The pointed support seen over the dark fronds when the camera turns
+// from the bin toward the lawn is separate from the broad umbrella frames.
+function terraceVine({bar,part,leaf,rand}:Parts){
+  const [x,z,r,h]=front.obelisk
+  const point=(a:number,t:number):XYZ=>{
+    const radius=r*(1-Math.max(0,(t-.639)/.361)**2)
+    return [x+radius*Math.sin(a),t*h,z+radius*Math.cos(a)]
+  }
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2
+    for(let j=0;j<16;j++)bar(0x272425,point(a,j/16),point(a,(j+1)/16),.168)
+  }
+  for(const k of [.28,.642,.831])for(let i=0;i<28;i++)
+    bar(0x302d2e,point(i*Math.PI/14,k),point((i+1)*Math.PI/14,k),.123)
+  part('bud',0x34302f,x,h+.23,z,.572,.753,.572)
+  for(let j=0;j<22;j++){
+    const a=j*2.399
+    let last=point(a,0)
+    for(let i=1;i<=22;i++){
+      const t=i/22,b=a+2.16*t+.132*Math.sin(i+j),tip=point(b,t)
+      tip[0]+=.74*Math.sin(i*.62+j)
+      bar(j%3?0x4a5629:0x73503c,last,tip,.081-.046*t,true)
+      if(t>.53&&rand()<t)for(let s=0;s<2;s++)leaf([0x93aa3e,0x729539,0x536e32][i%3],...tip,
+        1.047,1.814+rand(),b+s*2.724,.958+rand()*1.442,'heartleaf')
+      last=tip
     }
   }
-  for(const a of [.394,1.451]){
-    const x=353+14*Math.cos(a),z=817+14*Math.sin(a)
-    for(const s of [-1,1])bar(rail,[x,34,z],[x+2.417*s,29.91,z],.043)
-    box(0x994849,x,29.39,z,5.39,1.121,3.76)
-    box(0x50372b,x,29.979,z,4.96,.146,3.281)
+}
+
+function propagationTray(parts:Parts){
+  const {part,bar,box,leaf,rand,ball}=parts
+  const rail=0x32332e,white=0xe8e4d9,pi=Math.PI
+  const a=319,b=716,w=18,d=49,x=a+w/2,z=b+d/2
+  function layer(c:number,y:number,h:number,inset:number,top=false){
+    const r=4.75-inset
+    part(top?'loam':'box',c,x,y,z,w-9.5,h,d-2*inset)
+    part(top?'loam':'box',c,x,y,z,w-2*inset,h,d-9.5)
+    for(const i of [-1,1])for(const k of [-1,1])
+      part(top?'soil':'disc',c,x+i*(w/2-4.75),y,z+k*(d/2-4.75),r,h,r)
   }
+  layer(0xaca99b,4,8,.47)
+  for(let j=0;j<5;j++)layer(white,.74+j*1.55,1.06,0)
+  layer(0xd4d3c4,8.02,.42,-.12)
+  layer(0x493327,8.27,.16,.53,true)
+  for(let j=0;j<125;j++)ball(j%2?0x36281e:0x805841,a+3+rand()*(w-6),8.33,b+3+rand()*(d-6),.24,.14,.29)
+  // Flats with round seed cells, two short nursery labels and loose
+  // starter pots at the far end. Specks of perlite sit in the soil.
+  for(const s of [-1,1]){
+    bar(rail,[x+s*w/2,8.34,b+4.75],[x+s*w/2,8.34,b+d-4.75],.157)
+    for(let k=0;k<5;k++)for(const q of [14,32])part('bud',0x83827e,x+s*(w/2+.03),.942+k*1.55,b+q,.154,.19,.196)
+  }
+  // Every cell in a flat sits at the same height, including the
+  // downstream row on the gently sloping garden floor.
+  parts.level(grade(x,z),()=>parts.seeded(230716,()=>{
+    for(let j=0;j<426;j++){
+      const u=x+(rand()-.5)*(w-1.6),v=b+1.5+rand()*(d-3)
+      if(Math.abs(u-x)>5&&(v<b+3.4||v>b+d-3.4))continue
+      part('herb',[0x63412b,0xb1845c,0x563c2a,0x84603a,0x48352b][j%5],
+        u,8.371+.17*rand(),v,.288+rand()*.704,.331+rand()*1.42,.177+rand()*.498,
+        rand()*2*pi,1.419+.225*rand(),(rand()-.5)*.681)
+    }
+    function cell(u:number,v:number,loose=false){
+      part('pot',loose?0x423f39:0x2f2c2e,u,9.741,v,1.57,2.49,1.57)
+      part('disc',0x1f2023,u,10.908,v,1.483,.119,1.483)
+      part('disc',0x30241e,u,10.97,v,1.322,.042,1.322)
+      for(let k=0;k<54;k++){
+        const a=k*2.4+rand(),r=Math.sqrt(rand())*1.27
+        part('round',[0xede6d5,0x674c37,0x978872,0x41291d,0x322119,0xb69678][k%6],
+          u+r*Math.cos(a),10.994+.061*rand(),v+r*Math.sin(a),.026+rand()*.11,.047+rand()*.071,.042+rand()*.128,a)
+      }
+      if(loose)part('disc',rail,u,8.577,v,1.089,.458,1.089)
+    }
+    for(let i=0;i<3;i++){
+      const n=i===2?2:3,m=i===2?3:4,c=b+7.429+i*12.194
+      box(0x232226,x,8.681,c,m*3.51,.39,n*3.51)
+      box(0x414043,x,10.654,c,m*3.51,.232,n*3.51)
+      for(let k=0;k<m-1;k++)for(let j=0;j<n-1;j++){
+        part('disc',0x171617,x+(k-(m-2)/2)*3.51,10.779,c+(j-(n-2)/2)*3.51,.156,.032,.156)
+      }
+      for(let k=0;k<m;k++)for(let j=0;j<n;j++)cell(x+(k-(m-1)/2)*3.51,c+(j-(n-1)/2)*3.51)
+      for(const s of [-1,1]){
+        const u=x+s*(m-1)*1.72,v=c+s*(n-1)*1.644
+        const yaw=.34*s+.07*i,flat=s>0||i===1
+        part('brick',0xeeeae7,u,11.374,v,2.123,.998,.054,yaw,flat?-1.321:-.366)
+        box(0xe8e7dd,u,11.084,v+.121,.433,.994,.083,yaw,-.327)
+        if(flat)for(let n=0;n<11;n++){
+          const d=(n-5)*.107
+          box(0x757575,u+d*Math.cos(yaw),11.434,v-d*Math.sin(yaw),.03+rand()*.052,.023,.13+rand()*.16,yaw,.216)
+        }
+        if(i===1)leaf(0x956c45,u-5*s,11.132,v-1.737*s,1.001,2.146,2.788,1.468,'wax')
+      }
+    }
+    cell(x+2.818,b+37.378,true);cell(x-1.718,b+38.52,true)
+    for(let j=0;j<4;j++){
+      const a=j*1.571,tip:XYZ=[x+Math.cos(a)*5,14+j*2,b+43+Math.sin(a)*4]
+      bar(0x765737,[x,10,b+42],tip,.111,true)
+      for(let n=0;n<8;n++)leaf([0x648336,0x427033,0x375128][n%3],tip[0],tip[1]-n*.613,tip[2],1.678,2.871,a+n*2.4,1.22,'leaf')
+    }
+  }))
+  bar(0x61422d,[x,8,b+41],[x,28,b+41],.34)
+  box(0x1e9b81,x,20,b+41,2.42,.74,.8)
 }
 
 // Behind the bin the side views pick out a low backless red bench,
@@ -309,16 +349,16 @@ function patioBench(p:Parts){
   p.level(grade(x,z),()=>{
     const red=0xb12531
     for(const side of [-1,1]){
-      box(0x8d202a,x,5.53,z+side*(d*.5-.82),w-2,1.632,.631)
-      box(red,x+side*(w*.5-1.71),5.433,z,.722,1.817,d-1.736)
+      box(0x8d202a,x,6.48,z+side*(d*.5-.82),w-2,1.632,.631)
+      box(red,x+side*(w*.5-1.71),6.317,z,.722,1.817,d-1.736)
       for(const k of [-1,1]){
         const u=x+side*(w*.5-1.71),v=z+k*(d*.5-1.199)
-        box(red,u,3.102,v,1.131,6.224,1.21)
-        part('disc',0x833a32,u,5.718,v+k*.67,.099,.064,.099,0,1.57)
+        box(red,u,3.531,v,1.131,7.12,1.21)
+        part('disc',0x833a32,u,6.69,v+k*.67,.099,.064,.099,0,1.57)
       }
     }
     for(let j=0;j<4;j++){
-      const h=6.646+.032*Math.sin(j*7.72)
+      const h=7.618+.032*Math.sin(j*7.72)
       box(j%2===0?red:0xc9333c,x,h,b+d*(j+.5)/4,w,.749,d/4-.071)
     }
   })
@@ -350,7 +390,7 @@ function patioBench(p:Parts){
 // The far edge of the bricks turns toward the elbow bed behind them.
 function patioMargin(p:Parts){
   const {leaf,part,bar,rand}=p
-  for(let i=0;i<11;i++){
+  for(let i=0;i<16;i++){
     const x=374+rand()*5,z=1003+i*3.921
     const height=23.182+7.41*rand()-i*.693
     for(let j=0;j<9;j++){
@@ -368,51 +408,6 @@ function patioMargin(p:Parts){
         }
         prev=q
       }
-    }
-  }
-}
-
-// The two steel frames can be distinguished in the reverse view.
-// The nearest one sits between the rounded ends of two planted beds.
-function vineBeds(p:Parts){
-  const {part,bar,rand,leaf}=p
-  for(const [u,v,w,d] of front.trellisBeds){
-    const x=u+w/2,z=v+d/2
-    p.level(grade(x,z),()=>{
-      raisedBed(p,x,z,w,d,true)
-      const r=4.76
-      part('loam',0x392b23,x,5.081,z,w-10,.36,d-1.18)
-      part('loam',0x392b23,x,5.099,z,w-1.183,.369,d-10)
-      for(const i of [-1,1])for(const j of [-1,1])
-        part('soil',0x412c22,x+i*(w/2-r),5.067,z+j*(d/2-r),r-.56,.39,r-.56)
-      for(let j=0;j<57;j++){
-        const a=j*2.399,dx=Math.cos(a),dz=Math.sin(a),r=Math.sqrt(rand())
-        const base:XYZ=[x+dx*r*(w/2-1.7),5.14,z+dz*r*(d/2-1.7)]
-        const h=4.624+rand()**2*11.34
-        let last=base
-        for(let k=1;k<8;k++){
-          const t=k/7,b=a+.697*k+rand()*.511
-          const pos:XYZ=[base[0]+t*dx*2.871+.471*Math.sin(b),5.14+h*t,base[2]+t*dz*2.773+.544*Math.cos(b)]
-          bar(0x6a6d35,last,pos,.082-.043*t,true)
-          for(let s=0;s<2;s++)
-            leaf([0x36552c,0x456632,0x708536,0x30533d][(k+j+s)%4],...pos,.74+rand()*.421,1.281+rand()*1.936,
-              b+3.14*s,.848+rand()*1.115,'herb')
-          last=pos
-        }
-      }
-    })
-  }
-  const rail=0x3e3933,tau=2*Math.PI
-  for(let j=0;j<48;j++){
-    const a=j*tau/48
-    const point=(r:number,y:number,b=a):XYZ=>[326+r*Math.cos(b),y,865+r*Math.sin(b)]
-    for(const [y,r] of [[14,4],[24,4],[39,14]])p.beam(rail,point(r,y),point(r,y,a+tau/48),.311,.489)
-    if(j%8)continue
-    let stem=point(4,8.2)
-    for(let i=0;i<=8;i++){
-      const b=i*tau/32,to=point(14-10*Math.cos(b),24+15*Math.sin(b))
-      p.beam(rail,stem,to,.579,.312)
-      stem=to
     }
   }
 }

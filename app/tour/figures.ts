@@ -2,6 +2,42 @@ import {sculpt} from '../birds/shape'
 import {cord} from './coat'
 import type {Parts,XYZ} from './batch'
 
+// The little figure at the lawn end of the two pale rows is made
+// of two painted balls. The pentagons follow the curved metal, with
+// the thin wire face and the folded ears standing proud of it.
+export function lawnFigure(){
+  const s=sculpt(true),white=0xe6e3d6,black=0x212225,rust=0x704a34
+  function panels(y:number,r:number,phase:number){
+    s.oval([0,y,0],[r,r,r],white,0,24)
+    const step=Math.PI*2/5
+    for(const sign of [-1,1])for(let i=0;i<6;i++){
+      const a=phase+step*(i+(sign>0?.5:0)),f=Math.sin(a),g=Math.cos(a)
+      const h=sign*(i===5?1:1/Math.sqrt(5)),d=Math.sqrt(1-h*h)
+      s.surface(4,20,(t,u,v)=>{
+        const b=Math.atan2(v,u)
+        const width=.31*t/Math.cos(b-step*Math.round(b/step))
+        const span=r*1.009/Math.hypot(1,width)
+        const x=width*u,z=d-width*v*h
+        return [(z*f+x*g)*span,y+(h+width*v*d)*span,(z*g-x*f)*span]
+      },black)
+    }
+  }
+  panels(2.62,2.64,.53)
+  panels(6.69,1.59,.14)
+  for(const q of [-1,1]){
+    s.oval([q*.516,6.884,1.49],[.143,.169,.134],black)
+    s.oval([q*1.063,7.875,.328],[.741,.211,.503],0xb7ab98,-q*.541)
+    s.oval([q*1.28,7.633,.41],[.393,.16,.352],0x88755f,-q*.829)
+    s.oval([q*1.512,3.58,1.92],[1.489,.467,.391],white,q*.722)
+    s.oval([q*1.648,.381,1.541],[.963,.37,.663],white,q*.183)
+    s.oval([q*2.272,1.119,1.031],[.352,1.102,.351],white,q*-.373)
+    for(let i=0;i<3;i++)s.taper([q*.273,6.33,1.63],[q*2.048,6.548-i*.356,1.87],.036,.02,0x45413a)
+  }
+  s.oval([0,6.436,1.6],[.29,.194,.128],black)
+  s.taper([-.612,5.38,2.09],[1.11,.034,3.24],.123,.095,rust)
+  return s
+}
+
 // The small green frog nestled in the camellia is a different ornament
 // from both the pale robed frog at the path and the one near the bench.
 export function camelliaFrog(p:Parts){

@@ -2,7 +2,8 @@ import * as T from 'three'
 import {sculpt} from '../birds/shape'
 import type {Parts} from './batch'
 import {dockY,grade} from './grounds'
-import {camelliaFrog,gargoyle} from './figures'
+import {front} from '../model'
+import {camelliaFrog,gargoyle,lawnFigure} from './figures'
 import {carving,seated,lotusFrog} from './stone'
 import {sunlight} from './surfaces'
 
@@ -340,9 +341,26 @@ function rabbit(parts:Parts,brown=false){
 }
 
 export function ornaments(scene:T.Scene,parts:Parts){
+  parts.seeded(310891,()=>{
+    const [x,z]=front.lawnFigure,[u,v,w,d]=front.pottingBag
+    const figure=lawnFigure().mesh(finish(parts,'stone'))
+    figure.rotation.set(.034,1.18,.069,'YXZ')
+    parts.place(figure,x,0,z)
+    parts.part('bag',0x80475c,u+w/2,1.092,v+d/2,w,2.311,d,-.173)
+    for(let i=0;i<16;i++){
+      const a=x-3.04-parts.rand()*4.72,b=z+parts.rand()*7.18-5.42
+      const h=2+parts.rand()*4.21
+      parts.bar(0x696735,[a,.05,b],[a+.48,h,b+.72],.047,true)
+      for(let j=0;j<7;j++){
+        const t=(j+1)*.135,k=i*1.6+j*2.74
+        parts.leaf(0x497030,a+.48*t,h*.66*t,b+.72*t,.344,.864,k,1.179,'toothed')
+        parts.part('scarlet',j%2?0xc72924:0xe34635,a+.44,h*(.621+.376*t),b+.71,.483,.621,.467,k,.833)
+      }
+    }
+  })
   parts.level(dockY,()=>parts.frame('blue-pot',672,4.87,235,13.439,1.588,.321,.293,1.044,2.271))
   parts.frame('planter-face',481.019,4.672,323.967,14.34,.668,.36,.153,.965,1.315)
-  parts.frame('white-rabbit',412,4.36,838,11.482,3.774,.412,.498,.787,1.682)
+  parts.frame('white-rabbit',397,4.36,804,11.482,3.11,.454,.765,.787,1.572)
   parts.frame('rabbit',817,3.857,886,10.112,-1.321,.419,.717,.83,1.12)
   parts.seeded(817886,()=>{
     for(let i=0;i<28;i++){
@@ -364,7 +382,7 @@ export function ornaments(scene:T.Scene,parts:Parts){
   const glazed=vessel(parts,false),face=vessel(parts,true),hare=rabbit(parts)
   glazed.position.set(672,dockY,235);glazed.rotation.y=1.85
   face.position.set(480,grade(480,323),323);face.rotation.y=1.186
-  hare.position.set(412,grade(412,838),838);hare.rotation.y=2.711
+  hare.position.set(397,grade(397,804),804);hare.rotation.y=2.711
   const rust=rabbit(parts,true)
   rust.position.set(817,grade(817,886),886)
   rust.rotation.y=-.61

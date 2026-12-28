@@ -2,10 +2,11 @@ import * as T from 'three'
 import type {Parts,XYZ} from './batch'
 import {oakRoot} from '../birds/records'
 import {armRadius,hookPoint,poleX,poleZ,platformEdges} from '../birds/feeder'
-import {grade,onPaving} from './grounds'
+import {grade,onPaving,plantable} from './grounds'
+import {brace,ribRadius,topRadius,topRing} from './bed-layout'
 import {habitatFlowers,floretHead} from './flowers'
 import {bees,butterflies,sprayAngle} from '../wildlife/records'
-import {meters} from '../model'
+import {front,meters} from '../model'
 
 const tau=Math.PI*2
 // Reconstruct the paired feeder hardware in the yard photos at the Woodland
@@ -122,13 +123,13 @@ function feeders({bar,part,ball,box,rand,seeded,place}:Parts){
 
 function heronPost({part,bar,leaf,rand}:Parts){
   // The heron is balanced above a dark post entangled in vines.
-  part('pole',0x483831,711,4.84,1035,.954,9.68,.954)
-  part('pole',0x504132,711,9.985,1035,1.462,1.01,1.462)
+  part('pole',0x483831,711,4.84,1095,.954,9.68,.954)
+  part('pole',0x504132,711,9.985,1095,1.462,1.01,1.462)
   for(let j=0;j<16;j++){
-    let last:XYZ=[711,1,1035]
+    let last:XYZ=[711,1,1095]
     for(let i=0;i<9;i++){
       const a=j*2.39+i*.26
-      const q:XYZ=[711+Math.sin(a)*(2+rand()),i+.12,1035+Math.cos(a)*(2+rand())]
+      const q:XYZ=[711+Math.sin(a)*(2+rand()),i+.12,1095+Math.cos(a)*(2+rand())]
       bar(0x816650,last,q,.068)
       if(i%3===0)leaf(0x5d842e,...q,1.1,2.24,a,1.11)
       last=q
@@ -137,9 +138,9 @@ function heronPost({part,bar,leaf,rand}:Parts){
 }
 
 export function photographedDetails(parts:Parts){
-  const {part,leaf,bar,box,rand,ball}=parts
+  const {part,leaf,bar,box,rand}=parts
   parts.level(grade(poleX,poleZ),()=>feeders(parts))
-  parts.level(grade(711,1035),()=>heronPost(parts))
+  parts.level(grade(711,1095),()=>heronPost(parts))
   parts.seeded(7161034,()=>{
     // The banded pigeon stands on exposed bark on the grassy side
     // of the pavement, among short tangles of grass at the oak roots.
@@ -440,36 +441,26 @@ export function photographedDetails(parts:Parts){
 
   // The separate crane photograph locates drifts of pink, white and
   // yellow rays and a little yellow flag by a copper bed.
-  for(const [a,b,c] of [[339,1130,0xf6b714],[335,1132,0xde468a],[312,1142,0xffc118],
-    [326,1137,0xfcf3e6],[285,1141,0xf7c736],[343,1094,0xe9598c]]){
+  for(const [a,b,c] of [[339,1152,0xf6b714],[333,1153,0xde468a],[313,1159,0xffc118],
+    [326,1156,0xfcf3e6],[270,1167,0xf7c736],[364,1117,0xe9598c]]){
     for(let i=0;i<16;i++){
-      const x=a+jitter(4.5),z=Math.min(b+jitter(3.55),1126+(352-x)*.526),h=3.36+rand()*4.3
+      const x=a+jitter(4.5),z=Math.min(b+jitter(3.55),1148+(352-x)*.526),h=3.36+rand()*4.3
       sprig(x,0,z,h,.66,1.45)
       flower(x,h,z,c===0xde468a?5:9,.54+rand()*.315,c,c===0xde468a?0xffced4:0x562b18)
     }
   }
-  for(const [x,z] of [[322,1084],[288,1091],[369,1108],[325,1128]]){
-    for(let n=0;n<56;n++){
-      const u=x+jitter(4),v=z+jitter(3.5),y=11.41+rand()*4
-      bar(stem,[u,8.25,v],[u+.62,y,v],.034)
-      leaf(green,u,8.75,v,.676,3.288,n*2.39,.72)
-      for(let j=0;j<5;j++)ball(0xfff8e7,u+.61+jitter(.3),y+jitter(.3),v+jitter(.3),.144)
-    }
-  }
-  for(const x of [286,301,320,328])for(const z of [1077.89,1096.1,1114.89,1133.1]){
-    for(let i=0;i<5;i++)part('petal',0x5e574c,x,.788+i*1.55,z,.138,.134,.084)
-  }
-  bar(0x514a40,[334,0,1134],[334,6,1134],.048)
-  box(0xe3b522,335,5,1134,2.2,1.71,.08,.18,-.04,-.126)
+  bar(0x514a40,[334,0,1156],[334,6,1156],.048)
+  box(0xe3b522,335,5,1156,2.2,1.71,.08,.18,-.04,-.126)
 
   // The flared frame is threaded with bare stems, with a curtain of moss
   // and new leaves at its crown. Keep the brick path open by the rabbit.
+  const [tx,tz]=front.umbrellas[0]
   for(let i=0;i<19;i++){
-    let last:XYZ=[353,0,817]
+    let last:XYZ=[tx,0,tz]
     const a=i*2.399
     for(let j=0;j<=17;j++){
-      const r=j<8?4:j<14?4+.52*(j-8):7+(j-14)*2.25
-      const p:XYZ=[353+r*Math.cos(a+.09*j)+jitter(.62),j*2,817+r*Math.sin(a+.09*j)+jitter(.62)]
+      const y=topRing*j/17,r=ribRadius(y)+.147
+      const p:XYZ=[tx+r*Math.cos(a+.09*j)+jitter(.62),y,tz+r*Math.sin(a+.09*j)+jitter(.62)]
       if(j)bar(0x675435,last,p,.077)
       if(j>13)leaf(green,...p,1.17,2.151,a,1.4)
       last=p
@@ -481,8 +472,8 @@ export function photographedDetails(parts:Parts){
     // the shorter ones to the smaller radius of the steel waist.
     for(const [theta,count,rise] of [[4.371,8,26],[1.653,4,15],[3.427,4,10],[5.913,3,13]]){
       for(let i=0;i<count;i++){
-        const a=theta+jitter(.421),r=i%4===0?5.87:14
-        const pos:XYZ=[353+r*Math.cos(a),r<13?26.05:33.968,817+r*Math.sin(a)]
+        const a=theta+jitter(.421),r=i%4===0?ribRadius(brace):topRadius
+        const pos:XYZ=[tx+r*Math.cos(a),r<topRadius?brace:topRing,tz+r*Math.sin(a)]
         part('lichen',moss[i%4],...pos,3.938+rand()*3.27,rise*(.57+rand()*.71),2.274,2.46+jitter(1.54),jitter(.071),jitter(.084))
         if(i<3){
           let n=pos
@@ -497,23 +488,27 @@ export function photographedDetails(parts:Parts){
     // Low runners spread between the feet and toward the raised bed.
     for(let k=0;k<141;k++){
       const a=k*2.399,r=3+rand()*15
-      const u=353+r*Math.sin(a),v=817+r*Math.cos(a)
-      if(u>365.6||v>830&&u<361||u<339&&v>804&&v<821)continue
+      const u=tx+r*Math.sin(a),v=tz+r*Math.cos(a)
+      if(!plantable(u,v))continue
       const h=2.73+rand()*4.68
       bar(0x486e29,[u,0,v],[u+.61,h,v+.62],.056,true)
       for(let j=0;j<10;j++)leaf(j%2?0x3f662e:0x5d7b38,u+.061*j,h*j*.099,v+.062*j,1.434,2.32,2.41*j+a,1.044+rand()*.3,'herb')
     }
   })
   for(let i=0;i<24;i++){
-    const x=346+jitter(1.34),z=822+jitter(1.06)
+    const x=tx-6.7+jitter(1.34),z=tz+4.5+jitter(1.06)
     for(let j=0;j<10;j++)leaf(0xa3a08e,x+jitter(.56),30-j*1.72,z+jitter(.453),.35,3.12,i*2.397,2.96)
   }
-  for(const [x,z] of [[412,838],[480,323],[352,817],[642,309]]){
+  for(const [x,z] of [[397,804],[480,323],[tx,tz],[642,309]]){
     for(let i=0;i<330;i++){
       const d=x===480?4.877+rand()*6.23:2.1+rand()*9,a=rand()*tau
-      const dz=d*Math.sin(a)
-      leaf(i%3?0x507630:0x829637,x+d*Math.cos(a),.05,z+(x===412&&dz<0?dz*.46:dz),1.127,1.113+rand(),a,rand()+.43,
-        x===412?'toothed':x===480?'heartleaf':'herb')
+      const dx=d*Math.cos(a),dz=d*Math.sin(a)
+      // The rabbit sits just inside the planted corner. Keep the stems
+      // within the two brick edges and short of the first loose square.
+      const u=x+(x===397&&dx>0?dx*.57:dx),v=z+(x===397&&dz<0?dz*.61:dz)
+      if(x===tx&&!plantable(u,v))continue
+      leaf(i%3?0x507630:0x829637,u,.05,v,1.127,1.113+rand(),a,rand()+.43,
+        x===397?'toothed':x===480?'heartleaf':'herb')
     }
   }
 }

@@ -19,9 +19,9 @@ import {modelFor,subjectFor} from '../app/wildlife/models.ts'
 import {wildlife,photoFrames,isButterfly} from '../app/wildlife/records.ts'
 import {platformEdges} from '../app/birds/feeder.ts'
 import {grip} from '../app/tour/perches.ts'
-import {meters,closeupIds,relatedViews,tourOrder,findItem,inGuide,zone,allPlants as records} from '../app/model.ts'
+import {loop,meters,closeupIds,relatedViews,tourOrder,findItem,inGuide,zone,allPlants as records} from '../app/model.ts'
 import {footing} from '../app/tour/footing.ts'
-import {dockY,grade,heights,spawn,onPaving} from '../app/tour/grounds.ts'
+import {dockY,grade,heights,spawn,onPaving,onStone,inside} from '../app/tour/grounds.ts'
 
 const log=document.getElementById('report')
 const problems=[],results=[]
@@ -247,6 +247,8 @@ try{
   const scene=new T.Scene()
   const dog=run('Figment',figment)
   const parts=run('Parts',()=>gardenParts(scene,dog.root.position))
+  if(parts.subject.value.w!==0||parts.clearRadius.value!==0)
+    problems.push('The idle camera clips the garden before a subject is selected.')
   const ground=run('Terrain',()=>terrain(scene,parts))
   for(const [seed,draw] of gardenLayers)run(draw.name,()=>parts.seeded(seed,()=>draw(parts)))
   run('Ornaments',()=>ornaments(scene,parts))
@@ -263,7 +265,7 @@ try{
       const e=base.elements,x=e[12],z=e[14],y=e[13]-grade(x,z)
       if(y<-.32||y>.138||size.setFromMatrixColumn(base,1).length()<(obj.name==='grass'?.15:1))continue
       inspected++
-      if(onPaving(x,z))intrusions.push(obj.name+' '+x.toFixed(1)+','+z.toFixed(1))
+      if(onPaving(x,z)||onStone(x,z)||inside(x,z,loop.shed.ramp))intrusions.push(obj.name+' '+x.toFixed(1)+','+z.toFixed(1))
     }
   }
   if(intrusions.length)problems.push(intrusions.length+' plants through paving. '+[...new Set(intrusions)].slice(0,8).join(' / '))
